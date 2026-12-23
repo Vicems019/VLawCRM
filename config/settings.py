@@ -2,6 +2,7 @@
 
 import os
 import re
+import sys
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -28,6 +29,17 @@ def _lista(nombre, defecto=""):
 _cargar_env(BASE_DIR / ".env")
 
 NOMBRE_APP = "VLawCRM"
+
+# Vercel lee este archivo antes de nada: se avisa de una vez de todo lo que falta.
+NECESARIAS_EN_VERCEL = (
+    "SECRET_KEY", "DATABASE_URL", "DEMO_PASSWORD",
+    "S3_ENDPOINT_URL", "S3_REGION", "S3_BUCKET", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY",
+)
+if os.environ.get("VERCEL"):
+    _faltan = [v for v in NECESARIAS_EN_VERCEL if not os.environ.get(v, "").strip()]
+    if _faltan:
+        sys.tracebacklimit = 0  # Sin la traza, el registro muestra solo el mensaje útil.
+        raise ImproperlyConfigured(f"Faltan estas variables en Vercel: {', '.join(_faltan)}.")
 
 DEBUG = os.environ.get("DEBUG") == "1"
 SECRET_KEY = os.environ.get("SECRET_KEY") or ("solo-para-desarrollo-local" if DEBUG else "")

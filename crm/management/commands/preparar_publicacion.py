@@ -10,11 +10,6 @@ from django.db import OperationalError, connection, transaction
 from crm.models import Despacho
 from crm.services import demo
 
-NECESARIAS = (
-    "SECRET_KEY", "DATABASE_URL", "DEMO_PASSWORD",
-    "S3_ENDPOINT_URL", "S3_REGION", "S3_BUCKET", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY",
-)
-
 
 def cerrar_api_publica():
     """Supabase ofrece por su API las tablas del esquema public. Sin políticas de acceso, así nadie las lee.
@@ -34,9 +29,6 @@ class Command(BaseCommand):
         if os.environ.get("VERCEL_ENV") != "production":
             self.stdout.write("No es la publicación principal: no se toca la base de datos.")
             return
-        faltan = [v for v in NECESARIAS if not os.environ.get(v)]
-        if faltan:
-            raise CommandError(f"Faltan estas variables en Vercel: {', '.join(faltan)}.")
         if len(os.environ["DEMO_PASSWORD"]) < 10:
             raise CommandError("DEMO_PASSWORD debe tener al menos 10 caracteres.")
         if settings.DATABASES["default"]["PASSWORD"].startswith("["):
