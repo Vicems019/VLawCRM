@@ -4,7 +4,7 @@
 <div class="titular"><div><h1>Importar datos</h1><p class="suave">Trae tus clientes y expedientes desde Excel o CSV. Verás qué va a pasar antes de guardar nada.</p></div></div>
 <div class="dos">
   <form method="post" enctype="multipart/form-data" class="bloque relleno">{% csrf_token %}{% campo formulario.archivo %}
-    <div class="acciones"><button class="boton principal-b" data-espera="Revisando…">Revisar archivo</button><a class="boton" href="{% url 'importar_plantilla' %}">Descargar plantilla</a></div></form>
+    <div class="acciones"><button class="boton fuerte-b" data-espera="Revisando…">Revisar archivo</button><a class="boton" href="{% url 'importar_plantilla' %}">Descargar plantilla</a></div></form>
   <section class="bloque"><header><h2>Cómo preparar el archivo</h2></header><div class="relleno"><p>La primera fila lleva los títulos y cada fila siguiente, un cliente. La única columna obligatoria es «Nombre» o «Cliente».</p><p>Si añades la columna «Asunto», también se abre su expediente. Un cliente con varios asuntos ocupa varias filas.</p><p>Reconocemos los títulos habituales, como DNI, móvil, juzgado o contrario.</p></div></section>
 </div>
 {% if anteriores %}<section class="bloque"><header><h2>Importaciones anteriores</h2></header><ul class="filas">{% for i in anteriores %}<li><div><a class="fuerte" href="{% url 'importacion' i.pk %}">{{ i.nombre_archivo }}</a><br><span class="suave pequeno">{{ i.confirmada_en|date:"j \d\e F \d\e Y, H:i" }} · {{ i.informe.clientes }} clientes y {{ i.informe.expedientes }} expedientes nuevos</span></div></li>{% endfor %}</ul></section>{% endif %}

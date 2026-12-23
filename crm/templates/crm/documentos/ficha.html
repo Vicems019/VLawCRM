@@ -2,38 +2,14 @@
 {% block titulo %}{{ documento.nombre }}{% endblock %}
 {% block contenido %}
 <div class="titular">
-  <div><p>{% if documento.expediente %}<a href="{{ documento.expediente.get_absolute_url }}?ver=documentos">{{ documento.expediente }}</a>{% else %}<a href="{{ documento.cliente.get_absolute_url }}">{{ documento.cliente }}</a>{% endif %}</p>
+  <div><p>{% if documento.expediente %}<a href="{{ documento.expediente.get_absolute_url }}?doc={{ documento.pk }}">{{ documento.expediente }}</a>{% else %}<a href="{{ documento.cliente.get_absolute_url }}">{{ documento.cliente }}</a>{% endif %}</p>
     <h1>{{ documento.nombre }}</h1><p class="suave pequeno">{{ documento.get_categoria_display }} · {{ documento.extension|upper }}, {{ documento.tamano|tamano }} · Subido el {{ documento.creado|date:"j \d\e F \d\e Y" }}{% if documento.subido_por %} por {{ documento.subido_por }}{% endif %}</p></div>
   <div class="acciones"><a class="boton" href="{% url 'documento_abrir' documento.pk %}?descargar">Descargar</a>{% if documento.se_ve_en_pantalla %}<a class="boton" href="{% url 'documento_abrir' documento.pk %}" target="_blank" rel="noopener">Abrir en otra pestaña</a>{% endif %}</div>
 </div>
-<div class="dos">
-  <section class="bloque"><header><h2>Documento</h2></header>
-    {% if documento.extension == 'pdf' %}<iframe class="visor" src="{% url 'documento_abrir' documento.pk %}" title="{{ documento.nombre }}"></iframe><div class="relleno solo-movil"><a class="boton principal-b" href="{% url 'documento_abrir' documento.pk %}">Abrir el PDF</a></div>
-    {% elif documento.es_imagen %}<div class="relleno"><img class="visor-imagen" src="{% url 'documento_abrir' documento.pk %}" alt="{{ documento.nombre }}"></div>
-    {% elif documento.texto %}<div class="relleno"><pre class="texto-plano">{{ documento.texto }}</pre>{% if documento.extension == 'docx' %}<p class="suave pequeno">Aquí ves solo el texto. Descarga el Word para verlo con su formato.</p>{% endif %}</div>
-    {% else %}<p class="vacio">No podemos mostrar este archivo. Descárgalo para verlo.</p>{% endif %}
-  </section>
+<div class="dos con-hoja">
+  {% include "crm/piezas/hoja.html" with enlace_original="?original=1" enlace_texto="?" %}
   <div class="apilado">
-    <section class="bloque"><header><h2>Lectura con IA</h2><form method="post" action="{% url 'documento_analizar' documento.pk %}" {% if documento.analisis %}data-confirmar="La nueva lectura sustituirá a la actual, también los plazos por confirmar." data-boton="Leer de nuevo"{% endif %}>{% csrf_token %}<button class="boton menor" data-espera="Leyendo…" {% if not ia_disponible %}disabled{% endif %}>{% if documento.analisis %}Leer de nuevo{% else %}Leer con IA{% endif %}</button></form></header>
-      <div class="relleno">
-      {% if documento.analisis %}{% with a=documento.analisis %}
-        {% if a.ejemplo %}<p class="etiqueta marca" style="justify-self:start">Ejemplo de la demostración</p>{% endif %}
-        <p>{{ a.resumen }}</p>
-        <dl class="datos" style="grid-template-columns:minmax(0,1fr);gap:.7rem">{% if a.organo %}<div><dt>Órgano</dt><dd>{{ a.organo }}</dd></div>{% endif %}{% if a.autos %}<div><dt>Autos</dt><dd>{{ a.autos }}</dd></div>{% endif %}{% if a.personas %}<div><dt>Personas</dt><dd>{% for p in a.personas %}{{ p }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</dd></div>{% endif %}</dl>
-        <p class="suave pequeno">{% if a.ejemplo %}Este análisis viene preparado con los datos ficticios.{% else %}Leído por la IA el {{ documento.analizado_en|date:"j \d\e F, H:i" }}. Compruébalo antes de usarlo.{% endif %}</p>{% endwith %}
-      {% elif ia_disponible %}<p class="suave">La IA lo clasifica, lo resume y busca los plazos que fija. Para leerlo, el contenido se envía al proveedor de IA.</p>
-      {% else %}<p class="suave">La lectura con IA no está activada en este servidor.</p>{% endif %}
-      </div></section>
-    {% if propuestas %}<section class="bloque"><header><h2>Plazos encontrados</h2></header><div class="relleno">
-      {% if hay_propuestos %}<form class="formulario una"><div class="campo"><label for="notificado">¿Cuándo se notificó?</label><input type="date" id="notificado" name="notificado" value="{{ notificado|default:'' }}" max="{{ hoy|date:'Y-m-d' }}" required></div><div class="casilla"><input type="checkbox" id="urgente" name="urgente" value="1" {% if urgente %}checked{% endif %}><div class="campo"><label for="urgente">Actuación urgente</label><span class="ayuda">Agosto y Navidad cuentan. Por ejemplo, despidos o derechos fundamentales.</span></div></div><div><button class="boton">Calcular vencimiento</button></div></form>{% endif %}
-      {% for p in propuestas %}<div class="propuesta"><div><strong>{{ p.tramite }}</strong><br><span class="suave">{{ p.cantidad }} {% if p.unidad == 'habiles' %}días hábiles{% elif p.unidad == 'naturales' %}días naturales{% else %}meses{% endif %}</span></div>
-        <p class="cita pequeno">«{{ p.cita }}»</p>
-        {% if p.cita_comprobada %}<span class="etiqueta verde" style="justify-self:start">La frase está en el documento</span>{% else %}<span class="etiqueta ambar" style="justify-self:start;white-space:normal">Comprueba la frase: no la hemos podido localizar</span>{% endif %}
-        {% if p.error %}<p class="aviso error">{{ p.error }}</p>{% endif %}
-        {% if p.estado == 'guardado' %}<p>Plazo guardado en el expediente.</p>{% elif p.estado == 'descartado' %}<p class="suave">Plazo descartado.</p>
-        {% else %}{% if p.resultado %}<div><span class="suave">Vencería el</span><div class="fecha-grande">{{ p.resultado.vence|date:"l, j \d\e F \d\e Y" }}</div>{% for l in p.resultado.explicacion %}<p class="suave pequeno">{{ l }}</p>{% endfor %}</div>{% endif %}
-        <div class="acciones">{% if p.resultado %}<form method="post" action="{% url 'documento_plazo' documento.pk p.indice %}">{% csrf_token %}<input type="hidden" name="notificado" value="{{ notificado }}"><input type="hidden" name="urgente" value="{{ urgente }}"><button class="boton principal-b menor">Confirmar plazo</button></form>{% endif %}<form method="post" action="{% url 'documento_plazo' documento.pk p.indice %}">{% csrf_token %}<input type="hidden" name="accion" value="descartar"><button class="boton menor">Descartar</button></form></div>{% endif %}
-      </div>{% endfor %}</div></section>{% endif %}
+    {% include "crm/piezas/lectura.html" with volver="" destino_calculo=documento.get_absolute_url %}
     <section class="bloque"><header><h2>Nombre y lugar</h2></header><form method="post" class="relleno">{% csrf_token %}<div class="formulario una">{% campo formulario.nombre %}{% campo formulario.categoria %}{% campo formulario.expediente %}</div><div><button class="boton">Guardar</button></div></form></section>
     <form method="post" action="{% url 'documento_eliminar' documento.pk %}" data-confirmar="¿Mandar «{{ documento.nombre }}» a la papelera? Un administrador podrá recuperarlo.">{% csrf_token %}<button class="enlace pequeno">Eliminar documento</button></form>
   </div>

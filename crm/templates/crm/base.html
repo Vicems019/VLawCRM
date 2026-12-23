@@ -12,37 +12,36 @@
 <body>
 {% block cuerpo %}
 <a class="saltar" href="#contenido">Saltar al contenido</a>
-<div class="marco">
-  <div class="lateral">
-    <a class="logo" href="{% url 'panel' %}"><img src="{% static 'crm/icono.svg' %}" alt="">{{ nombre_app }}</a>
-    {% with seccion=request.path %}
-    <nav class="menu" aria-label="Principal">
-      <a href="{% url 'panel' %}" {% if seccion == '/' %}aria-current="page"{% endif %}>Inicio</a>
-      <a href="{% url 'clientes' %}" {% if '/clientes/' in seccion %}aria-current="page"{% endif %}>Clientes</a>
-      <a href="{% url 'expedientes' %}" {% if '/expedientes/' in seccion %}aria-current="page"{% endif %}>Expedientes</a>
-      <a href="{% url 'documentos' %}" {% if '/documentos/' in seccion %}aria-current="page"{% endif %}>Documentos</a>
-      <a href="{% url 'plazos' %}" {% if '/plazos/' in seccion %}aria-current="page"{% endif %}>Plazos {% if plazos_vencidos %}<span class="cuenta" title="Plazos vencidos">{{ plazos_vencidos }}<span class="oculto"> vencidos</span></span>{% endif %}</a>
-      {% if user.es_admin %}<a href="{% url 'importar' %}" {% if '/importar/' in seccion %}aria-current="page"{% endif %}>Importar datos</a>{% endif %}
-      <a href="{% url 'ajustes' %}" {% if '/ajustes/' in seccion %}aria-current="page"{% endif %}>Ajustes</a>
-    </nav>
-    {% endwith %}
-    <div class="persona">
-      <div class="datos-persona"><strong>{{ user.nombre_visible }}</strong><br><span class="suave">{{ user.get_rol_display }}<br>{{ user.despacho }}</span></div>
+<header class="barra">
+  <a class="marca" href="{% url 'panel' %}">{{ nombre_app|slice:":-3" }}<span>{{ nombre_app|slice:"-3:" }}</span></a>
+  {% with seccion=request.path %}
+  <nav class="menu" aria-label="Principal">
+    <a href="{% url 'panel' %}" {% if seccion == '/' %}aria-current="page"{% endif %}>Agenda</a>
+    <a href="{% url 'clientes' %}" {% if '/clientes/' in seccion %}aria-current="page"{% endif %}>Clientes</a>
+    <a href="{% url 'expedientes' %}" {% if '/expedientes/' in seccion %}aria-current="page"{% endif %}>Expedientes</a>
+    <a href="{% url 'documentos' %}" {% if '/documentos/' in seccion %}aria-current="page"{% endif %}>Documentos</a>
+    <a href="{% url 'plazos' %}" {% if '/plazos/' in seccion %}aria-current="page"{% endif %}>Plazos{% if plazos_vencidos %} <span class="cuenta" title="Plazos vencidos">{{ plazos_vencidos }}<span class="oculto"> vencidos</span></span>{% endif %}</a>
+  </nav>
+  {% endwith %}
+  <form class="buscador" action="{% url 'buscar' %}" role="search">
+    <label class="oculto" for="buscador">Buscar en todo el despacho</label>
+    <input id="buscador" type="search" name="q" value="{% if request.resolver_match.url_name == 'buscar' %}{{ consulta }}{% endif %}" placeholder="Buscar cliente, autos o una frase">
+    <button>Buscar</button>
+  </form>
+  <details class="persona">
+    <summary>{{ user.nombre_visible }}</summary>
+    <div>
+      <p>{{ user.despacho }}<br><span class="suave">{{ user.get_rol_display }}</span></p>
+      {% if user.es_admin %}<a href="{% url 'importar' %}">Importar datos</a>{% endif %}
+      <a href="{% url 'ajustes' %}">Ajustes</a>
       <form method="post" action="{% url 'salir' %}">{% csrf_token %}<button class="enlace">Salir</button></form>
     </div>
-  </div>
-  <main class="principal" id="contenido">
-    <div class="interior">
-      <form class="buscador" action="{% url 'buscar' %}" role="search">
-        <label class="oculto" for="buscador">Buscar en todo el despacho</label>
-        <input id="buscador" type="search" name="q" value="{% if request.resolver_match.url_name == 'buscar' %}{{ consulta }}{% endif %}" placeholder="Busca un cliente, un asunto o algo que diga un documento">
-        <button class="boton">Buscar</button>
-      </form>
-      {% if messages %}<div class="apilado" style="gap:.5rem" role="status">{% for m in messages %}<p class="aviso {{ m.tags }}">{{ m }}</p>{% endfor %}</div>{% endif %}
-      {% block contenido %}{% endblock %}
-    </div>
-  </main>
-</div>
+  </details>
+</header>
+<main class="principal" id="contenido">
+      {% if messages %}<div class="avisos" role="status">{% for m in messages %}<p class="aviso {{ m.tags }}">{{ m }}</p>{% endfor %}</div>{% endif %}
+  {% block contenido %}{% endblock %}
+</main>
 <dialog class="confirmar" id="confirmar" aria-labelledby="confirmar-texto">
   <form method="dialog" class="apilado">
     <p id="confirmar-texto"></p>

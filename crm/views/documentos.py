@@ -10,7 +10,7 @@ from ..forms import CalculadoraForm, DocumentoForm, SubidaForm
 from ..models import Actuacion, Cliente, Documento, Expediente, Plazo
 from ..services import ia, papelera
 from ..services.archivos import ErrorArchivo, crear_documento
-from ..services.texto import fragmento
+from ..services.texto import fragmento, resaltar
 from .comun import acceso, paginar
 
 MIME = {
@@ -74,22 +74,12 @@ def subir(request):
             )
             if cuantos == 1:
                 return redirect(guardados[0])
-            return redirect(f"{expediente.get_absolute_url()}?ver=documentos" if expediente else cliente)
+            return redirect(expediente or cliente)
     return render(request, "crm/documentos/subir.html", {"formulario": formulario})
 
 
-@acceso
-def ficha(request, pk):
-    documento = get_object_or_404(
-        Documento.objects.de(request.user).select_related("cliente", "expediente", "subido_por"), pk=pk
-    )
-    formulario = DocumentoForm(request.POST or None, instance=documento, usuario=request.user)
-    if request.method == "POST" and formulario.is_valid():
-        formulario.save()
-        messages.success(request, "Cambios guardados.")
-        return redirect(documento)
-
-    # Con la fecha de notificación calculamos una vista previa de cada plazo propuesto.
+def lectura(request, documento):
+    """Lo que hace falta para mostrar un documento con sus plazos propuestos y su vista previa."""
     propuestas = []
     via = "administrativa" if documento.expediente and documento.expediente.es_administrativo else "judicial"
     datos = {"notificado": request.GET.get("notificado", ""), "urgente": request.GET.get("urgente", "")}
@@ -104,9 +94,35 @@ def ficha(request, pk):
             else:
                 propuesta["error"] = "Revisa la fecha o el plazo: no se puede calcular."
         propuestas.append(propuesta)
+    return {
+        "propuestas": propuestas,
+        "hay_propuestos": any(p["estado"] == "propuesto" for p in propuestas),
+        "trozos": resaltar(documento.texto, [p["cita"] for p in propuestas]),
+        "ver_original": documento.se_ve_en_pantalla and (not documento.texto or "original" in request.GET),
+        **datos,
+    }
+
+
+def _volver(request, documento):
+    """Vuelve a la pantalla desde la que se pulsó: el expediente o la ficha del documento."""
+    if request.POST.get("volver") == "expediente" and documento.expediente:
+        return redirect(f"{documento.expediente.get_absolute_url()}?doc={documento.pk}")
+    return redirect(documento)
+
+
+@acceso
+def ficha(request, pk):
+    documento = get_object_or_404(
+        Documento.objects.de(request.user).select_related("cliente", "expediente", "subido_por"), pk=pk
+    )
+    formulario = DocumentoForm(request.POST or None, instance=documento, usuario=request.user)
+    if request.method == "POST" and formulario.is_valid():
+        formulario.save()
+        messages.success(request, "Cambios guardados.")
+        return redirect(documento)
+
     return render(request, "crm/documentos/ficha.html", {
-        "documento": documento, "formulario": formulario, "propuestas": propuestas,
-        "hay_propuestos": any(p["estado"] == "propuesto" for p in propuestas), "hoy": timezone.localdate(), **datos,
+        "documento": documento, "formulario": formulario, "hoy": timezone.localdate(), **lectura(request, documento),
     })
 
 
@@ -140,13 +156,13 @@ def analizar(request, pk):
         analisis = ia.analizar_documento(documento, request.user)
     except ia.ErrorIA as error:
         messages.error(request, str(error))
-        return redirect(documento)
+        return _volver(request, documento)
     documento.analisis, documento.analizado_en = analisis, timezone.now()
     if documento.categoria == Documento.Categoria.OTRO:
         documento.categoria = analisis["categoria"]
     documento.save()
     messages.success(request, "Documento leído. Revisa los datos antes de usarlos.")
-    return redirect(documento)
+    return _volver(request, documento)
 
 
 @acceso
@@ -158,16 +174,16 @@ def resolver_plazo(request, pk, indice):
         plazos = (documento.analisis or {}).get("plazos", [])
         if indice >= len(plazos) or plazos[indice]["estado"] != "propuesto":
             messages.warning(request, "Ese plazo ya estaba revisado.")
-            return redirect(documento)
+            return _volver(request, documento)
         propuesto = plazos[indice]
         if request.POST.get("accion") == "descartar":
             propuesto["estado"] = "descartado"
             documento.save()
             messages.success(request, "Plazo descartado.")
-            return redirect(documento)
+            return _volver(request, documento)
         if not documento.expediente:
             messages.error(request, "Antes de guardar un plazo, asigna el documento a un expediente.")
-            return redirect(documento)
+            return _volver(request, documento)
         # Se recalcula aquí: nunca se confía en la fecha que llegue del navegador.
         calculo = CalculadoraForm({
             "notificado": request.POST.get("notificado"), "urgente": request.POST.get("urgente"),
@@ -176,7 +192,7 @@ def resolver_plazo(request, pk, indice):
         })
         if not calculo.is_valid():
             messages.error(request, "Indica una fecha de notificación válida.")
-            return redirect(documento)
+            return _volver(request, documento)
         resultado = calculo.calcular(request.user.despacho)
         Plazo.objects.create(
             expediente=documento.expediente, documento=documento, titulo=propuesto["tramite"][:200],
@@ -191,7 +207,7 @@ def resolver_plazo(request, pk, indice):
             detalle=f"Vence el {resultado.vence:%d/%m/%Y}. Sale del documento «{documento.nombre}».",
         )
     messages.success(request, f"Plazo guardado: vence el {resultado.vence:%d/%m/%Y}.")
-    return redirect(documento)
+    return _volver(request, documento)
 
 
 @acceso
@@ -201,5 +217,5 @@ def eliminar(request, pk):
     papelera.eliminar(documento)
     messages.success(request, f"«{documento.nombre}» está en la papelera.")
     if documento.expediente:
-        return redirect(f"{documento.expediente.get_absolute_url()}?ver=documentos")
+        return redirect(documento.expediente)
     return redirect(documento.cliente)

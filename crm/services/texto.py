@@ -2,6 +2,7 @@
 
 import io
 import logging
+import re
 import unicodedata
 
 from docx import Document as Word
@@ -55,3 +56,15 @@ def fragmento(texto, consulta, margen=90):
     inicio = max(0, min(posiciones) - margen)
     fin = min(len(limpio), min(posiciones) + margen)
     return ("…" if inicio else "") + limpio[inicio:fin].strip() + ("…" if fin < len(limpio) else "")
+
+
+def resaltar(texto, citas):
+    """Divide el texto en trozos [(texto, resaltado)] para señalar las frases citadas.
+
+    Las citas pueden tener otros saltos de línea o mayúsculas; si no aparecen, no se resalta nada.
+    """
+    patrones = [r"\s+".join(re.escape(p) for p in cita.split()) for cita in citas if cita.strip()]
+    if not patrones:
+        return [(texto, False)]
+    trozos = re.split(f"({'|'.join(patrones)})", texto, flags=re.IGNORECASE)
+    return [(trozo, n % 2 == 1) for n, trozo in enumerate(trozos) if trozo]

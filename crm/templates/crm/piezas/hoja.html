@@ -1,0 +1,9 @@
+{# Necesita: documento, trozos y ver_original. El texto permite señalar la frase de la que sale cada plazo. #}
+<article class="visor-caja" id="documento">
+  {% if ver_original and documento.extension == 'pdf' %}<iframe class="visor" src="{% url 'documento_abrir' documento.pk %}" title="{{ documento.nombre }}"></iframe>
+  <p class="solo-movil"><a class="boton fuerte-b" href="{% url 'documento_abrir' documento.pk %}">Abrir el PDF</a></p>
+  {% elif ver_original %}<img class="visor-imagen" src="{% url 'documento_abrir' documento.pk %}" alt="{{ documento.nombre }}">
+  {% elif documento.texto %}<div class="hoja">{% for texto, resaltado in trozos %}{% if resaltado %}<mark>{{ texto }}</mark>{% else %}{{ texto }}{% endif %}{% endfor %}</div>
+  {% else %}<p class="vacio">No podemos mostrar este archivo. Descárgalo para verlo.</p>{% endif %}
+  <p class="pie-hoja">{% if documento.se_ve_en_pantalla and documento.texto %}{% if ver_original %}<a href="{{ enlace_texto }}#documento">Ver el texto</a>{% else %}Texto extraído del archivo. <a href="{{ enlace_original }}#documento">Ver el original</a>{% endif %}{% elif documento.texto %}Solo se muestra el texto.{% endif %} <a href="{% url 'documento_abrir' documento.pk %}?descargar">Descargar</a></p>
+</article>

@@ -2,9 +2,9 @@
 {% block titulo %}{% if expediente %}Editar expediente{% else %}Abrir expediente{% endif %}{% endblock %}
 {% block contenido %}
 <div class="titular"><div><h1>{% if expediente %}Editar {{ expediente.numero }}{% else %}Abrir expediente{% endif %}</h1><p class="suave">{% if expediente %}{{ expediente.titulo }}{% else %}Con el título y el cliente es suficiente. El número se asigna solo.{% endif %}</p></div></div>
-{% if sin_clientes %}<div class="bloque vacio"><p>Un expediente pertenece siempre a un cliente. Empieza por darlo de alta.</p><a class="boton principal-b" href="{% url 'cliente_nuevo' %}">Nuevo cliente</a></div>
+{% if sin_clientes %}<div class="bloque vacio"><p>Un expediente pertenece siempre a un cliente. Empieza por darlo de alta.</p><a class="boton fuerte-b" href="{% url 'cliente_nuevo' %}">Nuevo cliente</a></div>
 {% else %}<form method="post" class="bloque relleno" novalidate>{% csrf_token %}
   <div class="formulario">{% campo formulario.titulo "ancho" %}{% campo formulario.cliente %}{% campo formulario.responsable %}{% campo formulario.jurisdiccion %}{% campo formulario.estado %}{% campo formulario.organo %}{% campo formulario.autos %}{% campo formulario.parte_contraria %}{% campo formulario.letrado_contrario %}{% campo formulario.fecha_apertura %}{% campo formulario.descripcion "ancho" %}</div>
-  <div class="acciones"><button class="boton principal-b">{% if expediente %}Guardar cambios{% else %}Abrir expediente{% endif %}</button><a class="boton" href="{% if expediente %}{{ expediente.get_absolute_url }}{% else %}{% url 'expedientes' %}{% endif %}">Cancelar</a></div>
+  <div class="acciones"><button class="boton fuerte-b">{% if expediente %}Guardar cambios{% else %}Abrir expediente{% endif %}</button><a class="boton" href="{% if expediente %}{{ expediente.get_absolute_url }}{% else %}{% url 'expedientes' %}{% endif %}">Cancelar</a></div>
 </form>{% endif %}
 {% endblock %}

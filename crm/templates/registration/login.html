@@ -3,14 +3,14 @@
 {% block cuerpo %}
 <main class="entrada">
   <div class="bloque">
-    <span class="logo"><img src="{% static 'crm/icono.svg' %}" alt="">{{ nombre_app }}</span>
+    <span class="marca">{{ nombre_app|slice:":-3" }}<span>{{ nombre_app|slice:"-3:" }}</span></span>
     <h1>Entra en tu despacho</h1>
     {% if form.errors %}<p class="aviso error" role="alert">El usuario o la contraseña no son correctos.</p>{% endif %}
     <form method="post" class="formulario una">
       {% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
       <div class="campo"><label for="id_username">Usuario</label><input id="id_username" name="username" autocomplete="username" autocapitalize="none" required autofocus value="{{ form.username.value|default:'' }}"></div>
       <div class="campo"><label for="id_password">Contraseña</label><input id="id_password" name="password" type="password" autocomplete="current-password" required></div>
-      <button class="boton principal-b">Entrar</button>
+      <button class="boton fuerte-b">Entrar</button>
     </form>
     <p class="suave pequeno">¿No recuerdas la contraseña? Pídele una nueva al administrador de tu despacho.</p>
   </div>

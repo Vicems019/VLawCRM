@@ -7,8 +7,9 @@ from ..forms import ActuacionForm, ExpedienteForm
 from ..models import Actuacion, Cliente, Expediente
 from ..services import ia, papelera
 from .comun import acceso, paginar
+from .documentos import lectura
 
-PESTANAS = ["resumen", "cronologia", "documentos", "plazos"]
+PESTANAS = ["autos", "plazos", "datos"]
 
 
 @acceso
@@ -41,14 +42,25 @@ def ficha(request, pk):
         actuacion.save()
         expediente.save(update_fields=["actualizado"])
         messages.success(request, "Actuación anotada.")
-        return redirect(f"{expediente.get_absolute_url()}?ver=cronologia")
-    pestana = "cronologia" if request.method == "POST" else request.GET.get("ver", "resumen")
+        return redirect(expediente)
+    pestana = request.GET.get("ver")
+    actuaciones = list(expediente.actuaciones.select_related("autor"))
+    documentos = list(expediente.documentos.all())
+    # Se abre el documento elegido; si no hay ninguno, el que espera confirmación o el más reciente.
+    abierto = next((d for d in documentos if str(d.pk) == request.GET.get("doc")), None)
+    abierto = abierto or next((d for d in documentos if d.plazos_por_confirmar), None) or next(iter(documentos), None)
+    indice = [{"fecha": a.fecha, "actuacion": a} for a in actuaciones]
+    indice += [{"fecha": timezone.localdate(d.creado), "documento": d} for d in documentos]
+    indice.sort(key=lambda linea: (linea["fecha"], "documento" in linea), reverse=True)
     return render(request, "crm/expedientes/ficha.html", {
         "expediente": expediente,
-        "pestana": pestana if pestana in PESTANAS else "resumen",
+        "pestana": pestana if pestana in PESTANAS else "autos",
         "formulario": formulario,
-        "actuaciones": expediente.actuaciones.select_related("autor"),
-        "documentos": expediente.documentos.all(),
+        "indice": indice,
+        "ultima": actuaciones[0] if actuaciones else None,
+        "documento": abierto,
+        "hoy": timezone.localdate(),
+        **(lectura(request, abierto) if abierto else {}),
         "plazos": expediente.plazos.order_by("cumplido_en", "vence"),
         "estados": Expediente.Estado.choices,
     })
@@ -128,4 +140,4 @@ def borrar_actuacion(request, pk):
     )
     actuacion.delete()
     messages.success(request, "Actuación borrada.")
-    return redirect(f"{actuacion.expediente.get_absolute_url()}?ver=cronologia")
+    return redirect(actuacion.expediente)
