@@ -61,7 +61,8 @@ def crear_despacho(contrasena):
         persona, _ = Usuario.objects.get_or_create(username=usuario, defaults={"despacho": despacho})
         persona.despacho, persona.rol, persona.is_active = despacho, rol, True
         persona.first_name, persona.last_name = nombre, apellidos
-        persona.set_password(contrasena)
+        if not persona.check_password(contrasena):  # Cambiarla cerraría las sesiones abiertas.
+            persona.set_password(contrasena)
         persona.save()
     return despacho
 

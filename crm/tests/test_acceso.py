@@ -3,6 +3,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 
 from crm.models import Actuacion, Cliente, Documento, Expediente, Plazo
+from crm.services import demo
 from crm.services.archivos import crear_documento
 
 from .base import CasoCRM
@@ -113,3 +114,13 @@ class Fichas(CasoCRM):
         self.cliente.nombre = "<script>alert(1)</script>"
         self.cliente.save()
         self.assertNotContains(self.client.get(reverse("cliente", args=[self.cliente.pk])), "<script>alert")
+
+
+class Demostracion(CasoCRM):
+    def test_volver_a_publicar_no_cierra_sesiones(self):
+        demo.crear_despacho("una-clave-larga")
+        self.assertTrue(self.client.login(username="demo", password="una-clave-larga"))
+        demo.crear_despacho("una-clave-larga")
+        self.assertEqual(self.client.get("/").status_code, 200)
+        demo.crear_despacho("otra-clave-larga")
+        self.assertEqual(self.client.get("/").status_code, 302)

@@ -3,7 +3,7 @@
 CRM para despachos de abogados: clientes, expedientes, documentos y plazos en un solo sitio, con
 IA para leer notificaciones y resumir asuntos. Es una prueba técnica: **todos los datos son ficticios**.
 
-- **Aplicación:** _(pendiente de publicar)_
+- **Aplicación:** https://vlawcrm.vercel.app
 - **Usuarios de prueba:** `demo` (administrador) y `demo.abogado` (abogado). La contraseña se envía por correo.
 - **Para empezar de cero:** Ajustes → Restaurar la demostración.
 
