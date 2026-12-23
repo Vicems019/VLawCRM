@@ -1,0 +1,57 @@
+"""Utilidades de texto y extracción del contenido de los archivos."""
+
+import io
+import logging
+import unicodedata
+
+from docx import Document as Word
+from pypdf import PdfReader
+
+registro = logging.getLogger("crm")
+MAX_TEXTO = 400_000
+
+
+def normalizar(texto):
+    """Minúsculas, sin tildes y con espacios simples: «Gómez  Ruiz» → «gomez ruiz»."""
+    plano = unicodedata.normalize("NFKD", str(texto or ""))
+    plano = "".join(c for c in plano if not unicodedata.combining(c))
+    return " ".join(plano.lower().split())
+
+
+def extraer_texto(contenido, extension):
+    """Devuelve el texto de un PDF, Word o TXT. Vacío si es una imagen o un escaneo."""
+    try:
+        if extension == "pdf":
+            texto = "\n".join(p.extract_text() or "" for p in PdfReader(io.BytesIO(contenido)).pages)
+        elif extension == "docx":
+            documento = Word(io.BytesIO(contenido))
+            partes = [p.text for p in documento.paragraphs]
+            for tabla in documento.tables:
+                partes += [" | ".join(c.text for c in fila.cells) for fila in tabla.rows]
+            texto = "\n".join(partes)
+        elif extension == "txt":
+            try:
+                texto = contenido.decode("utf-8-sig")
+            except UnicodeDecodeError:
+                texto = contenido.decode("cp1252", errors="replace")
+        else:
+            texto = ""
+    except Exception:
+        # Un archivo dañado o protegido se guarda igualmente, pero sin texto buscable.
+        registro.warning("No se pudo extraer el texto de un archivo .%s", extension, exc_info=True)
+        texto = ""
+    return texto.replace("\x00", "").strip()[:MAX_TEXTO]
+
+
+def fragmento(texto, consulta, margen=90):
+    """Trozo del texto alrededor de la primera palabra encontrada, para los resultados."""
+    limpio = " ".join(texto.split())
+    plano = normalizar(limpio)
+    palabras = normalizar(consulta).split()
+    posiciones = [plano.find(p) for p in palabras if plano.find(p) >= 0]
+    if not posiciones:
+        return ""
+    # normalizar() puede variar mínimamente la longitud; el margen absorbe la diferencia.
+    inicio = max(0, min(posiciones) - margen)
+    fin = min(len(limpio), min(posiciones) + margen)
+    return ("…" if inicio else "") + limpio[inicio:fin].strip() + ("…" if fin < len(limpio) else "")

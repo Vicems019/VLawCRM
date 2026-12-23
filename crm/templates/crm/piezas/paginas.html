@@ -1,0 +1,6 @@
+{% load crm %}{% if pagina.paginator.num_pages > 1 %}
+<nav class="paginas" aria-label="Páginas">
+  <span>{% if pagina.has_previous %}<a href="{% con_pagina pagina.previous_page_number %}">Anterior</a>{% endif %}</span>
+  <span class="suave">Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+  <span>{% if pagina.has_next %}<a href="{% con_pagina pagina.next_page_number %}">Siguiente</a>{% endif %}</span>
+</nav>{% endif %}

@@ -1,0 +1,61 @@
+// Mejoras pequeñas. Todo funciona también sin JavaScript, salvo la confirmación en ventana.
+
+// Pide confirmación antes de enviar un formulario con data-confirmar.
+const dialogo = document.querySelector("#confirmar");
+let pendiente = null;
+document.addEventListener("submit", (evento) => {
+  const formulario = evento.target;
+  if (formulario.dataset.confirmar && !formulario.dataset.confirmado) {
+    evento.preventDefault();
+    pendiente = { formulario, boton: evento.submitter };
+    dialogo.querySelector("p").textContent = formulario.dataset.confirmar;
+    dialogo.querySelector("[value=si]").textContent = formulario.dataset.boton || "Eliminar";
+    dialogo.showModal();
+    return;
+  }
+  // Evita envíos dobles y avisa de que las operaciones lentas están en marcha.
+  const boton = evento.submitter;
+  if (boton && formulario.method === "post") {
+    setTimeout(() => {
+      boton.disabled = true;
+      if (boton.dataset.espera) boton.textContent = boton.dataset.espera;
+    });
+  }
+});
+dialogo?.addEventListener("close", () => {
+  if (dialogo.returnValue === "si" && pendiente) {
+    pendiente.formulario.dataset.confirmado = "1";
+    pendiente.formulario.requestSubmit(pendiente.boton);
+  }
+  pendiente = null;
+});
+// Al volver atrás, el navegador puede restaurar la página con los botones bloqueados.
+window.addEventListener("pageshow", (evento) => {
+  if (evento.persisted) location.reload();
+});
+
+// En el móvil el menú se desplaza: deja a la vista el apartado actual.
+document.querySelectorAll(".menu [aria-current], .pestanas [aria-current]").forEach((enlace) => {
+  const barra = enlace.parentElement;
+  barra.scrollLeft = enlace.offsetLeft - barra.clientWidth / 2 + enlace.offsetWidth / 2;
+});
+
+// La tecla «/» lleva al buscador, como en otras aplicaciones.
+document.addEventListener("keydown", (evento) => {
+  if (evento.key === "/" && !evento.target.closest("input, textarea, select")) {
+    evento.preventDefault();
+    document.querySelector("#buscador")?.focus();
+  }
+});
+
+// Avisa del tamaño antes de subir, para no esperar a que lo rechace el servidor.
+document.querySelectorAll("input[type=file][data-max-mb]").forEach((campo) => {
+  campo.addEventListener("change", () => {
+    const maximo = Number(campo.dataset.maxMb);
+    const total = [...campo.files].reduce((suma, archivo) => suma + archivo.size, 0);
+    campo.setCustomValidity(
+      total > maximo * 1024 * 1024 ? `Entre todos superan el máximo de ${maximo} MB. Súbelos en varias veces.` : ""
+    );
+    campo.reportValidity();
+  });
+});

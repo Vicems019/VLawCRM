@@ -1,0 +1,11 @@
+{% extends "crm/base.html" %}
+{% block titulo %}Buscar{% endblock %}
+{% block contenido %}
+{% if not consulta %}<h1>Escribe lo que recuerdes</h1><p>Sirve un nombre, un teléfono, un número de autos o una frase que aparezca en un documento.</p>
+{% elif not clientes and not expedientes and not documentos %}
+<h1>Nada coincide con «{{ consulta }}»</h1><p>Prueba con menos palabras o con otro dato, como el teléfono o el número de autos.</p>
+{% else %}<h1>Resultados para «{{ consulta }}»</h1>{% endif %}
+{% if clientes %}<section class="bloque"><header><h2>Clientes</h2></header><ul class="filas">{% for c in clientes %}<li><div><a class="fuerte" href="{{ c.get_absolute_url }}">{{ c }}</a><br><span class="suave pequeno">{{ c.telefono }}{% if c.telefono and c.email %} · {% endif %}{{ c.email }}</span></div></li>{% endfor %}</ul></section>{% endif %}
+{% if expedientes %}<section class="bloque"><header><h2>Expedientes</h2></header><ul class="filas">{% for expediente in expedientes %}<li><div><a class="fuerte" href="{{ expediente.get_absolute_url }}">{{ expediente.titulo }}</a><br><span class="suave pequeno">{{ expediente.numero }} · {{ expediente.cliente }}</span></div>{% include "crm/piezas/estado.html" %}</li>{% endfor %}</ul></section>{% endif %}
+{% if documentos %}<section class="bloque"><header><h2>Documentos</h2></header><ul class="filas">{% for documento in documentos %}{% include "crm/piezas/documento.html" with con_lugar=1 %}{% endfor %}</ul></section>{% endif %}
+{% endblock %}

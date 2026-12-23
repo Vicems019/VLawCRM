@@ -1,0 +1,54 @@
+{% extends "crm/base.html" %}{% load crm %}
+{% block titulo %}{{ expediente.numero }}{% endblock %}
+{% block contenido %}
+<div class="titular">
+  <div><p><a href="{% url 'expedientes' %}">Expedientes</a> <span class="suave numero">/ {{ expediente.numero }}</span></p><h1>{{ expediente.titulo }}</h1>
+    <p>Cliente: <a class="fuerte" href="{{ expediente.cliente.get_absolute_url }}">{{ expediente.cliente }}</a>{% if expediente.cliente.telefono %} · <a href="tel:{{ expediente.cliente.telefono|cut:' ' }}">{{ expediente.cliente.telefono }}</a>{% endif %}</p></div>
+  <form class="acciones" method="post" action="{% url 'expediente_estado' expediente.pk %}">{% csrf_token %}<label class="oculto" for="estado">Estado</label><select id="estado" name="estado" style="width:auto">{% for v, t in estados %}<option value="{{ v }}" {% if v == expediente.estado %}selected{% endif %}>{{ t }}</option>{% endfor %}</select><button class="boton">Cambiar estado</button></form>
+</div>
+{% with p=expediente.proximo_plazo %}{% if p and expediente.en_curso %}<p class="aviso {% if p.urgencia == 'vencido' %}error{% elif p.urgencia == 'urgente' %}warning{% endif %}"><strong>{{ p.cuanto_queda }}:</strong> {{ p.titulo }} ({{ p.vence|date:"j \d\e F" }})</p>{% endif %}{% endwith %}
+<nav class="pestanas" aria-label="Apartados del expediente">
+  <a href="?ver=resumen" {% if pestana == 'resumen' %}aria-current="page"{% endif %}>Resumen</a>
+  <a href="?ver=cronologia" {% if pestana == 'cronologia' %}aria-current="page"{% endif %}>Cronología</a>
+  <a href="?ver=documentos" {% if pestana == 'documentos' %}aria-current="page"{% endif %}>Documentos ({{ documentos|length }})</a>
+  <a href="?ver=plazos" {% if pestana == 'plazos' %}aria-current="page"{% endif %}>Plazos ({{ plazos|length }})</a>
+</nav>
+{% if pestana == 'resumen' %}
+<div class="dos">
+  <div class="apilado">
+    <section class="bloque"><header><h2>Ponte al día</h2>
+      <form method="post" action="{% url 'expediente_resumir' expediente.pk %}">{% csrf_token %}<button class="boton menor" data-espera="Leyendo el expediente…" {% if not ia_disponible %}disabled{% endif %}>{% if expediente.resumen_ia %}Actualizar resumen{% else %}Resumir con IA{% endif %}</button></form></header>
+      <div class="relleno">{% if expediente.resumen_ia %}<p class="parrafo">{{ expediente.resumen_ia }}</p><p class="suave pequeno">Escrito por la IA el {{ expediente.resumen_ia_en|date:"j \d\e F, H:i" }}. Compruébalo antes de usarlo.</p>
+      {% elif ia_disponible %}<p class="suave">La IA lee la cronología, los plazos y los documentos de este expediente y te cuenta en qué punto está.</p>
+      {% else %}<p class="suave">El resumen con IA no está activado en este servidor. Debajo tienes lo último que ha pasado.</p>{% endif %}</div></section>
+    <section class="bloque"><header><h2>Lo último</h2><a href="?ver=cronologia">Ver toda la cronología</a></header>
+      {% if actuaciones %}<ol class="cronologia">{% for a in actuaciones|slice:":3" %}<li><span class="suave pequeno">{{ a.fecha|date:"j \d\e F" }} · {{ a.get_tipo_display }}</span><br><span class="fuerte">{{ a.titulo }}</span>{% if a.detalle %}<br>{{ a.detalle }}{% endif %}</li>{% endfor %}</ol>{% else %}<p class="vacio">Todavía no hay actuaciones anotadas.</p>{% endif %}</section>
+  </div>
+  <section class="bloque"><header><h2>Datos del asunto</h2><a href="{% url 'expediente_editar' expediente.pk %}">Editar</a></header>
+    <div class="relleno"><dl class="datos" style="grid-template-columns:minmax(0,1fr)">
+      <div><dt>Jurisdicción</dt><dd>{{ expediente.get_jurisdiccion_display }}</dd></div>
+      <div><dt>Órgano</dt><dd>{{ expediente.organo|default:"Sin dato" }}</dd></div>
+      <div><dt>Autos</dt><dd>{{ expediente.autos|default:"Sin dato" }}</dd></div>
+      <div><dt>Parte contraria</dt><dd>{{ expediente.parte_contraria|default:"Sin dato" }}{% if expediente.letrado_contrario %}<br><span class="suave pequeno">Letrado: {{ expediente.letrado_contrario }}</span>{% endif %}</dd></div>
+      <div><dt>Responsable</dt><dd>{{ expediente.responsable|default:"Sin asignar" }}</dd></div>
+      <div><dt>Apertura</dt><dd>{{ expediente.fecha_apertura|date:"j \d\e F \d\e Y" }}</dd></div>
+      {% if expediente.descripcion %}<div><dt>Antecedentes</dt><dd class="parrafo" style="font-weight:400">{{ expediente.descripcion }}</dd></div>{% endif %}
+    </dl>
+    <form method="post" action="{% url 'expediente_eliminar' expediente.pk %}" data-confirmar="¿Mandar el expediente {{ expediente.numero }} a la papelera? También irán sus documentos. Un administrador podrá recuperarlo.">{% csrf_token %}<button class="enlace pequeno">Eliminar expediente</button></form></div></section>
+</div>
+{% elif pestana == 'cronologia' %}
+<div class="dos">
+  <section class="bloque"><header><h2>Cronología</h2></header>
+    {% if actuaciones %}<ol class="cronologia">{% for a in actuaciones %}<li><span class="suave pequeno">{{ a.fecha|date:"j \d\e F \d\e Y" }} · {{ a.get_tipo_display }}{% if a.autor %} · {{ a.autor }}{% endif %}</span><br><span class="fuerte">{{ a.titulo }}</span>{% if a.detalle %}<p class="parrafo">{{ a.detalle }}</p>{% endif %}
+      <form method="post" action="{% url 'actuacion_borrar' a.pk %}" data-confirmar="¿Borrar «{{ a.titulo }}» de la cronología? No se puede recuperar." data-boton="Borrar">{% csrf_token %}<button class="enlace pequeno">Borrar</button></form></li>{% endfor %}</ol>
+    {% else %}<p class="vacio">Anota aquí cada llamada, escrito o resolución. Así cualquiera del despacho sabrá en qué punto está.</p>{% endif %}</section>
+  <section class="bloque"><header><h2>Anotar actuación</h2></header><form method="post" class="relleno">{% csrf_token %}<div class="formulario una">{% campo formulario.titulo %}{% campo formulario.tipo %}{% campo formulario.fecha %}{% campo formulario.detalle %}</div><div><button class="boton principal-b">Anotar</button></div></form></section>
+</div>
+{% elif pestana == 'documentos' %}
+<section class="bloque"><header><h2>Documentos</h2><a class="boton principal-b" href="{% url 'documento_subir' %}?destino=e{{ expediente.pk }}">Subir documento</a></header>
+  {% if documentos %}<ul class="filas">{% for documento in documentos %}{% include "crm/piezas/documento.html" %}{% endfor %}</ul>{% else %}<p class="vacio">Este expediente aún no tiene documentos.</p>{% endif %}</section>
+{% else %}
+<section class="bloque"><header><h2>Plazos</h2><a class="boton principal-b" href="{% url 'plazos' %}?expediente={{ expediente.pk }}#calculadora">Añadir plazo</a></header>
+  {% if plazos %}<ul class="filas">{% for plazo in plazos %}{% include "crm/piezas/plazo.html" with con_detalle=1 volver="expediente" %}{% endfor %}</ul>{% else %}<p class="vacio">Este expediente no tiene plazos.</p>{% endif %}</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,54 @@
+{% load static %}<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>{% block titulo %}Inicio{% endblock %} · Estrado</title>
+  <link rel="icon" href="{% static 'crm/icono.svg' %}">
+  <link rel="stylesheet" href="{% static 'crm/estilos.css' %}">
+  <script src="{% static 'crm/app.js' %}" defer></script>
+</head>
+<body>
+{% block cuerpo %}
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+<div class="marco">
+  <div class="lateral">
+    <a class="logo" href="{% url 'panel' %}"><img src="{% static 'crm/icono.svg' %}" alt="">Estrado</a>
+    {% with seccion=request.path %}
+    <nav class="menu" aria-label="Principal">
+      <a href="{% url 'panel' %}" {% if seccion == '/' %}aria-current="page"{% endif %}>Inicio</a>
+      <a href="{% url 'clientes' %}" {% if '/clientes/' in seccion %}aria-current="page"{% endif %}>Clientes</a>
+      <a href="{% url 'expedientes' %}" {% if '/expedientes/' in seccion %}aria-current="page"{% endif %}>Expedientes</a>
+      <a href="{% url 'documentos' %}" {% if '/documentos/' in seccion %}aria-current="page"{% endif %}>Documentos</a>
+      <a href="{% url 'plazos' %}" {% if '/plazos/' in seccion %}aria-current="page"{% endif %}>Plazos {% if plazos_vencidos %}<span class="cuenta" title="Plazos vencidos">{{ plazos_vencidos }}<span class="oculto"> vencidos</span></span>{% endif %}</a>
+      {% if user.es_admin %}<a href="{% url 'importar' %}" {% if '/importar/' in seccion %}aria-current="page"{% endif %}>Importar datos</a>{% endif %}
+      <a href="{% url 'ajustes' %}" {% if '/ajustes/' in seccion %}aria-current="page"{% endif %}>Ajustes</a>
+    </nav>
+    {% endwith %}
+    <div class="persona">
+      <div class="datos-persona"><strong>{{ user.nombre_visible }}</strong><br><span class="suave">{{ user.get_rol_display }}<br>{{ user.despacho }}</span></div>
+      <form method="post" action="{% url 'salir' %}">{% csrf_token %}<button class="enlace">Salir</button></form>
+    </div>
+  </div>
+  <main class="principal" id="contenido">
+    <div class="interior">
+      <form class="buscador" action="{% url 'buscar' %}" role="search">
+        <label class="oculto" for="buscador">Buscar en todo el despacho</label>
+        <input id="buscador" type="search" name="q" value="{% if request.resolver_match.url_name == 'buscar' %}{{ consulta }}{% endif %}" placeholder="Busca un cliente, un asunto o algo que diga un documento">
+        <button class="boton">Buscar</button>
+      </form>
+      {% if messages %}<div class="apilado" style="gap:.5rem" role="status">{% for m in messages %}<p class="aviso {{ m.tags }}">{{ m }}</p>{% endfor %}</div>{% endif %}
+      {% block contenido %}{% endblock %}
+    </div>
+  </main>
+</div>
+<dialog class="confirmar" id="confirmar" aria-labelledby="confirmar-texto">
+  <form method="dialog" class="apilado">
+    <p id="confirmar-texto"></p>
+    <div class="acciones"><button class="boton peligro" value="si">Eliminar</button><button class="boton" value="no" autofocus>Cancelar</button></div>
+  </form>
+</dialog>
+{% endblock %}
+</body>
+</html>

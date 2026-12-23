@@ -1,0 +1,17 @@
+{% extends "crm/base.html" %}{% load crm %}
+{% block titulo %}Plazos{% endblock %}
+{% block contenido %}
+<div class="titular"><div><h1>Plazos</h1></div></div>
+<div class="dos">
+  <section class="bloque"><header><h2>{% if ver == 'cumplidos' %}Cumplidos{% else %}Pendientes{% endif %}</h2>{% if ver == 'cumplidos' %}<a href="{% url 'plazos' %}">Ver pendientes</a>{% else %}<a href="?ver=cumplidos">Ver cumplidos</a>{% endif %}</header>
+    {% if plazos %}<ul class="filas">{% for plazo in plazos %}{% include "crm/piezas/plazo.html" with con_expediente=1 con_detalle=1 volver="plazos" %}{% endfor %}</ul>{% else %}<p class="vacio">No hay plazos {{ ver }}.</p>{% endif %}</section>
+  <section class="bloque" id="calculadora"><header><h2>Calculadora</h2></header><div class="relleno">
+    <form class="apilado" style="gap:1rem" action="#calculadora">{% if expediente %}<input type="hidden" name="expediente" value="{{ expediente.pk }}">{% endif %}
+      <div class="formulario">{% campo calculadora.notificado "ancho" %}{% campo calculadora.cantidad %}{% campo calculadora.unidad %}{% campo calculadora.via "ancho" %}{% campo calculadora.urgente "ancho" %}</div><div><button class="boton">Calcular</button></div></form>
+    {% if resultado %}<div class="propuesta" role="status"><div><span class="suave">Vence el</span><div class="fecha-grande">{{ resultado.vence|date:"l, j \d\e F \d\e Y" }}</div></div>{% for l in resultado.explicacion %}<p class="pequeno">{{ l }}</p>{% endfor %}</div>{% endif %}
+    <p class="suave pequeno">Es una ayuda: revisa siempre la resolución. Los festivos autonómicos y locales cuentan solo si están en Ajustes.</p></div>
+    <form method="post" action="{% url 'plazo_crear' %}" class="relleno" style="border-top:1px solid var(--linea)">{% csrf_token %}<h3>Guardar un plazo</h3>
+      {% if resultado %}{% for c in calculadora %}{% if c.name != 'urgente' or c.data %}<input type="hidden" name="{{ c.html_name }}" value="{{ c.data }}">{% endif %}{% endfor %}{% endif %}
+      <div class="formulario una">{% campo guardar.titulo %}{% campo guardar.expediente %}{% campo guardar.vence %}</div><div><button class="boton principal-b">Guardar plazo</button></div></form></section>
+</div>
+{% endblock %}

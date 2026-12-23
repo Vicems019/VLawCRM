@@ -1,0 +1,25 @@
+from django import template
+from django.utils.http import urlencode
+
+register = template.Library()
+
+
+@register.inclusion_tag("crm/piezas/campo.html")
+def campo(campo, ancho=""):
+    return {"campo": campo, "ancho": ancho, "es_casilla": campo.field.widget.__class__.__name__ == "CheckboxInput"}
+
+
+@register.filter
+def tamano(bytes_):
+    """1536 → «2 KB», 2097152 → «2,0 MB»."""
+    if bytes_ < 1024 * 1024:
+        return f"{max(1, round(bytes_ / 1024))} KB"
+    return f"{bytes_ / 1024 / 1024:.1f} MB".replace(".", ",")
+
+
+@register.simple_tag(takes_context=True)
+def con_pagina(context, numero):
+    """Conserva los filtros al cambiar de página."""
+    parametros = context["request"].GET.dict()
+    parametros["pagina"] = numero
+    return "?" + urlencode(parametros)

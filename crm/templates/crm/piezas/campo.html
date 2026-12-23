@@ -1,0 +1,5 @@
+<div class="campo {{ ancho }}">
+{% if es_casilla %}<div class="casilla">{{ campo }}<div><label for="{{ campo.id_for_label }}">{{ campo.label }}</label>{% if campo.help_text %}<div class="ayuda" id="{{ campo.auto_id }}_helptext">{{ campo.help_text }}</div>{% endif %}</div></div>
+{% else %}<label for="{{ campo.id_for_label }}">{{ campo.label }}{% if not campo.field.required %} <span class="suave" style="font-weight:400">(opcional)</span>{% endif %}</label>{{ campo }}{% if campo.help_text %}<div class="ayuda" id="{{ campo.auto_id }}_helptext">{{ campo.help_text }}</div>{% endif %}{% endif %}
+{% for error in campo.errors %}<div class="fallo" id="{{ campo.auto_id }}_error">{{ error }}</div>{% endfor %}
+</div>

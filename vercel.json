@@ -1,0 +1,5 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": { "config/wsgi.py": { "maxDuration": 150 } },
+  "crons": [{ "path": "/salud/", "schedule": "0 6 * * *" }]
+}

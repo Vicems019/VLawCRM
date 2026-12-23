@@ -1,0 +1,37 @@
+{% extends "crm/base.html" %}
+{% block contenido %}
+<div class="titular">
+  <div><h1>Hola, {{ user.first_name|default:user.username }}</h1><p class="suave">{{ hoy|date:"l, j \d\e F \d\e Y"|capfirst }}</p></div>
+  <div class="acciones"><a class="boton" href="{% url 'documento_subir' %}">Subir documento</a><a class="boton principal-b" href="{% url 'expediente_nuevo' %}">Abrir expediente</a></div>
+</div>
+{% if vencidos %}
+<section class="bloque" style="border-color:var(--rojo)">
+  <header><h2 style="color:var(--rojo)">{% if vencidos|length == 1 %}Hay un plazo vencido{% else %}Hay {{ vencidos|length }} plazos vencidos{% endif %} sin cumplir</h2></header>
+  <ul class="filas">{% for plazo in vencidos %}{% include "crm/piezas/plazo.html" with con_expediente=1 volver="panel" %}{% endfor %}</ul>
+</section>
+{% endif %}
+<nav class="cifras" aria-label="Resumen del despacho">
+  <a href="{% url 'expedientes' %}"><strong>{{ total_en_curso }}</strong><span>expedientes en curso</span></a>
+  <a href="{% url 'plazos' %}"><strong>{{ total_semana }}</strong><span>plazos en 7 días</span></a>
+  <a href="{% url 'clientes' %}?estado=activo"><strong>{{ total_clientes }}</strong><span>clientes activos</span></a>
+  <a href="{% url 'documentos' %}"><strong>{{ total_documentos }}</strong><span>documentos</span></a>
+</nav>
+<div class="dos">
+  <section class="bloque">
+    <header><h2>Próximos 30 días</h2><a href="{% url 'plazos' %}">Ver todos los plazos</a></header>
+    {% if proximos %}<ul class="filas">{% for plazo in proximos %}{% include "crm/piezas/plazo.html" with con_expediente=1 volver="panel" %}{% endfor %}</ul>
+    {% else %}<p class="vacio">No vence nada en los próximos 30 días.</p>{% endif %}
+  </section>
+  <div class="apilado">
+    {% if por_confirmar %}<section class="bloque">
+      <header><h2>Plazos por confirmar</h2></header>
+      <ul class="filas">{% for documento in por_confirmar %}<li><div><a class="fuerte" href="{{ documento.get_absolute_url }}">{{ documento.nombre }}</a><br><span class="suave pequeno">{{ documento.cliente }}. La IA ha encontrado un plazo y falta tu visto bueno.</span></div></li>{% endfor %}</ul>
+    </section>{% endif %}
+    <section class="bloque">
+      <header><h2>Con movimiento reciente</h2></header>
+      {% if recientes %}<ul class="filas">{% for e in recientes %}<li><div><a class="fuerte" href="{{ e.get_absolute_url }}">{{ e.titulo }}</a><br><span class="suave pequeno">{{ e.cliente }} · {{ e.numero }}</span></div></li>{% endfor %}</ul>
+      {% else %}<div class="vacio"><p>Todavía no hay expedientes.</p><a class="boton" href="{% url 'cliente_nuevo' %}">Dar de alta al primer cliente</a></div>{% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

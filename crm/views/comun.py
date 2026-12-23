@@ -1,0 +1,35 @@
+from functools import wraps
+
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
+from django.core.paginator import Paginator
+
+POR_PAGINA = 25
+
+
+def acceso(vista):
+    """Exige haber entrado y pertenecer a un despacho."""
+
+    @login_required
+    @wraps(vista)
+    def envuelta(request, *args, **kwargs):
+        if not request.user.despacho_id:
+            raise PermissionDenied("Tu usuario no pertenece a ningún despacho.")
+        return vista(request, *args, **kwargs)
+
+    return envuelta
+
+
+def solo_admin(vista):
+    @acceso
+    @wraps(vista)
+    def envuelta(request, *args, **kwargs):
+        if not request.user.es_admin:
+            raise PermissionDenied("Solo un administrador del despacho puede entrar aquí.")
+        return vista(request, *args, **kwargs)
+
+    return envuelta
+
+
+def paginar(request, consulta):
+    return Paginator(consulta, POR_PAGINA).get_page(request.GET.get("pagina"))

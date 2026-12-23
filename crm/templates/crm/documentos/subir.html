@@ -1,0 +1,11 @@
+{% extends "crm/base.html" %}{% load crm %}
+{% block titulo %}Subir documento{% endblock %}
+{% block contenido %}
+<div class="titular"><div><h1>Subir documentos</h1><p class="suave">PDF, Word, texto o imagen. Hasta {{ max_subida_mb }} MB en total cada vez.</p></div></div>
+<form method="post" enctype="multipart/form-data" class="bloque relleno">{% csrf_token %}
+  <div class="formulario">
+    <div class="campo ancho"><label for="id_archivos">Archivos</label><input type="file" id="id_archivos" name="archivos" multiple required accept="{{ formulario.archivos.field.widget.attrs.accept }}" data-max-mb="{{ max_subida_mb }}">{% for e in formulario.archivos.errors %}<div class="fallo">{{ e }}</div>{% endfor %}</div>
+    {% campo formulario.destino %}{% campo formulario.categoria %}</div>
+  <div class="acciones"><button class="boton principal-b" data-espera="Subiendo…">Subir</button><a class="boton" href="{% url 'documentos' %}">Cancelar</a></div>
+</form>
+{% endblock %}

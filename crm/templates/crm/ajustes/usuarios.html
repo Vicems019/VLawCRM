@@ -1,0 +1,10 @@
+{% extends "crm/base.html" %}{% load crm %}
+{% block titulo %}Usuarios{% endblock %}
+{% block contenido %}
+<div class="titular"><div><h1>Ajustes</h1></div></div>{% include "crm/ajustes/menu.html" with activa="usuarios" %}
+<div class="dos">
+  <div class="apilado"><section class="bloque"><header><h2>Personas del despacho</h2></header><ul class="filas">{% for u in usuarios %}<li><div><span class="fuerte">{{ u }}</span><br><span class="suave pequeno">{{ u.username }} · {{ u.get_rol_display }}</span></div><div class="acciones">{% if not u.is_active %}<span class="etiqueta">Sin acceso</span>{% endif %}{% if u != user %}<form method="post" action="{% url 'usuario_cambiar' u.pk %}">{% csrf_token %}<button class="boton menor">{% if u.is_active %}Quitar acceso{% else %}Devolver acceso{% endif %}</button></form>{% endif %}</div></li>{% endfor %}</ul></section>
+  <section class="bloque"><header><h2>Consultas a la IA</h2></header>{% if consultas_ia %}<ul class="filas">{% for c in consultas_ia %}<li><div>{{ c.referencia }}<br><span class="suave pequeno">{{ c.usuario }} · {{ c.creado|date:"j M, H:i" }} · {{ c.tokens_entrada|add:c.tokens_salida }} tokens</span></div>{% if not c.correcta %}<span class="etiqueta ambar">Sin resultado</span>{% endif %}</li>{% endfor %}</ul>{% else %}<p class="vacio">Aquí queda registrado quién consulta a la IA y sobre qué.</p>{% endif %}</section></div>
+  <section class="bloque"><header><h2>Añadir persona</h2></header><form method="post" class="relleno">{% csrf_token %}<div class="formulario una">{% campo formulario.first_name %}{% campo formulario.last_name %}{% campo formulario.username %}{% campo formulario.rol %}{% campo formulario.contrasena %}</div><p class="suave pequeno">Un administrador también importa datos, gestiona usuarios y recupera lo eliminado.</p><div><button class="boton principal-b">Añadir</button></div></form></section>
+</div>
+{% endblock %}
