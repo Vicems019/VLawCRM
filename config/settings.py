@@ -1,8 +1,9 @@
 """Configuración. Todo lo que cambia entre entornos llega por variables de entorno."""
 
 import os
+import re
 from pathlib import Path
-from urllib.parse import unquote, urlparse
+from urllib.parse import unquote
 
 from django.core.exceptions import ImproperlyConfigured
 
@@ -33,11 +34,8 @@ SECRET_KEY = os.environ.get("SECRET_KEY") or ("solo-para-desarrollo-local" if DE
 if not SECRET_KEY:
     raise ImproperlyConfigured("Falta la variable SECRET_KEY.")
 
-ALLOWED_HOSTS = _lista("ALLOWED_HOSTS", "localhost,127.0.0.1")
+ALLOWED_HOSTS = _lista("ALLOWED_HOSTS", "localhost,127.0.0.1,.vercel.app")
 CSRF_TRUSTED_ORIGINS = _lista("CSRF_TRUSTED_ORIGINS")
-# Vercel informa de la dirección de cada despliegue y de la dirección pública del proyecto.
-ALLOWED_HOSTS += [os.environ[v] for v in ("VERCEL_URL", "VERCEL_PROJECT_PRODUCTION_URL") if os.environ.get(v)]
-
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -77,18 +75,24 @@ TEMPLATES = [
     }
 ]
 
-_bd = urlparse(os.environ.get("DATABASE_URL", "postgresql://crm:crm@localhost:5432/crm"))
+# Se lee a mano, y no con urlparse, para admitir contraseñas con #, / o ? tal como las da Supabase.
+_bd = re.fullmatch(
+    r"postgres(?:ql)?://(?P<usuario>[^:]+):(?P<clave>.*)@(?P<equipo>[^@/:]+)(?::(?P<puerto>\d+))?/(?P<base>[^?]+)(?:\?.*)?",
+    (os.environ.get("DATABASE_URL") or "postgresql://crm:crm@localhost:5432/crm").strip(),
+)
+if not _bd:
+    raise ImproperlyConfigured("DATABASE_URL no tiene la forma postgresql://usuario:contraseña@equipo:puerto/base.")
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.postgresql",
-        "NAME": _bd.path.lstrip("/"),
-        "USER": unquote(_bd.username or ""),
-        "PASSWORD": unquote(_bd.password or ""),
-        "HOST": _bd.hostname,
-        "PORT": _bd.port or 5432,
+        "NAME": _bd["base"],
+        "USER": unquote(_bd["usuario"]),
+        "PASSWORD": unquote(_bd["clave"]),
+        "HOST": _bd["equipo"],
+        "PORT": _bd["puerto"] or 5432,
         # El agrupador de conexiones de Supabase no admite cursores de servidor.
         "DISABLE_SERVER_SIDE_CURSORS": True,
-        "OPTIONS": {"prepare_threshold": None},
+        "OPTIONS": {"prepare_threshold": None, "sslmode": "require" if os.environ.get("VERCEL") else "prefer"},
     }
 }
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
@@ -117,8 +121,13 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_ROOT = BASE_DIR / "media"
 
 _archivos = {"BACKEND": "django.core.files.storage.FileSystemStorage"}
+ERRORES_ALMACEN = (OSError,)
 ARCHIVOS_EN_S3 = bool(os.environ.get("S3_BUCKET"))
 if ARCHIVOS_EN_S3:
+    from botocore.config import Config
+    from botocore.exceptions import BotoCoreError, ClientError
+
+    ERRORES_ALMACEN = (OSError, BotoCoreError, ClientError)
     _archivos = {
         "BACKEND": "storages.backends.s3.S3Storage",
         "OPTIONS": {
@@ -127,7 +136,13 @@ if ARCHIVOS_EN_S3:
             "region_name": os.environ["S3_REGION"],
             "access_key": os.environ["S3_ACCESS_KEY_ID"],
             "secret_key": os.environ["S3_SECRET_ACCESS_KEY"],
-            "addressing_style": "path",
+            # Supabase no admite todas las comprobaciones que boto3 añade por defecto para Amazon.
+            "client_config": Config(
+                signature_version="s3v4",
+                s3={"addressing_style": "path"},
+                request_checksum_calculation="when_required",
+                response_checksum_validation="when_required",
+            ),
             "default_acl": None,
             "querystring_auth": True,
             "querystring_expire": 300,

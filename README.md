@@ -63,10 +63,11 @@ No usan la IA real ni necesitan clave.
 
 ## Publicarlo en Vercel y Supabase
 
-1. En Supabase, crea un proyecto y un depósito de archivos **privado**.
-2. En Vercel, importa el repositorio y define las variables de `.env.example`, con `DEBUG` vacío y
-   la conexión del agrupador (_pooler_) de Supabase en `DATABASE_URL`.
-3. Desde tu equipo, con esas mismas variables, ejecuta `migrate` y `cargar_demo`.
+1. En Supabase, crea un proyecto en Europa y un depósito de archivos **privado**.
+2. En Vercel, importa el repositorio y define `SECRET_KEY`, `DATABASE_URL` (agrupador en modo _transaction_),
+   `DEMO_PASSWORD`, las variables `S3_` y, para la IA, `ANTHROPIC_API_KEY`.
+3. Publica. `preparar_publicacion` comprueba las variables, actualiza las tablas, las cierra a la API pública
+   de Supabase y crea la demostración la primera vez. En las siguientes no toca los datos.
 
 `vercel.json` llama cada día a `/salud/` para que Supabase no pause el proyecto gratuito por inactividad.
 
