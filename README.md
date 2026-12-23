@@ -1,4 +1,4 @@
-# Estrado, CRM jurídico
+# VRightsCRM, CRM jurídico
 
 CRM para despachos de abogados: clientes, expedientes, documentos y plazos en un solo sitio, con
 IA para leer notificaciones y resumir asuntos. Es una prueba técnica: **todos los datos son ficticios**.
@@ -39,6 +39,8 @@ crm/services/      lógica sin pantallas: ia, plazos, importacion, archivos, pap
 crm/templates/     pantallas
 crm/tests/         pruebas
 ```
+
+El nombre de la aplicación está en un solo sitio: `NOMBRE_APP`, en `config/settings.py`.
 
 Para cambiar de cuenta de Claude basta con otra `ANTHROPIC_API_KEY`. Para cambiar de proveedor de IA,
 se reescribe la función `_pedir` de `crm/services/ia.py`.

@@ -3,7 +3,7 @@
 {% block cuerpo %}
 <main class="entrada">
   <div class="bloque">
-    <span class="logo"><img src="{% static 'crm/icono.svg' %}" alt="">Estrado</span>
+    <span class="logo"><img src="{% static 'crm/icono.svg' %}" alt="">{{ nombre_app }}</span>
     <h1>Entra en tu despacho</h1>
     {% if form.errors %}<p class="aviso error" role="alert">El usuario o la contraseña no son correctos.</p>{% endif %}
     <form method="post" class="formulario una">

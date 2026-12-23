@@ -26,6 +26,8 @@ def _lista(nombre, defecto=""):
 
 _cargar_env(BASE_DIR / ".env")
 
+NOMBRE_APP = "VRightsCRM"
+
 DEBUG = os.environ.get("DEBUG") == "1"
 SECRET_KEY = os.environ.get("SECRET_KEY") or ("solo-para-desarrollo-local" if DEBUG else "")
 if not SECRET_KEY:

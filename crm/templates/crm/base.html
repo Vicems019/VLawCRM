@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>{% block titulo %}Inicio{% endblock %} · Estrado</title>
+  <title>{% block titulo %}Inicio{% endblock %} · {{ nombre_app }}</title>
   <link rel="icon" href="{% static 'crm/icono.svg' %}">
   <link rel="stylesheet" href="{% static 'crm/estilos.css' %}">
   <script src="{% static 'crm/app.js' %}" defer></script>
@@ -14,7 +14,7 @@
 <a class="saltar" href="#contenido">Saltar al contenido</a>
 <div class="marco">
   <div class="lateral">
-    <a class="logo" href="{% url 'panel' %}"><img src="{% static 'crm/icono.svg' %}" alt="">Estrado</a>
+    <a class="logo" href="{% url 'panel' %}"><img src="{% static 'crm/icono.svg' %}" alt="">{{ nombre_app }}</a>
     {% with seccion=request.path %}
     <nav class="menu" aria-label="Principal">
       <a href="{% url 'panel' %}" {% if seccion == '/' %}aria-current="page"{% endif %}>Inicio</a>

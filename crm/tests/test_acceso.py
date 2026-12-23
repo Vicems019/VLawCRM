@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 
@@ -66,6 +67,11 @@ class Permisos(CasoCRM):
         for nombre in ("festivos", "restaurar_demo"):
             self.assertEqual(self.client.post(reverse(nombre)).status_code, 403, nombre)
         self.assertEqual(self.client.get(reverse("expediente", args=[self.expediente.pk])).status_code, 200)
+
+    def test_paginas_de_error_y_entrada_llevan_el_nombre(self):
+        self.assertContains(self.client.get("/no-existe/"), settings.NOMBRE_APP, status_code=404)
+        self.client.logout()
+        self.assertContains(self.client.get(reverse("entrar")), settings.NOMBRE_APP)
 
     def test_usuario_sin_acceso_pierde_la_sesion(self):
         self.client.force_login(self.abogado)
