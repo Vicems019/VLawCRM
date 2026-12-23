@@ -1,4 +1,4 @@
-# VRightsCRM, CRM jurídico
+# VLawCRM, CRM jurídico
 
 CRM para despachos de abogados: clientes, expedientes, documentos y plazos en un solo sitio, con
 IA para leer notificaciones y resumir asuntos. Es una prueba técnica: **todos los datos son ficticios**.
