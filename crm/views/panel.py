@@ -11,6 +11,7 @@ from ..services.texto import fragmento
 from ..services.plazos import motivo_inhabil
 from .comun import acceso, leer_fecha
 
+MAX_POR_CONFIRMAR = 50
 # La inicial se ve siempre; el resto del nombre, solo en pantallas anchas.
 DIAS_SEMANA = [("L", "unes"), ("M", "artes"), ("M", "iércoles"), ("J", "ueves"), ("V", "iernes"), ("S", "ábado"), ("D", "omingo")]
 
@@ -20,10 +21,10 @@ def panel(request):
     hoy = timezone.localdate()
     festivos = {f.fecha: f.nombre for f in request.user.despacho.festivos.all()}
     pendientes = Plazo.objects.de(request.user).pendientes().select_related("expediente__cliente")
-    por_confirmar = [
-        d for d in Documento.objects.de(request.user).filter(analisis__isnull=False)
-        .select_related("expediente__cliente", "cliente") if d.plazos_por_confirmar
-    ]
+    por_confirmar = list(
+        Documento.objects.de(request.user).con_plazos_por_confirmar().sin_texto()
+        .select_related("expediente__cliente", "cliente")[:MAX_POR_CONFIRMAR]
+    )
     elegido = leer_fecha(request.GET.get("dia"))
     return render(request, "crm/panel.html", {
         "hoy": hoy,
@@ -48,7 +49,7 @@ def buscar(request):
     contexto = {"consulta": consulta}
     if consulta:
         documentos = list(
-            Documento.objects.de(request.user).buscar(consulta).select_related("cliente", "expediente")[:15]
+            Documento.objects.de(request.user).buscar(consulta).select_related("cliente", "expediente").defer("busqueda")[:15]
         )
         for documento in documentos:
             documento.fragmento = fragmento(documento.texto, consulta)

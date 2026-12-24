@@ -13,6 +13,7 @@ from typing import Literal
 import anthropic
 from django.conf import settings
 from django.db import connection
+from django.db.models.functions import Left
 from django.utils import timezone
 from django.utils.formats import date_format
 from pydantic import BaseModel, Field, ValidationError
@@ -228,8 +229,8 @@ def _lineas_documento(documento):
         plazos = [f"Plazo que fija: «{p['cita']}»" for p in documento.analisis.get("plazos", [])
                   if p.get("estado") != "descartado"]
         return "\n".join([cabecera, documento.analisis.get("resumen", ""), *plazos])
-    texto = documento.texto[:MAX_POR_DOCUMENTO]
-    recorte = " [solo el comienzo]" if len(texto) < len(documento.texto) else ""
+    texto = documento.comienzo[:MAX_POR_DOCUMENTO]
+    recorte = " [solo el comienzo]" if len(documento.comienzo) > MAX_POR_DOCUMENTO else ""
     return f"{cabecera}{recorte}\n{texto or '(sin texto legible)'}"
 
 
@@ -251,7 +252,8 @@ def datos_resumen(expediente):
     lineas += [f"- {p.titulo}: vence el {_fecha(p.vence)}{_hora(p)}. {'Cumplido' if p.cumplido_en else 'Pendiente'}" for p in expediente.plazos.all()]
     lineas.append("\nDOCUMENTOS (del más reciente al más antiguo)")
     libre = MAX_DOCUMENTOS
-    for documento in expediente.documentos.all():
+    documentos = expediente.documentos.sin_texto().annotate(comienzo=Left("texto", MAX_POR_DOCUMENTO + 1))
+    for documento in documentos:
         bloque = _lineas_documento(documento)
         if len(bloque) > libre:
             lineas.append("(Hay más documentos, que no se incluyen.)")
@@ -289,7 +291,7 @@ def datos_correo(expediente, firma):
     lineas += [f"- {_fecha(a.fecha)}: {a.titulo}. {a.detalle}" for a in expediente.actuaciones.all()[:5]]
     lineas.append("\nFECHAS PENDIENTES")
     lineas += [f"- {p.titulo}: {_fecha(p.vence)}{_hora(p)}" for p in expediente.plazos.filter(cumplido_en=None)[:5]]
-    leidos = [d for d in expediente.documentos.all() if d.analisis][:3]
+    leidos = expediente.documentos.sin_texto().filter(analisis__isnull=False)[:3]
     if leidos:
         lineas.append("\nDOCUMENTOS RECIENTES")
         lineas += [f"- {d.nombre}: {d.analisis.get('resumen', '')}" for d in leidos]

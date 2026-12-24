@@ -8,6 +8,7 @@ import uuid
 from datetime import timedelta
 
 from django.contrib.auth.models import AbstractUser
+from django.contrib.postgres.indexes import GinIndex, OpClass
 from django.db import models, transaction
 from django.urls import reverse
 from django.utils import timezone
@@ -62,6 +63,9 @@ class Festivo(models.Model):
         return f"{self.nombre} ({self.fecha:%d/%m/%Y})"
 
 
+CON_PLAZOS_PROPUESTOS = {"plazos": [{"estado": "propuesto"}]}
+
+
 class DelDespachoQuerySet(models.QuerySet):
     def de(self, usuario):
         return self.filter(despacho_id=usuario.despacho_id) if usuario.despacho_id else self.none()
@@ -74,11 +78,28 @@ class DelDespachoQuerySet(models.QuerySet):
         return resultado
 
 
-class VivosManager(models.Manager.from_queryset(DelDespachoQuerySet)):
+class DocumentoQuerySet(DelDespachoQuerySet):
+    def sin_texto(self):
+        """Para listas: el contenido de cada documento puede ocupar cientos de KB y ahí no se enseña."""
+        return self.defer("texto", "busqueda")
+
+    def con_plazos_por_confirmar(self):
+        return self.filter(analisis__contains=CON_PLAZOS_PROPUESTOS)
+
+
+class SoloVivos:
     """Oculta lo que está en la papelera."""
 
     def get_queryset(self):
         return super().get_queryset().filter(eliminado_en__isnull=True)
+
+
+class VivosManager(SoloVivos, models.Manager.from_queryset(DelDespachoQuerySet)):
+    pass
+
+
+class DocumentosManager(SoloVivos, models.Manager.from_queryset(DocumentoQuerySet)):
+    pass
 
 
 class Ficha(models.Model):
@@ -236,7 +257,8 @@ class Expediente(Ficha):
 
     @property
     def proximo_plazo(self):
-        return self.plazos.filter(cumplido_en__isnull=True).order_by("vence").first()
+        """Usa los plazos ya cargados si la vista los ha pedido con prefetch_related."""
+        return next((p for p in self.plazos.all() if not p.cumplido_en), None)
 
     def get_absolute_url(self):
         return reverse("expediente", args=[self.pk])
@@ -304,8 +326,19 @@ class Documento(Ficha):
     analisis = models.JSONField(null=True, blank=True)
     analizado_en = models.DateTimeField(null=True, blank=True)
 
+    objects = DocumentosManager()
+
     class Meta:
         ordering = ["-creado", "-id"]
+        indexes = [
+            models.Index(fields=["despacho", "-creado", "-id"], name="documento_recientes"),
+            # Encuentra un trozo de palabra sin leer el texto de todos los documentos.
+            GinIndex(OpClass("busqueda", name="gin_trgm_ops"), name="documento_busqueda"),
+            models.Index(
+                fields=["despacho"], name="documento_por_confirmar",
+                condition=models.Q(analisis__contains=CON_PLAZOS_PROPUESTOS),
+            ),
+        ]
 
     def texto_busqueda(self):
         expediente = f"{self.expediente.numero} {self.expediente.titulo}" if self.expediente else ""

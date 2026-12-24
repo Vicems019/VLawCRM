@@ -14,8 +14,8 @@ def lunes_de(dia):
     return dia - timedelta(days=dia.weekday())
 
 
-def construir(hoy, plazos, por_confirmar, festivos, *, inicio=None, elegido=None):
-    """Prepara la cuadrícula. `plazos`: pendientes; `por_confirmar`: documentos con plazos propuestos."""
+def construir(hoy, pendientes, por_confirmar, festivos, *, inicio=None, elegido=None):
+    """Prepara la cuadrícula. De `pendientes` solo se leen los plazos de las semanas que se ven."""
     if inicio is None:
         se_ve = elegido is None or 0 <= (elegido - lunes_de(hoy)).days < DIAS
         inicio = hoy if se_ve else elegido
@@ -28,10 +28,7 @@ def construir(hoy, plazos, por_confirmar, festivos, *, inicio=None, elegido=None
                 "titulo": "Plazo por confirmar", "clase": "duda", "expediente": documento.expediente,
                 "documento": documento,
             })
-    atrasados = 0
-    for plazo in plazos:
-        if plazo.vence < min(inicio, hoy):
-            atrasados += 1
+    for plazo in pendientes.filter(vence__range=(inicio, fin)):
         por_dia.setdefault(plazo.vence, []).append({
             "titulo": plazo.titulo, "clase": plazo.urgencia, "hora": plazo.hora, "expediente": plazo.expediente,
         })
@@ -49,7 +46,7 @@ def construir(hoy, plazos, por_confirmar, festivos, *, inicio=None, elegido=None
     return {
         "semanas": [dias[n:n + 7] for n in range(0, DIAS, 7)], "inicio": inicio, "fin": fin,
         "anterior": inicio - timedelta(days=DIAS), "siguiente": inicio + timedelta(days=DIAS),
-        "es_actual": inicio == lunes_de(hoy), "atrasados": atrasados,
+        "es_actual": inicio == lunes_de(hoy), "atrasados": pendientes.filter(vence__lt=min(inicio, hoy)).count(),
     }
 
 

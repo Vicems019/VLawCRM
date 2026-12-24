@@ -1,5 +1,4 @@
 from django.contrib import messages
-from django.db.models import F
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -34,7 +33,7 @@ def lista(request):
 @acceso
 def ficha(request, pk):
     expediente = get_object_or_404(
-        Expediente.objects.de(request.user).select_related("cliente", "responsable"), pk=pk
+        Expediente.objects.de(request.user).select_related("cliente", "responsable").prefetch_related("plazos"), pk=pk
     )
     formulario = ActuacionForm(request.POST or None)
     if request.method == "POST" and formulario.is_valid():
@@ -46,7 +45,7 @@ def ficha(request, pk):
         return redirect(expediente)
     pestana = request.GET.get("ver")
     actuaciones = list(expediente.actuaciones.select_related("autor"))
-    documentos = list(expediente.documentos.all())
+    documentos = list(expediente.documentos.sin_texto())  # El texto se carga solo para el que se abre.
     # Se abre el documento elegido; si no hay ninguno, el que espera confirmación o el más reciente.
     abierto = next((d for d in documentos if str(d.pk) == request.GET.get("doc")), None)
     abierto = abierto or next((d for d in documentos if d.plazos_por_confirmar), None) or next(iter(documentos), None)
@@ -63,7 +62,7 @@ def ficha(request, pk):
         "documento": abierto,
         "hoy": timezone.localdate(),
         **(lectura(request, abierto) if abierto else {}),
-        "plazos": expediente.plazos.order_by("cumplido_en", "vence", F("hora").asc(nulls_last=True), "id"),
+        "plazos": sorted(expediente.plazos.all(), key=lambda p: p.cumplido_en is not None),
         "estados": Expediente.Estado.choices,
     })
 

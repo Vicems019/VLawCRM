@@ -32,8 +32,8 @@ def ficha(request, pk):
     cliente = get_object_or_404(Cliente.objects.de(request.user), pk=pk)
     return render(request, "crm/clientes/ficha.html", {
         "cliente": cliente,
-        "expedientes": cliente.expedientes.all(),
-        "documentos": cliente.documentos.select_related("expediente"),
+        "expedientes": cliente.expedientes.prefetch_related("plazos"),
+        "documentos": cliente.documentos.sin_texto().select_related("expediente"),
     })
 
 

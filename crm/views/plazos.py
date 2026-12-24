@@ -6,7 +6,7 @@ from django.views.decorators.http import require_POST
 
 from ..forms import CalculadoraForm, PlazoForm
 from ..models import Expediente, Plazo
-from .comun import acceso, leer_fecha
+from .comun import acceso, leer_fecha, paginar
 
 
 @acceso
@@ -25,9 +25,9 @@ def lista(request):
     })
     ver = "cumplidos" if request.GET.get("ver") == "cumplidos" else "pendientes"
     plazos = Plazo.objects.de(request.user).select_related("expediente__cliente")
-    plazos = plazos.filter(cumplido_en__isnull=False).order_by("-cumplido_en")[:50] if ver == "cumplidos" else plazos.pendientes()
+    plazos = plazos.filter(cumplido_en__isnull=False).order_by("-cumplido_en", "-id") if ver == "cumplidos" else plazos.pendientes()
     return render(request, "crm/plazos/lista.html", {
-        "plazos": plazos, "ver": ver, "calculadora": calculadora, "resultado": resultado,
+        "pagina": paginar(request, plazos), "ver": ver, "calculadora": calculadora, "resultado": resultado,
         "guardar": guardar, "expediente": expediente,
     })
 

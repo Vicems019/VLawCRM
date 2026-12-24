@@ -55,6 +55,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "django.contrib.postgres",
     "crm",
 ]
 
@@ -104,7 +105,13 @@ DATABASES = {
         "PORT": _bd["puerto"] or 5432,
         # El agrupador de conexiones de Supabase no admite cursores de servidor.
         "DISABLE_SERVER_SIDE_CURSORS": True,
-        "OPTIONS": {"prepare_threshold": None, "sslmode": "require" if os.environ.get("VERCEL") else "prefer"},
+        "OPTIONS": {
+            "prepare_threshold": None,
+            "sslmode": "require" if os.environ.get("VERCEL") else "prefer",
+            # Abrir una conexión cifrada cuesta más que las consultas de una pantalla: se reutilizan.
+            "pool": {"min_size": 0, "max_size": 4, "timeout": 10, "max_idle": 300},
+        },
+        "CONN_HEALTH_CHECKS": True,  # Descarta las que el servidor haya cerrado mientras tanto.
     }
 }
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

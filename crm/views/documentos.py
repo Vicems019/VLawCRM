@@ -24,6 +24,8 @@ MIME = {
 def lista(request):
     consulta, categoria = request.GET.get("q", "").strip(), request.GET.get("categoria", "")
     documentos = Documento.objects.de(request.user).buscar(consulta).select_related("cliente", "expediente")
+    if not consulta:  # Al buscar sí hace falta, para enseñar el trozo encontrado.
+        documentos = documentos.sin_texto()
     if categoria in Documento.Categoria.values:
         documentos = documentos.filter(categoria=categoria)
     pagina = paginar(request, documentos)

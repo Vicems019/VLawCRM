@@ -90,11 +90,12 @@ class SubidaForm(forms.Form):
 
     def __init__(self, *args, usuario, **kwargs):
         super().__init__(*args, **kwargs)
-        expedientes = Expediente.objects.de(usuario).select_related("cliente")
+        expedientes = Expediente.objects.de(usuario).values_list("pk", "numero", "titulo")
+        clientes = Cliente.objects.de(usuario).values_list("pk", "nombre", "apellidos")
         self.fields["destino"].choices = [
             ("", "Elige un expediente o un cliente"),
-            ("Expedientes", [(f"e{e.pk}", f"{e.numero} · {e.titulo}") for e in expedientes]),
-            ("Clientes, sin expediente", [(f"c{c.pk}", str(c)) for c in Cliente.objects.de(usuario)]),
+            ("Expedientes", [(f"e{pk}", f"{numero} · {titulo}") for pk, numero, titulo in expedientes]),
+            ("Clientes, sin expediente", [(f"c{pk}", f"{nombre} {apellidos}".strip()) for pk, nombre, apellidos in clientes]),
         ]
 
 
@@ -119,7 +120,7 @@ class PlazoForm(forms.ModelForm):
 
     def __init__(self, *args, usuario, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["expediente"].queryset = Expediente.objects.de(usuario)
+        self.fields["expediente"].queryset = Expediente.objects.de(usuario).only("numero", "titulo", "fecha_apertura")
         self.fields["expediente"].empty_label = "Elige un expediente"
 
 
