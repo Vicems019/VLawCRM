@@ -6,7 +6,7 @@
   <form class="filtros"><label class="oculto" for="f-q">Buscar clientes</label><input id="f-q" type="search" name="q" value="{{ consulta }}" placeholder="Nombre, NIF, teléfono o correo">
     <label class="oculto" for="f-e">Estado</label><select id="f-e" name="estado"><option value="">Todos los estados</option>{% for v, t in estados %}<option value="{{ v }}" {% if v == estado %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
     <button class="boton">Filtrar</button>{% if consulta or estado %}<a class="boton" href="{% url 'clientes' %}">Quitar filtros</a>{% endif %}</form>
-  {% if pagina.object_list %}<div class="tabla-caja"><table class="apilable"><thead><tr><th>Cliente</th><th>Teléfono</th><th>NIF</th><th>En curso</th><th>Estado</th></tr></thead><tbody>
+  {% if pagina.object_list %}<div class="tabla-caja"><table class="apilable"><thead><tr><th>Cliente</th><th>Teléfono</th><th>NIF</th><th>Expedientes en curso</th><th>Estado</th></tr></thead><tbody>
   {% for c in pagina %}<tr><td><a class="fuerte" href="{{ c.get_absolute_url }}">{{ c }}</a><br><span class="suave pequeno">{{ c.email }}</span></td><td class="numero">{{ c.telefono }}</td><td class="numero" data-titulo="NIF">{{ c.nif }}</td><td class="numero" data-titulo="Expedientes en curso">{{ c.en_curso }}</td><td><span class="etiqueta {% if c.estado == 'activo' %}verde{% elif c.estado == 'potencial' %}ambar{% endif %}">{{ c.get_estado_display }}</span></td></tr>{% endfor %}
   </tbody></table></div>{% include "crm/piezas/paginas.html" %}
   {% elif consulta or estado %}<p class="vacio">Ningún cliente coincide con esos filtros.</p>
