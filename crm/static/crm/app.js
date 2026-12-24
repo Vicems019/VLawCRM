@@ -59,3 +59,11 @@ document.querySelectorAll("input[type=file][data-max-mb]").forEach((campo) => {
     campo.reportValidity();
   });
 });
+
+// «Abrir en mi correo» lleva lo que hay escrito ahora, aunque no se haya guardado.
+document.querySelector("[data-correo]")?.addEventListener("click", (evento) => {
+  const { asunto, cuerpo } = document.querySelector("#borrador").elements;
+  const texto = encodeURIComponent(cuerpo.value.replace(/\r?\n/g, "\r\n"));
+  evento.currentTarget.href =
+    `mailto:${evento.currentTarget.dataset.correo}?subject=${encodeURIComponent(asunto.value)}&body=${texto}`;
+});

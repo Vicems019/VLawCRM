@@ -65,6 +65,11 @@ class ActuacionForm(forms.ModelForm):
         widgets = {"fecha": CampoFecha(), "detalle": forms.Textarea(attrs={"rows": 3})}
 
 
+class CorreoForm(forms.Form):
+    asunto = forms.CharField(max_length=150)
+    cuerpo = forms.CharField(label="Mensaje", max_length=5000, widget=forms.Textarea(attrs={"rows": 15}))
+
+
 class VariosArchivos(forms.ClearableFileInput):
     allow_multiple_selected = True
 

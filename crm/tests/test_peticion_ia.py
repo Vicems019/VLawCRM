@@ -7,7 +7,7 @@ import httpx2 as httpx
 from django.test import override_settings
 from unittest.mock import patch
 
-from crm.models import Documento
+from crm.models import Documento, UsoIA
 from crm.services import ia
 
 from .base import CasoCRM
@@ -21,7 +21,7 @@ class PeticionIA(CasoCRM):
         def servidor(peticion):
             enviado.update(json.loads(peticion.content), cabecera=peticion.headers.get("anthropic-beta"))
             return httpx.Response(200, json={
-                "id": "msg_1", "type": "message", "role": "assistant", "model": "claude-opus-5-6",
+                "id": "msg_1", "type": "message", "role": "assistant", "model": "claude-sonnet-5-6",
                 "content": [{"type": "text", "text": datos}], "stop_reason": motivo, "stop_sequence": None,
                 "usage": {"input_tokens": 12, "output_tokens": 7},
             })
@@ -39,9 +39,17 @@ class PeticionIA(CasoCRM):
             "plazos": [{"tramite": "Subsanar", "cantidad": 3, "unidad": "habiles", "cita": "Plazo de tres días"}],
         }))
         self.assertTrue(analisis["plazos"][0]["cita_comprobada"])
-        self.assertEqual(enviado["model"], "claude-opus-5-6")
-        self.assertIn("json_schema", json.dumps(enviado))
+        self.assertEqual(enviado["model"], "claude-sonnet-5-6")
+        self.assertEqual(enviado["output_config"]["effort"], "medium")
+        self.assertEqual(enviado["output_config"]["format"]["type"], "json_schema")
+        self.assertEqual(enviado["fallbacks"], "default")
+        self.assertNotIn("thinking", enviado)  # Sonnet 5.6 rechaza que se desactive.
+        self.assertAlmostEqual(ia.coste(UsoIA.objects.get()), (12 * 2 + 7 * 10) / 1e6)
 
     def test_respuesta_cortada(self):
         with self.assertRaisesMessage(ia.ErrorIA, "incompleta"):
             self.pedir('{"categoria": "resol', "max_tokens")
+
+    def test_respuesta_que_no_cumple_el_esquema(self):
+        with self.assertRaisesMessage(ia.ErrorIA, "incompleta"):
+            self.pedir("{}", "schema_enforcement_failed")

@@ -3,7 +3,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from ..forms import ActuacionForm, ExpedienteForm
+from ..forms import ActuacionForm, CorreoForm, ExpedienteForm
 from ..models import Actuacion, Cliente, Expediente
 from ..services import ia, papelera
 from .comun import acceso, paginar
@@ -121,6 +121,49 @@ def resumir(request, pk):
         expediente.save()
         messages.success(request, "Resumen actualizado.")
     return redirect(expediente)
+
+
+@acceso
+def correo(request, pk):
+    """Borrador para el cliente. La IA lo prepara; el abogado lo corrige y lo envía desde su propio correo."""
+    expediente = get_object_or_404(Expediente.objects.de(request.user).select_related("cliente", "despacho"), pk=pk)
+    aqui = redirect("expediente_correo", pk=pk)
+    accion = request.POST.get("accion")
+    if accion == "redactar":
+        try:
+            expediente.correo_ia = ia.redactar_correo(
+                expediente, request.user, request.POST.get("encargo", "").strip()[:300]
+            )
+        except ia.ErrorIA as error:
+            messages.error(request, str(error))
+        else:
+            expediente.save(update_fields=["correo_ia"])
+        return aqui
+    formulario = CorreoForm(request.POST if accion else None, initial=expediente.correo_ia)
+    if accion and formulario.is_valid():
+        expediente.correo_ia = formulario.cleaned_data
+        expediente.save(update_fields=["correo_ia"])
+        if accion != "anotar":
+            messages.success(request, "Borrador guardado.")
+            return aqui
+        if ia.POR_REVISAR in f"{formulario.cleaned_data}":
+            messages.error(request, f"Antes completa o quita las marcas {ia.POR_REVISAR}.")
+            return aqui
+        Actuacion.objects.create(
+            expediente=expediente, autor=request.user, titulo=f"Correo al cliente: {expediente.correo_ia['asunto']}",
+            detalle=expediente.correo_ia["cuerpo"],
+        )
+        expediente.correo_ia = None
+        expediente.save(update_fields=["correo_ia", "actualizado"])
+        messages.success(request, "Correo anotado en la cronología.")
+        return redirect(expediente)
+    borrador = expediente.correo_ia or {}
+    texto = f"{borrador.get('asunto', '')}\n{borrador.get('cuerpo', '')}"
+    return render(request, "crm/expedientes/correo.html", {
+        "expediente": expediente, "formulario": formulario, "borrador": borrador,
+        "por_revisar": ia.POR_REVISAR in texto,
+        "fechas_dudosas": ia.fechas_sin_respaldo(texto, ia.datos_correo(expediente, "")),
+    })
 
 
 @acceso

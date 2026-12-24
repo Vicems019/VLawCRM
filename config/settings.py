@@ -173,7 +173,7 @@ STORAGES = {
 # Vercel admite como máximo 4,5 MB por petición; dejamos margen para el formulario.
 MAX_SUBIDA_MB = int(os.environ.get("MAX_SUBIDA_MB", "4"))
 
-IA_MODELO = os.environ.get("IA_MODELO") or "claude-opus-5-6"
+IA_MODELO = os.environ.get("IA_MODELO") or "claude-sonnet-5-6"
 IA_LIMITE_DIARIO = int(os.environ.get("IA_LIMITE_DIARIO") or 40)
 ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
 

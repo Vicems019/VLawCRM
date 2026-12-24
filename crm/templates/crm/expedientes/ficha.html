@@ -11,7 +11,7 @@
     <div><dt>Lo último</dt><dd>{% if ultima %}{{ ultima.titulo }}, {{ ultima.fecha|date:"j \d\e F" }}{% else %}Sin actuaciones{% endif %}</dd></div>
     {% with p=expediente.proximo_plazo %}<div><dt>Lo próximo</dt><dd>{% if p %}{{ p.titulo }}, <span class="{{ p.urgencia }}">{{ p.vence|date:"j \d\e F" }}</span>{% else %}Sin plazos pendientes{% endif %}</dd></div>{% endwith %}
   </dl>
-  {% if ia_disponible %}<form method="post" action="{% url 'expediente_resumir' expediente.pk %}">{% csrf_token %}<button class="boton" data-espera="Leyendo el expediente…">{% if expediente.resumen_ia %}Actualizar resumen{% else %}Resumir con IA{% endif %}</button></form>{% endif %}
+  <div class="acciones"><a class="boton" href="{% url 'expediente_correo' expediente.pk %}">Correo al cliente</a>{% if ia_disponible %}<form method="post" action="{% url 'expediente_resumir' expediente.pk %}">{% csrf_token %}<button class="boton" data-espera="Leyendo el expediente…">{% if expediente.resumen_ia %}Actualizar resumen{% else %}Resumir con IA{% endif %}</button></form>{% endif %}</div>
   {% if expediente.resumen_ia %}<div class="resumen"><p class="parrafo">{{ expediente.resumen_ia }}</p><p class="suave pequeno">Escrito por la IA el {{ expediente.resumen_ia_en|date:"j \d\e F, H:i" }}. Compruébalo antes de usarlo.</p></div>{% endif %}
 </section>
 <nav class="pestanas" aria-label="Apartados del expediente">

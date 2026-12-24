@@ -20,6 +20,7 @@ urlpatterns = [
     path("expedientes/<int:pk>/editar/", expedientes.editar, name="expediente_editar"),
     path("expedientes/<int:pk>/estado/", expedientes.cambiar_estado, name="expediente_estado"),
     path("expedientes/<int:pk>/resumir/", expedientes.resumir, name="expediente_resumir"),
+    path("expedientes/<int:pk>/correo/", expedientes.correo, name="expediente_correo"),
     path("expedientes/<int:pk>/eliminar/", expedientes.eliminar, name="expediente_eliminar"),
     path("actuaciones/<int:pk>/borrar/", expedientes.borrar_actuacion, name="actuacion_borrar"),
     path("documentos/", documentos.lista, name="documentos"),

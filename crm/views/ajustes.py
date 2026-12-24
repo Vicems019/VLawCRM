@@ -7,7 +7,7 @@ from django.views.decorators.http import require_POST
 
 from ..forms import FestivoForm, UsuarioNuevoForm
 from ..models import Cliente, Documento, Expediente, Festivo, UsoIA, Usuario
-from ..services import demo, papelera
+from ..services import demo, ia, papelera
 from .comun import acceso, solo_admin
 
 FICHAS = {"cliente": Cliente, "expediente": Expediente, "documento": Documento}
@@ -24,7 +24,13 @@ def ajustes(request):
         update_session_auth_hash(request, clave.save())
         messages.success(request, "Contraseña cambiada.")
         return redirect("ajustes")
+    consultas = []
+    if request.user.es_admin:
+        consultas = list(UsoIA.objects.de(request.user).select_related("usuario")[:8])
+        for uso in consultas:
+            uso.coste = ia.coste(uso)
     return render(request, "crm/ajustes/inicio.html", {
+        "consultas": consultas,
         "clave": clave, "festivo": FestivoForm(), "festivos": request.user.despacho.festivos.all(),
     })
 

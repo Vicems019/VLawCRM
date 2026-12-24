@@ -16,6 +16,7 @@ IA para leer notificaciones y resumir asuntos. Es una prueba técnica: **todos l
 | Plazos | Cómputo judicial y administrativo: agosto, Navidad, festivos, meses, día de gracia y su explicación |
 | Lectura con IA | Clasifica, resume y propone los plazos de una notificación, con la frase exacta de la que salen |
 | Resumen con IA | Pone al día un expediente antes de una llamada |
+| Correo al cliente | Borrador en lenguaje sencillo que el abogado corrige; avisa de fechas que no están en el expediente |
 | Importar datos | Excel o CSV con vista previa, detección de duplicados y confirmación en bloque |
 | Equipo | Administrador y abogado; cada despacho ve solo lo suyo |
 
@@ -24,6 +25,9 @@ IA para leer notificaciones y resumir asuntos. Es una prueba técnica: **todos l
 - **La IA propone y la persona decide.** La IA nunca calcula fechas: extrae «20 días hábiles» y su frase
   literal, el código comprueba que la frase está en el documento y calcula el vencimiento. No se guarda
   ningún plazo sin confirmación.
+- **La IA gasta lo justo.** Usa Claude Sonnet 5.6, con menos esfuerzo para resumir y redactar que para leer
+  plazos. El resumen y el correo parten de lo ya leído, no de los documentos enteros. En Ajustes se ve el
+  gasto de cada consulta.
 - **Aislamiento entre despachos.** Todas las consultas pasan por `Modelo.objects.de(usuario)` y hay
   pruebas que intentan entrar desde otro despacho.
 - **Nada se pierde por un clic.** Clientes, expedientes y documentos van a la papelera.
