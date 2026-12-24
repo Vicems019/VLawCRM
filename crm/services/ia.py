@@ -217,6 +217,10 @@ def _fecha(dia):
     return date_format(dia, r"j \d\e F \d\e Y")
 
 
+def _hora(plazo):
+    return f" a las {plazo.hora:%H:%M}" if plazo.hora else ""
+
+
 def _lineas_documento(documento):
     """Lo que la IA ya leyó del documento; si aún no se ha leído, solo el comienzo del texto."""
     cabecera = f"--- {documento.nombre} ({documento.get_categoria_display()})"
@@ -244,7 +248,7 @@ def datos_resumen(expediente):
         for a in expediente.actuaciones.all()[:MAX_ACTUACIONES]
     ]
     lineas.append("\nPLAZOS")
-    lineas += [f"- {p.titulo}: vence el {_fecha(p.vence)}. {'Cumplido' if p.cumplido_en else 'Pendiente'}" for p in expediente.plazos.all()]
+    lineas += [f"- {p.titulo}: vence el {_fecha(p.vence)}{_hora(p)}. {'Cumplido' if p.cumplido_en else 'Pendiente'}" for p in expediente.plazos.all()]
     lineas.append("\nDOCUMENTOS (del más reciente al más antiguo)")
     libre = MAX_DOCUMENTOS
     for documento in expediente.documentos.all():
@@ -284,7 +288,7 @@ def datos_correo(expediente, firma):
     ]
     lineas += [f"- {_fecha(a.fecha)}: {a.titulo}. {a.detalle}" for a in expediente.actuaciones.all()[:5]]
     lineas.append("\nFECHAS PENDIENTES")
-    lineas += [f"- {p.titulo}: {_fecha(p.vence)}" for p in expediente.plazos.filter(cumplido_en=None)[:5]]
+    lineas += [f"- {p.titulo}: {_fecha(p.vence)}{_hora(p)}" for p in expediente.plazos.filter(cumplido_en=None)[:5]]
     leidos = [d for d in expediente.documentos.all() if d.analisis][:3]
     if leidos:
         lineas.append("\nDOCUMENTOS RECIENTES")

@@ -8,7 +8,11 @@ from django.utils import timezone
 from ..models import Cliente, Documento, Expediente, Plazo
 from ..services import agenda
 from ..services.texto import fragmento
-from .comun import acceso
+from ..services.plazos import motivo_inhabil
+from .comun import acceso, leer_fecha
+
+# La inicial se ve siempre; el resto del nombre, solo en pantallas anchas.
+DIAS_SEMANA = [("L", "unes"), ("M", "artes"), ("M", "iércoles"), ("J", "ueves"), ("V", "iernes"), ("S", "ábado"), ("D", "omingo")]
 
 
 @acceso
@@ -20,9 +24,17 @@ def panel(request):
         d for d in Documento.objects.de(request.user).filter(analisis__isnull=False)
         .select_related("expediente__cliente", "cliente") if d.plazos_por_confirmar
     ]
+    elegido = leer_fecha(request.GET.get("dia"))
     return render(request, "crm/panel.html", {
         "hoy": hoy,
-        "calendario": agenda.construir(hoy, pendientes, por_confirmar, festivos),
+        "calendario": agenda.construir(
+            hoy, pendientes, por_confirmar, festivos, elegido=elegido,
+            inicio=leer_fecha(request.GET.get("desde")),
+        ),
+        "dias_semana": DIAS_SEMANA,
+        "elegido": elegido,
+        "del_dia": pendientes.filter(vence=elegido) if elegido else [],
+        "motivo_dia": motivo_inhabil(elegido, festivos=festivos) if elegido else None,
         "aviso": agenda.aviso(hoy, festivos),
         "siguientes": pendientes.filter(vence__lte=hoy + timedelta(days=30))[:8],
         "por_confirmar": por_confirmar[:3],

@@ -1,12 +1,12 @@
 <li>
   <div>
     <span class="fuerte">{{ plazo.titulo }}</span><br>
-    <span class="suave pequeno">{{ plazo.vence|date:"l j \d\e F" }}{% if con_expediente %} · <a href="{{ plazo.expediente.get_absolute_url }}?ver=plazos">{{ plazo.expediente.cliente }}, {{ plazo.expediente.numero }}</a>{% endif %}</span>
+    <span class="suave pequeno">{{ plazo.vence|date:"l j \d\e F" }}{% if plazo.hora %}, <b class="numero">{{ plazo.hora|date:"H:i" }}</b>{% endif %}{% if con_expediente %} · <a href="{{ plazo.expediente.get_absolute_url }}?ver=plazos">{{ plazo.expediente.cliente }}, {{ plazo.expediente.numero }}</a>{% endif %}</span>
     {% if con_detalle and plazo.explicacion %}<details class="pequeno"><summary>Cómo se ha calculado</summary>{% for linea in plazo.explicacion %}<p class="suave">{{ linea }}</p>{% endfor %}{% if plazo.cita %}<p class="cita">«{{ plazo.cita }}»</p>{% endif %}{% if plazo.documento and not plazo.documento.eliminado_en %}<p><a href="{{ plazo.documento.get_absolute_url }}">Ver el documento</a></p>{% endif %}</details>{% endif %}
   </div>
   <div class="acciones">
     <span class="etiqueta {% if plazo.urgencia == 'vencido' %}rojo{% elif plazo.urgencia == 'urgente' %}ambar{% elif plazo.urgencia == 'cumplido' %}verde{% endif %}">{{ plazo.cuanto_queda }}</span>
-    <form method="post" action="{% url 'plazo_cambiar' plazo.pk %}">{% csrf_token %}<input type="hidden" name="volver" value="{{ volver }}"><button class="boton menor">{% if plazo.cumplido_en %}Reabrir{% else %}Hecho{% endif %}</button></form>
+    <form method="post" action="{% url 'plazo_cambiar' plazo.pk %}">{% csrf_token %}<input type="hidden" name="volver" value="{{ volver }}">{% if elegido %}<input type="hidden" name="dia" value="{{ elegido|date:'Y-m-d' }}">{% endif %}<button class="boton menor">{% if plazo.cumplido_en %}Reabrir{% else %}Hecho{% endif %}</button></form>
     {% if con_detalle %}<form method="post" action="{% url 'plazo_cambiar' plazo.pk %}" data-confirmar="¿Borrar el plazo «{{ plazo.titulo }}»? No se puede recuperar." data-boton="Borrar">{% csrf_token %}<input type="hidden" name="volver" value="{{ volver }}"><input type="hidden" name="accion" value="borrar"><button class="enlace pequeno">Borrar</button></form>{% endif %}
   </div>
 </li>

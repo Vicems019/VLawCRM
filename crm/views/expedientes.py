@@ -1,4 +1,5 @@
 from django.contrib import messages
+from django.db.models import F
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -62,7 +63,7 @@ def ficha(request, pk):
         "documento": abierto,
         "hoy": timezone.localdate(),
         **(lectura(request, abierto) if abierto else {}),
-        "plazos": expediente.plazos.order_by("cumplido_en", "vence"),
+        "plazos": expediente.plazos.order_by("cumplido_en", "vence", F("hora").asc(nulls_last=True), "id"),
         "estados": Expediente.Estado.choices,
     })
 

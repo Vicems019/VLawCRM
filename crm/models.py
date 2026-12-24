@@ -346,6 +346,7 @@ class Plazo(models.Model):
     expediente = models.ForeignKey(Expediente, on_delete=models.CASCADE, related_name="plazos")
     titulo = models.CharField("trámite", max_length=200)
     vence = models.DateField()
+    hora = models.TimeField(null=True, blank=True)  # Solo en juicios, vistas y citas.
     notificado = models.DateField("fecha de notificación", null=True, blank=True)
     explicacion = models.JSONField(default=list, blank=True)
     documento = models.ForeignKey(
@@ -359,7 +360,7 @@ class Plazo(models.Model):
     objects = PlazoQuerySet.as_manager()
 
     class Meta:
-        ordering = ["vence", "id"]
+        ordering = ["vence", models.F("hora").asc(nulls_last=True), "id"]
 
     @property
     def dias_restantes(self):

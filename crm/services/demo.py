@@ -4,7 +4,7 @@ Las fechas son relativas al día de la carga para que el panel siempre tenga sen
 """
 
 import io
-from datetime import timedelta
+from datetime import time, timedelta
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import transaction
@@ -265,17 +265,17 @@ def cargar_datos(despacho):
         "D. Jorge Peña Olmo autoriza a Alameda Abogados a representarlo en las gestiones de su asunto.",
     ]), 419)
 
-    def plazo(en, titulo, dias, autor=lucia, cumplido=False, explicacion=()):
+    def plazo(en, titulo, dias, autor=lucia, cumplido=False, explicacion=(), hora=None):
         Plazo.objects.create(
-            expediente=en, titulo=titulo, vence=hoy + timedelta(days=dias), creado_por=autor,
+            expediente=en, titulo=titulo, vence=hoy + timedelta(days=dias), hora=hora, creado_por=autor,
             cumplido_en=timezone.now() - timedelta(days=25) if cumplido else None, explicacion=list(explicacion),
         )
 
     plazo(extranjeria, "Pedir a Amina el certificado de empadronamiento", -1)
     plazo(despido, "Pedir a Elena la nómina de septiembre", 2)
-    plazo(divorcio, "Ratificar el convenio en el juzgado", 6, daniel)
+    plazo(divorcio, "Ratificar el convenio en el juzgado", 6, daniel, hora=time(11, 30))
     plazo(despido, "Preparar la prueba del juicio", 20)
-    plazo(despido, "Juicio, a las 10:15", 34)
+    plazo(despido, "Juicio", 34, hora=time(10, 15))
     plazo(despido, "Presentar la demanda por despido", -30, cumplido=True)
     notificado = hace(5)
     calculo = plazos.calcular(notificado, 15, administrativo=True)

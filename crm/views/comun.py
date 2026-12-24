@@ -3,8 +3,18 @@ from functools import wraps
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
+from django.utils.dateparse import parse_date
 
 POR_PAGINA = 25
+
+
+def leer_fecha(texto):
+    """Fecha AAAA-MM-DD llegada en la dirección o en un formulario, o None si no sirve."""
+    try:
+        fecha = parse_date(texto or "")
+    except ValueError:
+        return None
+    return fecha if fecha and 2000 <= fecha.year <= 2100 else None
 
 
 def acceso(vista):

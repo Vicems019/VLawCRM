@@ -112,8 +112,10 @@ class DocumentoForm(FormularioDespacho):
 class PlazoForm(forms.ModelForm):
     class Meta:
         model = Plazo
-        fields = ["expediente", "titulo", "vence"]
-        widgets = {"vence": CampoFecha()}
+        fields = ["expediente", "titulo", "vence", "hora"]
+        widgets = {"vence": CampoFecha(), "hora": forms.TimeInput(attrs={"type": "time"}, format="%H:%M")}
+        labels = {"hora": "Hora (opcional)"}
+        help_texts = {"hora": "Para juicios, vistas o citas."}
 
     def __init__(self, *args, usuario, **kwargs):
         super().__init__(*args, **kwargs)

@@ -78,32 +78,31 @@ mark { background: var(--subrayado); color: inherit; }
 .avisos { display: grid; gap: .5rem; }
 
 /* Calendario de la agenda */
-.calendario { overflow-x: auto; }
-.regla { display: grid; min-width: 1000px; grid-template-columns: 236px repeat(42, minmax(0, 1fr)); border-bottom: 2px solid var(--marino); }
-.mes { grid-row: 1; font-weight: 700; padding: 3px 6px; border-left: 1px solid var(--marino); white-space: nowrap; }
-.dia { grid-row: 2; text-align: center; font-stretch: 75%; font-size: .9rem; font-weight: 600; padding: 3px 0 6px; border-bottom: 2px solid var(--marino); }
-.dia i { display: block; font-style: normal; font-weight: 400; font-size: .75rem; }
-.dia.inhabil { color: #66758a; font-weight: 400; }
-.dia.hoy { background: var(--dorado); color: #111; font-weight: 700; }
-.cerrado { background: repeating-linear-gradient(135deg, var(--fondo) 0 3px, var(--trama) 3px 4px); }
-.ahora { border: solid var(--dorado); border-width: 0 2px; }
-.raya { grid-column: 1 / -1; border-bottom: 1px solid var(--linea); min-height: 58px; z-index: 1; }
-.caso { grid-column: 1; align-self: center; padding: .4rem .75rem .4rem 0; z-index: 4; text-decoration: none; min-width: 0; background: #fff; }
-.caso b, .caso span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.caso b { font-weight: 700; }
-.caso span { font-size: .85rem; color: var(--suave); }
-.caso:hover b { text-decoration: underline; }
-.marca-plazo { z-index: 2; align-self: center; display: flex; align-items: center; gap: 4px; min-width: 0; padding: 8px 0; font-size: .85rem; font-weight: 600; font-stretch: 84%; text-decoration: none; }
-.marca-plazo u { flex: none; width: 19px; height: 28px; margin: 0 2px; background: var(--marino); }
-.marca-plazo span { background: #fff; padding: 1px 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.marca-plazo:hover span { text-decoration: underline; }
-.marca-plazo.izquierda { flex-direction: row-reverse; }
-.marca-plazo.vencido u, s.vencido { background: var(--rojo-vivo); }
-.marca-plazo.urgente u, s.urgente { background: var(--dorado); }
-.marca-plazo.duda u, s.duda { background: #fff; border: 2px dashed var(--marino); }
-.leyenda { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .5rem; margin: -1rem 0 0 236px; font-size: .85rem; color: var(--suave); }
+.calendario { display: grid; gap: .7rem; grid-template-columns: minmax(0, 1fr); }
+.calendario > header { display: flex; justify-content: space-between; align-items: center; gap: .5rem 1rem; }
+.mes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) repeat(2, minmax(0, .62fr)); border-left: 1px solid var(--linea); }
+.cabecera { padding: 0 8px 5px; font-size: .85rem; font-weight: 600; border-bottom: 2px solid var(--marino); margin-left: -1px; }
+.dia { position: relative; height: 98px; padding: 3px 4px; display: grid; gap: 2px; align-content: start; grid-template-columns: minmax(0, 1fr); border: solid var(--linea); border-width: 0 1px 1px 0; }
+.dia .numero { justify-self: start; padding: 0 5px; border-radius: 4px; font-size: .85rem; line-height: 1.4; font-weight: 700; text-decoration: none; }
+.dia .numero:hover { text-decoration: underline; }
+.dia.inhabil { background: repeating-linear-gradient(135deg, var(--fondo) 0 3px, var(--trama) 3px 4px); }
+.dia.inhabil .numero { font-weight: 500; color: var(--suave); background: #fff; }
+.dia.hoy .numero { background: var(--marino); color: #fff; font-weight: 700; }
+.dia.elegido { box-shadow: inset 0 0 0 2px var(--marino); }
+.marca-plazo { display: block; height: 21px; padding: 0 6px; border-radius: 5px; font-size: .8rem; line-height: 21px; font-weight: 600; font-stretch: 88%; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.marca-plazo:hover { text-decoration: underline; }
+.marca-plazo b { font-weight: 800; font-variant-numeric: tabular-nums; }
+.marca-plazo.normal, .puntos .normal, s.normal { background: #d3ddea; color: var(--marino); }
+.marca-plazo.vencido, .puntos .vencido, s.vencido { background: var(--rojo-vivo); color: #fff; }
+.marca-plazo.urgente, .puntos .urgente, s.urgente { background: #ecc94f; color: #2b2000; }
+.marca-plazo.duda, .puntos .duda, s.duda { background: #fff; color: var(--marino); border: 1.5px dashed var(--marino); line-height: 18px; }
+.mas { justify-self: start; padding: 0 6px; font-size: .8rem; line-height: 21px; font-weight: 700; }
+.dia.inhabil .mas { background: #fff; border-radius: 4px; }
+.puntos { display: none; }
+.nota-dia { padding: .7rem 0 0; }
+.leyenda { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .5rem; font-size: .85rem; color: var(--suave); }
 .leyenda span { display: inline-flex; align-items: center; gap: .45rem; margin-right: .8rem; }
-.leyenda s { flex: none; width: 14px; height: 14px; }
+.leyenda s { flex: none; width: 14px; height: 14px; border-radius: 3px; }
 .leyenda .cerrado { background: repeating-linear-gradient(135deg, #fff 0 3px, var(--suave) 3px 4px); }
 
 /* Piezas */
@@ -247,12 +246,21 @@ details > summary { cursor: pointer; font-weight: 600; }
   .filas .acciones { flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-start; }
   .visor { display: none; }
   .solo-movil { display: block; }
-  .leyenda { margin-left: 0; }
-  /* El calendario se desliza con el dedo y el nombre del asunto queda fijo. */
-  .regla { grid-template-columns: 116px repeat(42, 26px); min-width: 0; width: max-content; }
-  .caso { position: sticky; left: 0; padding-right: .5rem; font-size: .85rem; }
-  .caso b { white-space: normal; }
-  .caso span { display: none; }
+  /* En el móvil cada día enseña puntos y, al tocarlo, sus plazos salen debajo. */
+  .calendario h2 { font-size: 1rem; }
+  .calendario .acciones { flex: none; flex-wrap: nowrap; }
+  .mes { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .cabecera { padding: 0 0 4px; text-align: center; }
+  .cabecera span, .marca-plazo, .mas, .dia .numero span { display: none; }
+  .dia { height: 50px; padding: 4px 0; justify-items: center; }
+  .dia .numero { justify-self: center; font-size: .95rem; }
+  .dia .numero::after { content: ""; position: absolute; inset: 0; }
+  .puntos { display: flex; gap: 3px; align-items: center; height: 17px; }
+  .puntos i { width: 9px; height: 9px; border-radius: 50%; border-color: var(--marino); }
+  .puntos .normal { background: var(--marino); color: #fff; }
+  .puntos b { min-width: 20px; padding: 0 5px; border-radius: 9px; font-size: .75rem; line-height: 17px; text-align: center; }
+  .leyenda { font-size: .8rem; }
+  .leyenda s.normal { background: var(--marino); }
   /* Cada fila de la tabla se lee como una ficha. */
   .apilable thead { display: none; }
   .apilable tr { display: block; padding: .85rem 0; border-bottom: 1px solid var(--linea); }

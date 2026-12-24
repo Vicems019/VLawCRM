@@ -1,76 +1,55 @@
-"""Calendario de la portada: una línea por asunto y los días que no cuentan para los plazos."""
+"""Calendario de la portada: cuatro semanas con los plazos de cada día y los días que no cuentan."""
 
 from datetime import timedelta
 
 from .plazos import motivo_inhabil
 
-DIAS = 42
-ANCHO_ETIQUETA = 9  # Columnas que ocupa el rótulo de un plazo junto a su marca.
-PRIMERA_COLUMNA = 2  # La columna 1 es el nombre del asunto.
-PRIMERA_FILA = 3  # Las filas 1 y 2 son el mes y el día.
-MAX_ASUNTOS = 12
+SEMANAS = 4
+DIAS = SEMANAS * 7
+HUECOS = 3  # Líneas por día. Si hay más plazos, la última dice cuántos faltan y la altura no cambia.
 UN_DIA = timedelta(days=1)
 
 
-def _colocar(marcas):
-    """Reparte los rótulos en niveles para que no se tapen. Devuelve cuántos niveles hacen falta."""
-    libres = []  # Por cada nivel, la primera columna libre.
-    for marca in marcas:
-        columna = marca["columna"]
-        ultima = PRIMERA_COLUMNA + DIAS - 1
-        marca["a_la_izquierda"] = columna + ANCHO_ETIQUETA - 1 > ultima
-        marca["desde"] = columna - ANCHO_ETIQUETA + 1 if marca["a_la_izquierda"] else columna
-        nivel = next((n for n, libre in enumerate(libres) if libre <= marca["desde"]), len(libres))
-        if nivel == len(libres):
-            libres.append(0)
-        libres[nivel] = marca["desde"] + ANCHO_ETIQUETA
-        marca["nivel"] = nivel
-    return max(1, len(libres))
+def lunes_de(dia):
+    return dia - timedelta(days=dia.weekday())
 
 
-def construir(hoy, plazos, por_confirmar, festivos):
+def construir(hoy, plazos, por_confirmar, festivos, *, inicio=None, elegido=None):
     """Prepara la cuadrícula. `plazos`: pendientes; `por_confirmar`: documentos con plazos propuestos."""
-    inicio = hoy - timedelta(days=hoy.weekday())
+    if inicio is None:
+        se_ve = elegido is None or 0 <= (elegido - lunes_de(hoy)).days < DIAS
+        inicio = hoy if se_ve else elegido
+    inicio = lunes_de(inicio)
     fin = inicio + timedelta(days=DIAS - 1)
+    por_dia = {}
+    for documento in por_confirmar:  # Aún no tienen fecha: se muestran hoy, los primeros.
+        if documento.expediente:
+            por_dia.setdefault(hoy, []).append({
+                "titulo": "Plazo por confirmar", "clase": "duda", "expediente": documento.expediente,
+                "documento": documento,
+            })
+    atrasados = 0
+    for plazo in plazos:
+        if plazo.vence < min(inicio, hoy):
+            atrasados += 1
+        por_dia.setdefault(plazo.vence, []).append({
+            "titulo": plazo.titulo, "clase": plazo.urgencia, "hora": plazo.hora, "expediente": plazo.expediente,
+        })
+
     dias = []
     for n in range(DIAS):
         dia = inicio + timedelta(days=n)
+        marcas = por_dia.get(dia, [])
+        visibles = marcas if len(marcas) <= HUECOS else marcas[:HUECOS - 1]
         dias.append({
-            "fecha": dia, "letra": "LMXJVSD"[dia.weekday()], "columna": PRIMERA_COLUMNA + n,
-            "inhabil": bool(motivo_inhabil(dia, festivos=festivos)), "hoy": dia == hoy,
+            "fecha": dia, "inhabil": bool(motivo_inhabil(dia, festivos=festivos)), "hoy": dia == hoy,
+            "elegido": dia == elegido, "con_mes": n == 0 or dia.day == 1,
+            "marcas": visibles, "total": len(marcas), "ocultas": len(marcas) - len(visibles),
         })
-    meses = []
-    for dia in dias:
-        if not meses or meses[-1]["fecha"].month != dia["fecha"].month:
-            meses.append({"fecha": dia["fecha"], "desde": dia["columna"]})
-        meses[-1]["hasta"] = dia["columna"] + 1
-
-    asuntos = {}
-
-    def marcar(expediente, fecha, **marca):
-        asunto = asuntos.setdefault(expediente.pk, {"expediente": expediente, "marcas": []})
-        columna = PRIMERA_COLUMNA + max(0, (fecha - inicio).days)  # Lo muy vencido, en el primer día.
-        asunto["marcas"].append({"columna": columna, "fecha": fecha, **marca})
-
-    for plazo in plazos:
-        if plazo.vence <= fin:
-            marcar(plazo.expediente, plazo.vence, titulo=plazo.titulo, clase=plazo.urgencia)
-    for documento in por_confirmar:
-        if documento.expediente:
-            marcar(documento.expediente, hoy, titulo="Plazo por confirmar", clase="duda", documento=documento)
-
-    todos = sorted(asuntos.values(), key=lambda a: min(m["fecha"] for m in a["marcas"]))
-    fila = PRIMERA_FILA
-    for asunto in todos[:MAX_ASUNTOS]:
-        asunto["marcas"].sort(key=lambda m: m["columna"])
-        niveles = _colocar(asunto["marcas"])
-        for marca in asunto["marcas"]:
-            marca["fila"] = fila + marca["nivel"]
-        asunto["desde"], asunto["hasta"] = fila, fila + niveles
-        fila += niveles
     return {
-        "dias": dias, "meses": meses, "asuntos": todos[:MAX_ASUNTOS], "ultima_fila": fila,
-        "ocultos": max(0, len(todos) - MAX_ASUNTOS),
+        "semanas": [dias[n:n + 7] for n in range(0, DIAS, 7)], "inicio": inicio, "fin": fin,
+        "anterior": inicio - timedelta(days=DIAS), "siguiente": inicio + timedelta(days=DIAS),
+        "es_actual": inicio == lunes_de(hoy), "atrasados": atrasados,
     }
 
 

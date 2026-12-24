@@ -1,11 +1,12 @@
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from ..forms import CalculadoraForm, PlazoForm
 from ..models import Expediente, Plazo
-from .comun import acceso
+from .comun import acceso, leer_fecha
 
 
 @acceso
@@ -64,4 +65,6 @@ def cambiar(request, pk):
         messages.success(request, "Plazo cumplido." if plazo.cumplido_en else "El plazo vuelve a estar pendiente.")
     if request.POST.get("volver") == "expediente":
         return redirect(f"{plazo.expediente.get_absolute_url()}?ver=plazos")
+    if request.POST.get("volver") == "panel" and (dia := leer_fecha(request.POST.get("dia"))):
+        return redirect(f"{reverse('panel')}?dia={dia}#dia")
     return redirect("panel" if request.POST.get("volver") == "panel" else "plazos")
