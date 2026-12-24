@@ -1,4 +1,4 @@
-{% extends "crm/base.html" %}
+{% extends "crm/base.html" %}{% load crm %}
 {% block titulo %}Expedientes{% endblock %}
 {% block contenido %}
 <div class="titular"><div><h1>Expedientes</h1></div><div class="acciones"><a class="boton fuerte-b" href="{% url 'expediente_nuevo' %}">Abrir expediente</a></div></div>
@@ -6,6 +6,7 @@
   <form class="filtros"><label class="oculto" for="f-q">Buscar expedientes</label><input id="f-q" type="search" name="q" value="{{ consulta }}" placeholder="Asunto, cliente, número, autos o contrario">
     <label class="oculto" for="f-e">Estado</label><select id="f-e" name="estado"><option value="en_curso">Expedientes en curso</option><option value="todos" {% if estado == 'todos' %}selected{% endif %}>Todos los estados</option>{% for v, t in estados %}<option value="{{ v }}" {% if v == estado %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
     <label class="oculto" for="f-j">Jurisdicción</label><select id="f-j" name="jurisdiccion"><option value="">Todas las jurisdicciones</option>{% for v, t in jurisdicciones %}<option value="{{ v }}" {% if v == jurisdiccion %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
+    {% elegir_filas pagina %}
     <button class="boton">Filtrar</button></form>
   {% if pagina.object_list %}<div class="tabla-caja"><table class="apilable"><thead><tr><th>Número</th><th>Asunto</th><th>Órgano y autos</th><th>Responsable</th><th>Estado</th></tr></thead><tbody>
   {% for expediente in pagina %}<tr><td class="numero" style="white-space:nowrap">{{ expediente.numero }}</td><td><a class="fuerte" href="{{ expediente.get_absolute_url }}">{{ expediente.titulo }}</a><br><span class="suave pequeno">{{ expediente.cliente }}</span></td><td class="pequeno">{{ expediente.organo }}{% if expediente.autos %}<br><span class="suave">{{ expediente.autos }}</span>{% endif %}</td><td data-titulo="Responsable">{{ expediente.responsable|default:"Sin asignar" }}</td><td>{% include "crm/piezas/estado.html" %}</td></tr>{% endfor %}

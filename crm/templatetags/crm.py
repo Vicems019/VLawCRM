@@ -1,6 +1,8 @@
 from django import template
 from django.utils.http import urlencode
 
+from crm.views.comun import FILAS
+
 register = template.Library()
 
 
@@ -23,3 +25,9 @@ def con_pagina(context, numero):
     parametros = context["request"].GET.dict()
     parametros["pagina"] = numero
     return "?" + urlencode(parametros)
+
+
+@register.inclusion_tag("crm/piezas/filas.html")
+def elegir_filas(pagina):
+    """Desplegable para elegir cuántas filas enseña una lista."""
+    return {"opciones": FILAS, "actuales": pagina.paginator.per_page}

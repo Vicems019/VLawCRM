@@ -6,7 +6,7 @@ from .plazos import motivo_inhabil
 
 SEMANAS = 4
 DIAS = SEMANAS * 7
-HUECOS = 3  # Líneas por día. Si hay más plazos, la última dice cuántos faltan y la altura no cambia.
+VISIBLES = 2  # Plazos que se enseñan por día. El resto se resume en una barra y la altura no cambia.
 UN_DIA = timedelta(days=1)
 
 
@@ -37,11 +37,10 @@ def construir(hoy, pendientes, por_confirmar, festivos, *, inicio=None, elegido=
     for n in range(DIAS):
         dia = inicio + timedelta(days=n)
         marcas = por_dia.get(dia, [])
-        visibles = marcas if len(marcas) <= HUECOS else marcas[:HUECOS - 1]
         dias.append({
             "fecha": dia, "inhabil": bool(motivo_inhabil(dia, festivos=festivos)), "hoy": dia == hoy,
             "elegido": dia == elegido, "con_mes": n == 0 or dia.day == 1,
-            "marcas": visibles, "total": len(marcas), "ocultas": len(marcas) - len(visibles),
+            "marcas": marcas[:VISIBLES], "total": len(marcas), "ocultas": max(len(marcas) - VISIBLES, 0),
         })
     return {
         "semanas": [dias[n:n + 7] for n in range(0, DIAS, 7)], "inicio": inicio, "fin": fin,

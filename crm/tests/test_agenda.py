@@ -25,16 +25,16 @@ class Calendario(CasoCRM):
         dia = self.dia(LUNES)
         self.assertEqual((len(dia["marcas"]), dia["ocultas"], dia["total"]), (2, 8, 10))
 
-    def test_con_tres_se_ven_todos(self):
+    def test_con_tres_se_ven_dos_y_se_avisa_del_otro(self):
         for _ in range(3):
             self.plazo(LUNES)
-        self.assertEqual((len(self.dia(LUNES)["marcas"]), self.dia(LUNES)["ocultas"]), (3, 0))
+        self.assertEqual((len(self.dia(LUNES)["marcas"]), self.dia(LUNES)["ocultas"]), (2, 1))
 
     def test_lo_que_tiene_hora_va_primero_y_en_orden(self):
         self.plazo(LUNES, "Sin hora")
         self.plazo(LUNES, "Vista", time(12, 0))
         self.plazo(LUNES, "Juicio", time(9, 30))
-        self.assertEqual([m["titulo"] for m in self.dia(LUNES)["marcas"]], ["Juicio", "Vista", "Sin hora"])
+        self.assertEqual([m["titulo"] for m in self.dia(LUNES)["marcas"]], ["Juicio", "Vista"])
 
     def test_lo_vencido_antes_de_las_semanas_visibles_se_avisa(self):
         self.plazo(date(2026, 9, 1))

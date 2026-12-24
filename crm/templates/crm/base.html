@@ -15,6 +15,8 @@
 <header class="barra">
   <a class="marca" href="{% url 'panel' %}">{{ nombre_app|slice:":-3" }}<span>{{ nombre_app|slice:"-3:" }}</span></a>
   {% with seccion=request.path %}
+  <div class="menu-caja">
+  <button class="flecha" type="button" data-mover="-1" tabindex="-1" aria-hidden="true" hidden></button>
   <nav class="menu" aria-label="Principal">
     <a href="{% url 'panel' %}" {% if seccion == '/' %}aria-current="page"{% endif %}>Agenda</a>
     <a href="{% url 'clientes' %}" {% if '/clientes/' in seccion %}aria-current="page"{% endif %}>Clientes</a>
@@ -22,6 +24,8 @@
     <a href="{% url 'documentos' %}" {% if '/documentos/' in seccion %}aria-current="page"{% endif %}>Documentos</a>
     <a href="{% url 'plazos' %}" {% if '/plazos/' in seccion %}aria-current="page"{% endif %}>Plazos{% if plazos_vencidos %} <span class="cuenta" title="Plazos vencidos">{{ plazos_vencidos }}<span class="oculto"> vencidos</span></span>{% endif %}</a>
   </nav>
+  <button class="flecha" type="button" data-mover="1" tabindex="-1" aria-hidden="true" hidden></button>
+  </div>
   {% endwith %}
   <form class="buscador" action="{% url 'buscar' %}" role="search">
     <label class="oculto" for="buscador">Buscar en todo el despacho</label>

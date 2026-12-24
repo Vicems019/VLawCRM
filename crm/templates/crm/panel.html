@@ -14,8 +14,8 @@
     {% for semana in calendario.semanas %}{% for d in semana %}<div class="dia{% if d.inhabil %} inhabil{% endif %}{% if d.hoy %} hoy{% endif %}{% if d.elegido %} elegido{% endif %}">
       <a class="numero" href="?desde={{ calendario.inicio|date:'Y-m-d' }}&amp;dia={{ d.fecha|date:'Y-m-d' }}#dia" aria-label="{{ d.fecha|date:'l j \d\e F' }}, {{ d.total }} plazo{{ d.total|pluralize }}"{% if d.hoy %} aria-current="date"{% endif %}>{{ d.fecha.day }}{% if d.con_mes %} <span>{{ d.fecha|date:"M"|lower }}</span>{% endif %}</a>
       {% for m in d.marcas %}<a class="marca-plazo {{ m.clase }}" href="{{ m.expediente.get_absolute_url }}{% if m.documento %}?doc={{ m.documento.pk }}{% else %}?ver=plazos{% endif %}" title="{{ m.titulo }}. {{ m.expediente.cliente }}">{% if m.hora %}<b>{{ m.hora|date:"H:i" }}</b> {% endif %}{{ m.titulo }}</a>{% endfor %}
-      {% if d.ocultas %}<a class="mas" href="?desde={{ calendario.inicio|date:'Y-m-d' }}&amp;dia={{ d.fecha|date:'Y-m-d' }}#dia">{{ d.ocultas }} más</a>{% endif %}
-      {% if d.total %}<span class="puntos" aria-hidden="true">{% if d.total > 3 %}<b class="{{ d.marcas.0.clase }}">{{ d.total }}</b>{% else %}{% for m in d.marcas %}<i class="{{ m.clase }}"></i>{% endfor %}{% endif %}</span>{% endif %}
+      {% if d.ocultas %}<a class="mas" href="?desde={{ calendario.inicio|date:'Y-m-d' }}&amp;dia={{ d.fecha|date:'Y-m-d' }}#dia">+{{ d.ocultas }} más</a>{% endif %}
+      {% if d.total %}<span class="puntos" aria-hidden="true">{% if d.ocultas %}<b class="{{ d.marcas.1.clase }}">+{{ d.total }}</b>{% else %}{% for m in d.marcas %}<i class="{{ m.clase }}"></i>{% endfor %}{% endif %}</span>{% endif %}
     </div>{% endfor %}{% endfor %}
   </div>
   <p class="leyenda"><span><s class="vencido"></s>Vencido</span><span><s class="urgente"></s>Tres días o menos</span><span><s class="normal"></s>Más adelante</span><span><s class="duda"></s>Encontrado por la IA, sin confirmar</span><span><s class="cerrado"></s>No cuenta para plazos judiciales</span>{% if calendario.atrasados %}<a href="{% url 'plazos' %}">{{ calendario.atrasados }} vencido{{ calendario.atrasados|pluralize }} de antes</a>{% endif %}</p>

@@ -40,6 +40,31 @@ document.querySelectorAll(".menu [aria-current], .pestanas [aria-current]").forE
   barra.scrollLeft = enlace.offsetLeft - barra.clientWidth / 2 + enlace.offsetWidth / 2;
 });
 
+// Dos triángulos avisan de que el menú sigue por ese lado y lo desplazan al tocarlos.
+const menu = document.querySelector(".menu");
+if (menu) {
+  const flechas = document.querySelectorAll(".flecha");
+  const revisar = () => {
+    const resto = menu.scrollWidth - menu.clientWidth;
+    flechas.forEach((flecha) => {
+      flecha.hidden = flecha.dataset.mover < 0 ? menu.scrollLeft < 4 : menu.scrollLeft > resto - 4;
+    });
+  };
+  flechas.forEach((flecha) => {
+    flecha.addEventListener("click", () => {
+      menu.scrollBy({ left: flecha.dataset.mover * menu.clientWidth * 0.6, behavior: "smooth" });
+    });
+  });
+  menu.addEventListener("scroll", revisar, { passive: true });
+  new ResizeObserver(revisar).observe(menu);
+  document.fonts?.ready.then(revisar);
+}
+
+// Los desplegables con data-enviar aplican el cambio sin pulsar «Filtrar».
+document.querySelectorAll("select[data-enviar]").forEach((campo) => {
+  campo.addEventListener("change", () => campo.form.requestSubmit());
+});
+
 // La tecla «/» lleva al buscador, como en otras aplicaciones.
 document.addEventListener("keydown", (evento) => {
   if (evento.key === "/" && !evento.target.closest("input, textarea, select")) {

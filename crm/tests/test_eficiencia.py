@@ -55,4 +55,12 @@ class Eficiencia(CasoCRM):
 
     def test_la_lista_de_plazos_va_por_paginas(self):
         self.crecer(15)
-        self.assertEqual(len(self.client.get("/plazos/").context["pagina"].object_list), 25)
+        self.assertEqual(len(self.client.get("/plazos/").context["pagina"].object_list), 15)
+
+    def test_se_elige_cuantas_filas_ver(self):
+        self.crecer(30)
+        for ruta in ("/clientes/", "/expedientes/", "/documentos/"):
+            for filas, esperadas in (("", 15), ("10", 10), ("25", 25), ("999", 15), ("x", 15)):
+                respuesta = self.client.get(ruta, {"filas": filas})
+                self.assertEqual(len(respuesta.context["pagina"].object_list), esperadas, (ruta, filas))
+            self.assertContains(self.client.get(ruta, {"filas": "10"}), "?filas=10&amp;pagina=2")

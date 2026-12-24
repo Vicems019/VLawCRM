@@ -5,7 +5,8 @@ from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.utils.dateparse import parse_date
 
-POR_PAGINA = 25
+FILAS = (10, 15, 20, 25, 50)  # Opciones de «filas por página» de las listas.
+FILAS_POR_DEFECTO = 15
 
 
 def leer_fecha(texto):
@@ -42,4 +43,6 @@ def solo_admin(vista):
 
 
 def paginar(request, consulta):
-    return Paginator(consulta, POR_PAGINA).get_page(request.GET.get("pagina"))
+    elegidas = request.GET.get("filas", "")
+    filas = int(elegidas) if elegidas in map(str, FILAS) else FILAS_POR_DEFECTO
+    return Paginator(consulta, filas).get_page(request.GET.get("pagina"))
