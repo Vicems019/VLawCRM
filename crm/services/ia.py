@@ -5,12 +5,15 @@ proveedor, solo hay que reescribir `_pedir`; el resto de la aplicación no cambi
 """
 
 import base64
+import hashlib
 import logging
 import re
 from typing import Literal
 
 import anthropic
 from django.conf import settings
+from django.db import connection
+from django.utils import timezone
 from django.utils.formats import date_format
 from pydantic import BaseModel, Field, ValidationError
 
@@ -126,11 +129,15 @@ def _pedir(usuario, tarea, referencia, instrucciones, contenido, esquema=None):
         "betas": ["server-side-fallback-2026-07-01"],
         "fallbacks": "default",
     }
+    # La respuesta puede tardar: no se retiene mientras una conexión con la base de datos.
+    if not connection.in_atomic_block:
+        connection.close()
     try:
         if esquema:
             respuesta = _cliente().beta.messages.parse(output_format=esquema, **peticion)
         else:
             respuesta = _cliente().beta.messages.create(**peticion)
+        entrada, salida, motivo = respuesta.usage.input_tokens, respuesta.usage.output_tokens, respuesta.stop_reason
     except ValidationError as error:
         raise ErrorIA("La IA ha devuelto una respuesta incompleta. Vuelve a intentarlo.") from error
     except anthropic.AuthenticationError as error:
@@ -143,15 +150,17 @@ def _pedir(usuario, tarea, referencia, instrucciones, contenido, esquema=None):
         raise ErrorIA("No hemos podido conectar con la IA. Vuelve a intentarlo en un momento.") from error
     except anthropic.APIStatusError as error:
         registro.error("Error %s de la IA: %s", error.status_code, error.message)
-        raise ErrorIA("La IA no está disponible ahora. El documento sigue guardado.") from error
+        raise ErrorIA(f"La IA no está disponible ahora (error {error.status_code}). No se ha cambiado nada.") from error
+    except Exception as error:  # Un fallo imprevisto se explica en la ficha; el detalle queda en el registro.
+        registro.exception("Fallo imprevisto de la IA en la tarea %s", tarea)
+        raise ErrorIA(f"La consulta a la IA ha fallado ({type(error).__name__}). No se ha cambiado nada.") from error
 
-    uso.tokens_entrada = respuesta.usage.input_tokens
-    uso.tokens_salida = respuesta.usage.output_tokens
-    uso.correcta = respuesta.stop_reason == "end_turn"
+    uso.tokens_entrada, uso.tokens_salida = entrada or 0, salida or 0
+    uso.correcta = motivo == "end_turn"
     uso.save(update_fields=["tokens_entrada", "tokens_salida", "correcta"])
-    if respuesta.stop_reason == "refusal":
+    if motivo == "refusal":
         raise ErrorIA("La IA no ha querido procesar este contenido. Revísalo a mano.")
-    if respuesta.stop_reason != "end_turn":
+    if motivo != "end_turn":
         raise ErrorIA("La IA ha devuelto una respuesta incompleta. Vuelve a intentarlo.")
     return respuesta
 
@@ -235,7 +244,7 @@ def datos_resumen(expediente):
         for a in expediente.actuaciones.all()[:MAX_ACTUACIONES]
     ]
     lineas.append("\nPLAZOS")
-    lineas += [f"- {p.titulo}: vence el {_fecha(p.vence)}. {p.cuanto_queda}" for p in expediente.plazos.all()]
+    lineas += [f"- {p.titulo}: vence el {_fecha(p.vence)}. {'Cumplido' if p.cumplido_en else 'Pendiente'}" for p in expediente.plazos.all()]
     lineas.append("\nDOCUMENTOS (del más reciente al más antiguo)")
     libre = MAX_DOCUMENTOS
     for documento in expediente.documentos.all():
@@ -248,13 +257,20 @@ def datos_resumen(expediente):
     return "\n".join(lineas)
 
 
+def huella_resumen(expediente):
+    """Cambia solo si cambia algo de lo que se envía. Sirve para no pagar dos veces el mismo resumen."""
+    return hashlib.sha256(datos_resumen(expediente).encode()).hexdigest()
+
+
 def resumir_expediente(expediente, usuario):
-    contenido = [{"type": "text", "text": f"<expediente>\n{datos_resumen(expediente)}\n</expediente>"}]
-    respuesta = _pedir(usuario, "resumen", expediente.numero, INSTRUCCIONES_RESUMEN, contenido)
-    texto = "\n".join(b.text for b in respuesta.content if b.type == "text").strip()
-    if not texto:
+    """Devuelve el resumen y la huella de los datos con los que se ha hecho."""
+    datos = datos_resumen(expediente)
+    texto = f"Hoy es {_fecha(timezone.localdate())}.\n<expediente>\n{datos}\n</expediente>"
+    respuesta = _pedir(usuario, "resumen", expediente.numero, INSTRUCCIONES_RESUMEN, [{"type": "text", "text": texto}])
+    resumen = "\n".join(b.text for b in respuesta.content or [] if b.type == "text").replace("\x00", "").strip()
+    if not resumen:
         raise ErrorIA("La IA no ha devuelto ningún texto. Vuelve a intentarlo.")
-    return texto
+    return resumen, hashlib.sha256(datos.encode()).hexdigest()
 
 
 def datos_correo(expediente, firma):

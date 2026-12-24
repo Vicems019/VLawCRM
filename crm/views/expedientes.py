@@ -54,6 +54,7 @@ def ficha(request, pk):
     indice.sort(key=lambda linea: (linea["fecha"], "documento" in linea), reverse=True)
     return render(request, "crm/expedientes/ficha.html", {
         "expediente": expediente,
+        "resumen_al_dia": bool(expediente.resumen_ia) and expediente.resumen_ia_huella == ia.huella_resumen(expediente),
         "pestana": pestana if pestana in PESTANAS else "autos",
         "formulario": formulario,
         "indice": indice,
@@ -112,13 +113,16 @@ def cambiar_estado(request, pk):
 @require_POST
 def resumir(request, pk):
     expediente = get_object_or_404(Expediente.objects.de(request.user).select_related("cliente"), pk=pk)
+    if expediente.resumen_ia and expediente.resumen_ia_huella == ia.huella_resumen(expediente):
+        messages.info(request, "El resumen ya está al día: no ha cambiado nada en el expediente.")
+        return redirect(expediente)
     try:
-        expediente.resumen_ia = ia.resumir_expediente(expediente, request.user)
+        expediente.resumen_ia, expediente.resumen_ia_huella = ia.resumir_expediente(expediente, request.user)
     except ia.ErrorIA as error:
         messages.error(request, str(error))
     else:
         expediente.resumen_ia_en = timezone.now()
-        expediente.save()
+        expediente.save(update_fields=["resumen_ia", "resumen_ia_huella", "resumen_ia_en"])
         messages.success(request, "Resumen actualizado.")
     return redirect(expediente)
 

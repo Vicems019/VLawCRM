@@ -197,6 +197,7 @@ class Expediente(Ficha):
     descripcion = models.TextField("descripción y antecedentes", blank=True)
     resumen_ia = models.TextField(blank=True, editable=False)
     resumen_ia_en = models.DateTimeField(null=True, blank=True, editable=False)
+    resumen_ia_huella = models.CharField(max_length=64, blank=True, editable=False)
     correo_ia = models.JSONField("borrador de correo al cliente", null=True, blank=True, editable=False)
 
     class Meta:

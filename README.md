@@ -26,7 +26,8 @@ IA para leer notificaciones y resumir asuntos. Es una prueba técnica: **todos l
   literal, el código comprueba que la frase está en el documento y calcula el vencimiento. No se guarda
   ningún plazo sin confirmación.
 - **La IA gasta lo justo.** Usa Claude Sonnet 5.6, con menos esfuerzo para resumir y redactar que para leer
-  plazos. El resumen y el correo parten de lo ya leído, no de los documentos enteros. En Ajustes se ve el
+  plazos. El resumen y el correo parten de lo ya leído, no de los documentos enteros, y el
+  resumen se conserva hasta que cambia algo del expediente. En Ajustes se ve el
   gasto de cada consulta.
 - **Aislamiento entre despachos.** Todas las consultas pasan por `Modelo.objects.de(usuario)` y hay
   pruebas que intentan entrar desde otro despacho.

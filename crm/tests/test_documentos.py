@@ -118,6 +118,26 @@ class LecturaIA(CasoCRM):
         self.assertEqual(self.expediente.resumen_ia, "Resumen del asunto.")
         self.assertIn(TEXTO, self.api.create.call_args.kwargs["messages"][0]["content"][0]["text"])
 
+    def test_el_resumen_se_conserva_mientras_nada_cambie(self):
+        self.api.create.return_value = respuesta([])
+        ruta = reverse("expediente_resumir", args=[self.expediente.pk])
+        vista = self.client.post(ruta, follow=True)
+        self.assertContains(vista, "Se conserva hasta que cambie algo")
+        self.assertNotContains(vista, ruta)  # Sin novedades no se ofrece el botón.
+        self.client.post(ruta)
+        self.assertEqual(self.api.create.call_count, 1)
+
+        Plazo.objects.create(expediente=self.expediente, titulo="Juicio", vence="2027-01-26")
+        self.assertContains(self.client.get(self.expediente.get_absolute_url()), "Actualizar resumen")
+        self.client.post(ruta)
+        self.assertEqual(self.api.create.call_count, 2)
+
+    def test_un_fallo_imprevisto_no_rompe_la_pagina(self):
+        self.api.create.side_effect = TypeError("respuesta rara")
+        with self.assertLogs("crm", "ERROR"):
+            vista = self.client.post(reverse("expediente_resumir", args=[self.expediente.pk]), follow=True)
+        self.assertContains(vista, "ha fallado (TypeError)")
+
     @override_settings(ANTHROPIC_API_KEY="")
     def test_sin_clave_todo_lo_demas_funciona(self):
         self.assertContains(self.leer(), "no está activada")
