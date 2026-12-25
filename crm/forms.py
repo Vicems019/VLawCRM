@@ -158,6 +158,13 @@ class CalculadoraForm(forms.Form):
         )
 
 
+class CorreoAvisosForm(forms.ModelForm):
+    class Meta:
+        model = Usuario
+        fields = ["email"]
+        labels = {"email": "Correo"}
+
+
 class FestivoForm(forms.ModelForm):
     class Meta:
         model = Festivo
@@ -172,8 +179,8 @@ class UsuarioNuevoForm(forms.ModelForm):
 
     class Meta:
         model = Usuario
-        fields = ["first_name", "last_name", "username", "rol"]
-        labels = {"first_name": "Nombre", "last_name": "Apellidos", "username": "Usuario para entrar"}
+        fields = ["first_name", "last_name", "username", "email", "rol"]
+        labels = {"first_name": "Nombre", "last_name": "Apellidos", "username": "Usuario para entrar", "email": "Correo para avisos"}
         help_texts = {"username": ""}
 
     def __init__(self, *args, **kwargs):

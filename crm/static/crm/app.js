@@ -60,6 +60,22 @@ if (menu) {
   document.fonts?.ready.then(revisar);
 }
 
+// La campanita pide lo último al abrirse. Sin JavaScript queda el enlace a la página de avisos.
+document.querySelector("[data-cargar]")?.addEventListener("toggle", async (evento) => {
+  const campana = evento.currentTarget;
+  if (!campana.open) return;
+  const respuesta = await fetch(campana.dataset.cargar).catch(() => null);
+  if (respuesta?.ok && !respuesta.redirected) campana.querySelector("div").innerHTML = await respuesta.text();
+});
+// Los desplegables de la cabecera se cierran al pulsar fuera o con Escape.
+const cerrarMenus = (salvo) => {
+  document.querySelectorAll(".persona[open]").forEach((menuAbierto) => {
+    if (menuAbierto !== salvo) menuAbierto.open = false;
+  });
+};
+document.addEventListener("click", (evento) => cerrarMenus(evento.target.closest(".persona")));
+document.addEventListener("keydown", (evento) => evento.key === "Escape" && cerrarMenus(null));
+
 // Los desplegables con data-enviar aplican el cambio sin pulsar «Filtrar».
 document.querySelectorAll("select[data-enviar]").forEach((campo) => {
   campo.addEventListener("change", () => campo.form.requestSubmit());

@@ -1,13 +1,18 @@
-from django.contrib.auth.views import LoginView, LogoutView
+from django.contrib.auth.views import LogoutView
 from django.urls import path, re_path
 
-from .views import ajustes, clientes, documentos, expedientes, importar, panel, plazos
+from .views import ajustes, avisos, clientes, documentos, expedientes, importar, panel, plazos
+from .views.acceso import Entrar
 
 urlpatterns = [
-    path("entrar/", LoginView.as_view(redirect_authenticated_user=True), name="entrar"),
+    path("entrar/", Entrar.as_view(), name="entrar"),
     path("salir/", LogoutView.as_view(), name="salir"),
     path("salud/", panel.salud, name="salud"),
     path("", panel.panel, name="panel"),
+    path("tareas/diarias/", avisos.tarea_diaria, name="tarea_diaria"),
+    path("avisos/", avisos.lista, name="avisos"),
+    path("avisos/leer/", avisos.leer_todos, name="avisos_leer"),
+    path("avisos/<int:pk>/", avisos.abrir, name="aviso"),
     path("buscar/", panel.buscar, name="buscar"),
     path("clientes/", clientes.lista, name="clientes"),
     path("clientes/nuevo/", clientes.editar, name="cliente_nuevo"),

@@ -1,0 +1,155 @@
+from datetime import timedelta
+from unittest import mock
+
+from django.core import mail
+from django.test import override_settings
+from django.urls import reverse
+from django.utils import timezone
+
+from crm.models import Aviso, Documento, Expediente, Plazo
+
+from .base import CasoCRM
+
+ANALISIS = {"plazos": [{"tramite": "Alegar", "cantidad": 10, "unidad": "habiles", "cita": "x", "estado": "propuesto"}]}
+
+
+@override_settings(CORREO_ACTIVO=True, CORREO_REMITENTE="VLawCRM <avisos@example.com>")
+class Avisos(CasoCRM):
+    def setUp(self):
+        super().setUp()
+        self.expediente.responsable = self.abogado
+        self.expediente.save()
+        type(self.abogado).objects.filter(pk=self.abogado.pk).update(email="abogado@example.com")
+
+    def parar(self, dias=10):
+        antes = timezone.now() - timedelta(days=dias)
+        Expediente.objects.filter(pk=self.expediente.pk).update(actualizado=antes)
+        Plazo.objects.update(creado=antes)
+
+    def plazo(self, dias):
+        return Plazo.objects.create(
+            expediente=self.expediente, titulo="Llamar a José", vence=timezone.localdate() + timedelta(days=dias)
+        )
+
+    def asignar(self, a):
+        return self.client.post(reverse("expediente_editar", args=[self.expediente.pk]), {
+            "titulo": self.expediente.titulo, "cliente": self.cliente.pk, "jurisdiccion": "civil",
+            "estado": "abierto", "fecha_apertura": "2026-12-01", "responsable": a.pk if a else "",
+        })
+
+    def anotar(self):
+        self.client.post(self.expediente.get_absolute_url(), {"tipo": "nota", "titulo": "Hola", "fecha": "2026-12-01"})
+
+    def test_solo_se_avisa_al_responsable_y_no_de_lo_suyo(self):
+        self.anotar()
+        self.assertEqual([a.usuario for a in Aviso.objects.all()], [self.abogado])
+        self.client.force_login(self.abogado)
+        self.anotar()
+        self.assertEqual(Aviso.objects.count(), 1)
+        self.asignar(None)
+        Aviso.objects.all().delete()
+        self.anotar()
+        self.assertEqual(Aviso.objects.count(), 0)
+
+    def test_asignar_avisa_por_los_dos_medios_sin_datos_del_cliente(self):
+        self.asignar(None)
+        with self.captureOnCommitCallbacks(execute=True):
+            self.asignar(self.abogado)
+        self.assertEqual(Aviso.objects.filter(tipo="asignado", usuario=self.abogado).count(), 1)
+        self.assertEqual([m.to for m in mail.outbox], [["abogado@example.com"]])
+        self.assertIn(self.expediente.numero, mail.outbox[0].subject)
+        self.assertNotIn("Núñez", mail.outbox[0].body)
+        self.assertNotIn(self.expediente.titulo, mail.outbox[0].body)
+
+    def test_un_fallo_del_correo_no_impide_asignar_y_se_repite(self):
+        self.asignar(None)
+        with mock.patch("crm.services.avisos.send_mail", side_effect=OSError), self.assertLogs("crm", "ERROR"):
+            with self.captureOnCommitCallbacks(execute=True):
+                self.assertEqual(self.asignar(self.abogado).status_code, 302)
+        self.client.get(reverse("tarea_diaria"))
+        self.client.get(reverse("tarea_diaria"))
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_la_tarea_diaria_avisa_una_sola_vez_de_lo_parado(self):
+        self.plazo(2)
+        self.client.get(reverse("tarea_diaria"))
+        self.assertEqual(Aviso.objects.count(), 0, "Con movimiento reciente no se avisa")
+        self.parar()
+        self.client.logout()
+        for _ in range(2):
+            self.assertEqual(self.client.get(reverse("tarea_diaria")).json(), {"estado": "ok"})
+        self.assertEqual((Aviso.objects.filter(tipo="vence").count(), len(mail.outbox)), (1, 1))
+        self.assertNotIn("José", mail.outbox[0].body)
+
+    def test_la_vispera_se_avisa_aunque_haya_movimiento(self):
+        self.plazo(1)
+        self.plazo(8)
+        self.client.get(reverse("tarea_diaria"))
+        self.assertEqual(Aviso.objects.count(), 1)
+
+    def test_no_se_avisa_de_lo_hecho_lo_cerrado_ni_la_papelera(self):
+        hecho = self.plazo(0)
+        Plazo.objects.filter(pk=hecho.pk).update(cumplido_en=timezone.now())
+        self.client.get(reverse("tarea_diaria"))
+        self.plazo(0)
+        Expediente.objects.update(estado="cerrado")
+        self.client.get(reverse("tarea_diaria"))
+        Expediente.objects.update(estado="abierto", eliminado_en=timezone.now())
+        self.client.get(reverse("tarea_diaria"))
+        self.assertEqual(Aviso.objects.count(), 0)
+
+    def test_nadie_abre_avisos_de_otro(self):
+        self.anotar()
+        aviso = Aviso.objects.get()
+        self.assertEqual(self.client.get(reverse("aviso", args=[aviso.pk])).status_code, 404)
+        self.client.force_login(self.abogado)
+        self.assertRedirects(self.client.get(reverse("aviso", args=[aviso.pk])), self.expediente.get_absolute_url())
+        aviso.refresh_from_db()
+        self.assertIsNotNone(aviso.leido_en)
+
+    def test_la_campanita_cuenta_los_plazos_sin_confirmar_de_cada_uno(self):
+        Documento.objects.create(
+            despacho=self.despacho, cliente=self.cliente, expediente=self.expediente, nombre="Auto",
+            tamano=1, extension="txt", analisis=ANALISIS,
+        )
+        self.assertEqual(self.client.get("/").context["avisos_por_confirmar"], 0)
+        self.client.force_login(self.abogado)
+        self.assertEqual(self.client.get("/").context["avisos_por_confirmar"], 1)
+        self.assertContains(self.client.get(reverse("avisos"), {"corto": ""}), "Plazo sin confirmar en «Auto»")
+
+    def test_la_papelera_avisa_y_oculta_los_avisos_del_expediente(self):
+        self.anotar()
+        self.client.post(reverse("expediente_eliminar", args=[self.expediente.pk]))
+        self.client.force_login(self.abogado)
+        avisos = self.client.get(reverse("avisos")).context["pagina"].object_list
+        self.assertEqual(len(avisos), 1)
+        self.assertIn("papelera", avisos[0].texto)
+
+
+class AgendaPorPersona(CasoCRM):
+    def setUp(self):
+        super().setUp()
+        hoy = timezone.localdate()
+        for persona, titulo in ((self.admin, "Mío"), (self.abogado, "Suyo"), (None, "De nadie")):
+            expediente = Expediente.objects.create(
+                despacho=self.despacho, cliente=self.cliente, titulo="Asunto", responsable=persona
+            )
+            Plazo.objects.create(expediente=expediente, titulo=titulo, vence=hoy)
+
+    def titulos(self, ruta, **filtro):
+        contexto = self.client.get(ruta, filtro).context
+        return {p.titulo for p in (contexto["siguientes"] if ruta == "/" else contexto["pagina"])}
+
+    def test_por_defecto_lo_mio_y_se_puede_elegir(self):
+        for ruta in ("/", "/plazos/"):
+            self.assertEqual(self.titulos(ruta), {"Mío"})
+            self.assertEqual(self.titulos(ruta, de="todos"), {"Mío", "Suyo", "De nadie"})
+            self.assertEqual(self.titulos(ruta, de=self.abogado.pk), {"Suyo"})
+            self.assertEqual(self.titulos(ruta, de="nadie"), {"De nadie"})
+            self.assertEqual(self.titulos(ruta, de=self.intruso.pk), {"Mío"}, "No se elige a nadie de otro despacho")
+
+    def test_avisa_de_lo_que_no_lleva_nadie(self):
+        self.assertEqual(self.client.get("/").context["sin_responsable"], 1)
+        self.abogado.is_active = False
+        self.abogado.save()
+        self.assertEqual(self.client.get("/").context["sin_responsable"], 2)

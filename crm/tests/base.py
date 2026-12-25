@@ -23,7 +23,7 @@ class CasoCRM(TestCase):
             despacho=cls.despacho, nombre="José", apellidos="Núñez Gil", nif="12345678Z", telefono="600111222"
         )
         cls.expediente = Expediente.objects.create(
-            despacho=cls.despacho, cliente=cls.cliente, titulo="Reclamación de cantidad"
+            despacho=cls.despacho, cliente=cls.cliente, titulo="Reclamación de cantidad", responsable=cls.admin,
         )
 
     def setUp(self):

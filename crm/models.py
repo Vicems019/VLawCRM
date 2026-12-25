@@ -63,6 +63,13 @@ class Festivo(models.Model):
         return f"{self.nombre} ({self.fecha:%d/%m/%Y})"
 
 
+def a_cargo_de(persona, campo="responsable"):
+    """Condición para lo que lleva una persona. Sin persona: lo que no lleva nadie que siga en el despacho."""
+    if persona:
+        return models.Q(**{campo: persona})
+    return models.Q(**{f"{campo}__isnull": True}) | models.Q(**{f"{campo}__is_active": False})
+
+
 CON_PLAZOS_PROPUESTOS = {"plazos": [{"estado": "propuesto"}]}
 
 
@@ -78,7 +85,19 @@ class DelDespachoQuerySet(models.QuerySet):
         return resultado
 
 
+class ExpedienteQuerySet(DelDespachoQuerySet):
+    def a_cargo_de(self, persona):
+        return self.filter(a_cargo_de(persona))
+
+
 class DocumentoQuerySet(DelDespachoQuerySet):
+    def a_cargo_de(self, persona):
+        """Los de sus expedientes y, si aún no están en ninguno, los que ha subido."""
+        return self.filter(
+            models.Q(expediente__isnull=False) & a_cargo_de(persona, "expediente__responsable")
+            | models.Q(expediente__isnull=True) & a_cargo_de(persona, "subido_por")
+        )
+
     def sin_texto(self):
         """Para listas: el contenido de cada documento puede ocupar cientos de KB y ahí no se enseña."""
         return self.defer("texto", "busqueda")
@@ -95,6 +114,10 @@ class SoloVivos:
 
 
 class VivosManager(SoloVivos, models.Manager.from_queryset(DelDespachoQuerySet)):
+    pass
+
+
+class ExpedientesManager(SoloVivos, models.Manager.from_queryset(ExpedienteQuerySet)):
     pass
 
 
@@ -220,6 +243,8 @@ class Expediente(Ficha):
     resumen_ia_en = models.DateTimeField(null=True, blank=True, editable=False)
     resumen_ia_huella = models.CharField(max_length=64, blank=True, default="", db_default="", editable=False)
     correo_ia = models.JSONField("borrador de correo al cliente", null=True, blank=True, editable=False)
+
+    objects = ExpedientesManager()
 
     class Meta:
         ordering = ["-fecha_apertura", "-id"]
@@ -371,6 +396,9 @@ class PlazoQuerySet(models.QuerySet):
             expediente__despacho_id=usuario.despacho_id, expediente__eliminado_en__isnull=True
         ) if usuario.despacho_id else self.none()
 
+    def a_cargo_de(self, persona):
+        return self.filter(a_cargo_de(persona, "expediente__responsable"))
+
     def pendientes(self):
         return self.filter(cumplido_en__isnull=True)
 
@@ -418,6 +446,55 @@ class Plazo(models.Model):
 
     def __str__(self):
         return f"{self.titulo} ({self.vence:%d/%m/%Y})"
+
+
+class AvisoQuerySet(models.QuerySet):
+    def de(self, usuario):
+        """Los de una persona, sin los de expedientes que ya están en la papelera."""
+        return self.filter(usuario=usuario, expediente__eliminado_en__isnull=True)
+
+    def sin_leer(self):
+        return self.filter(leido_en__isnull=True)
+
+
+class Aviso(models.Model):
+    """Lo que enseña la campanita. Solo se crea para la persona responsable del expediente."""
+
+    class Tipo(models.TextChoices):
+        ASIGNADO = "asignado", "Asignación"
+        CAMBIO = "cambio", "Cambio"
+        VENCE = "vence", "Vencimiento"
+
+    usuario = models.ForeignKey(Usuario, on_delete=models.CASCADE, related_name="avisos")
+    tipo = models.CharField(max_length=10, choices=Tipo.choices)
+    texto = models.CharField(max_length=300)
+    expediente = models.ForeignKey(Expediente, on_delete=models.CASCADE, null=True, blank=True)
+    destino = models.CharField("parte del expediente que abre", max_length=40, blank=True)
+    plazo = models.ForeignKey(Plazo, on_delete=models.CASCADE, null=True, blank=True)
+    creado = models.DateTimeField(auto_now_add=True)
+    leido_en = models.DateTimeField(null=True, blank=True)
+    enviado_en = models.DateTimeField("enviado por correo", null=True, blank=True)
+
+    objects = AvisoQuerySet.as_manager()
+
+    class Meta:
+        ordering = ["-creado", "-id"]
+        indexes = [models.Index(fields=["usuario", "-creado", "-id"], name="aviso_recientes")]
+        constraints = [
+            # La tarea diaria puede repetirse sin avisar dos veces del mismo plazo.
+            models.UniqueConstraint(fields=["usuario", "plazo"], name="aviso_plazo_unico")
+        ]
+
+    def __str__(self):
+        return self.texto
+
+
+class IntentosAcceso(models.Model):
+    """Fallos seguidos al entrar. La clave es una huella: no se guarda lo que se escribió."""
+
+    clave = models.CharField(max_length=64, unique=True)
+    fallos = models.PositiveSmallIntegerField(default=0)
+    ultimo = models.DateTimeField(default=timezone.now)
 
 
 class Importacion(models.Model):

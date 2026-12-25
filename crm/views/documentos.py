@@ -8,7 +8,7 @@ from django.views.decorators.http import require_POST
 
 from ..forms import CalculadoraForm, DocumentoForm, SubidaForm
 from ..models import Actuacion, Cliente, Documento, Expediente, Plazo
-from ..services import ia, papelera
+from ..services import avisos, ia, papelera
 from ..services.archivos import ErrorArchivo, crear_documento
 from ..services.texto import fragmento, resaltar
 from .comun import acceso, paginar
@@ -68,9 +68,10 @@ def subir(request):
                     request, f"«{documento.nombre}» es idéntico a «{repetido.nombre}», que ya estaba guardado."
                 )
         if guardados:
-            if expediente:
-                expediente.save(update_fields=["actualizado"])
             cuantos = len(guardados)
+            if expediente:
+                subido = f"«{guardados[0].nombre}»" if cuantos == 1 else f"{cuantos} documentos"
+                avisos.cambio(expediente, request.user, f"ha subido {subido}", f"?doc={guardados[0].pk}")
             messages.success(
                 request, "Documento guardado." if cuantos == 1 else f"{cuantos} documentos guardados."
             )
@@ -163,6 +164,8 @@ def analizar(request, pk):
     if documento.categoria == Documento.Categoria.OTRO:
         documento.categoria = analisis["categoria"]
     documento.save()
+    if documento.expediente:
+        avisos.cambio(documento.expediente, request.user, f"ha leído con IA «{documento.nombre}»", f"?doc={documento.pk}")
     messages.success(request, "Documento leído. Revisa los datos antes de usarlos.")
     return _volver(request, documento)
 
@@ -208,6 +211,10 @@ def resolver_plazo(request, pk, indice):
             titulo=f"Plazo confirmado: {propuesto['tramite']}"[:200],
             detalle=f"Vence el {resultado.vence:%d/%m/%Y}. Sale del documento «{documento.nombre}».",
         )
+        avisos.cambio(
+            documento.expediente, request.user,
+            f"ha confirmado el plazo «{propuesto['tramite']}», que vence el {resultado.vence:%d/%m/%Y}", "?ver=plazos",
+        )
     messages.success(request, f"Plazo guardado: vence el {resultado.vence:%d/%m/%Y}.")
     return _volver(request, documento)
 
@@ -219,5 +226,6 @@ def eliminar(request, pk):
     papelera.eliminar(documento)
     messages.success(request, f"«{documento.nombre}» está en la papelera.")
     if documento.expediente:
+        avisos.cambio(documento.expediente, request.user, f"ha enviado a la papelera «{documento.nombre}»")
         return redirect(documento.expediente)
     return redirect(documento.cliente)

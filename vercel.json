@@ -3,5 +3,5 @@
   "buildCommand": "python manage.py preparar_publicacion",
   "regions": ["fra1"],
   "functions": { "config/wsgi.py": { "maxDuration": 150 } },
-  "crons": [{ "path": "/salud/", "schedule": "0 6 * * *" }]
+  "crons": [{ "path": "/tareas/diarias/", "schedule": "0 6 * * *" }]
 }

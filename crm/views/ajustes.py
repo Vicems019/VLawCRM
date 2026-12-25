@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import update_session_auth_hash
 from django.contrib.auth.forms import PasswordChangeForm
@@ -5,7 +6,7 @@ from django.db import IntegrityError, transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from ..forms import FestivoForm, UsuarioNuevoForm
+from ..forms import CorreoAvisosForm, FestivoForm, UsuarioNuevoForm
 from ..models import Cliente, Documento, Expediente, Festivo, UsoIA, Usuario
 from ..services import demo, ia, papelera
 from .comun import acceso, solo_admin
@@ -16,6 +17,14 @@ FICHAS = {"cliente": Cliente, "expediente": Expediente, "documento": Documento}
 @acceso
 def ajustes(request):
     """Cada persona cambia su contraseña; el resto de apartados son del administrador."""
+    correo = CorreoAvisosForm(request.POST if "email" in request.POST else None, instance=request.user)
+    if "email" in request.POST:
+        if correo.is_valid():
+            correo.save()
+            messages.success(request, "Correo guardado." if request.user.email else "Ya no recibirás avisos por correo.")
+        else:
+            messages.error(request, "Ese correo no parece válido. No se ha guardado.")
+        return redirect("ajustes")
     if request.user.despacho.es_demo and request.method == "POST":
         messages.warning(request, "En la demostración no se puede cambiar la contraseña compartida.")
         return redirect("ajustes")
@@ -30,7 +39,7 @@ def ajustes(request):
         for uso in consultas:
             uso.coste = ia.coste(uso)
     return render(request, "crm/ajustes/inicio.html", {
-        "consultas": consultas,
+        "consultas": consultas, "correo": correo, "correo_activo": settings.CORREO_ACTIVO,
         "clave": clave, "festivo": FestivoForm(), "festivos": request.user.despacho.festivos.all(),
     })
 

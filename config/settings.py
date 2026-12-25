@@ -184,6 +184,27 @@ IA_MODELO = os.environ.get("IA_MODELO") or "claude-sonnet-5-6"
 IA_LIMITE_DIARIO = int(os.environ.get("IA_LIMITE_DIARIO") or 40)
 ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
 
+# La tarea diaria puede llegar por otra dirección: los enlaces de los correos usan siempre la principal.
+_principal = os.environ.get("VERCEL_PROJECT_PRODUCTION_URL", "")
+URL_PUBLICA = f"https://{_principal}" if _principal else ""
+# Sin servidor de correo, los avisos se ven solo en la campanita.
+CORREO_ACTIVO = bool(os.environ.get("CORREO_USUARIO") and os.environ.get("CORREO_CLAVE"))
+CORREO_REMITENTE = f"{NOMBRE_APP} <{os.environ.get('CORREO_REMITENTE') or os.environ.get('CORREO_USUARIO', '')}>"
+MAILERS = {
+    "default": {
+        "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
+        "OPTIONS": {
+            "host": os.environ.get("CORREO_SERVIDOR") or "smtp.gmail.com",
+            "port": int(os.environ.get("CORREO_PUERTO") or 587),
+            "username": os.environ.get("CORREO_USUARIO", ""),
+            # Google enseña su contraseña de aplicación en grupos separados por espacios.
+            "password": os.environ.get("CORREO_CLAVE", "").replace(" ", ""),
+            "use_tls": True,
+            "timeout": 10,
+        },
+    } if CORREO_ACTIVO else {"BACKEND": "django.core.mail.backends.dummy.EmailBackend"}
+}
+
 X_FRAME_OPTIONS = "SAMEORIGIN"  # El visor de PDF se muestra dentro de la propia web.
 SESSION_COOKIE_AGE = 60 * 60 * 12
 if not DEBUG:

@@ -3,7 +3,7 @@
 {% block contenido %}
 <div class="titular"><div><h1>Plazos</h1></div></div>
 <div class="dos">
-  <section class="bloque"><header><h2>{% if ver == 'cumplidos' %}Cumplidos{% else %}Pendientes{% endif %}</h2>{% if ver == 'cumplidos' %}<a href="{% url 'plazos' %}">Ver pendientes</a>{% else %}<a href="?ver=cumplidos">Ver cumplidos</a>{% endif %}</header>
+  <section class="bloque"><header><h2>{% if ver == 'cumplidos' %}Cumplidos{% else %}Pendientes{% endif %}</h2>{% include "crm/piezas/persona.html" %}{% if ver == 'cumplidos' %}<a href="?{{ filtro.parametro }}">Ver pendientes</a>{% else %}<a href="?{{ filtro.parametro }}ver=cumplidos">Ver cumplidos</a>{% endif %}</header>
     {% if pagina.object_list %}<ul class="filas">{% for plazo in pagina %}{% include "crm/piezas/plazo.html" with con_expediente=1 con_detalle=1 volver="plazos" %}{% endfor %}</ul>{% include "crm/piezas/paginas.html" %}{% else %}<p class="vacio">No hay plazos {{ ver }}.</p>{% endif %}</section>
   <section class="bloque" id="calculadora"><header><h2>Calculadora</h2></header><div class="relleno">
     <form class="apilado" style="gap:1rem" action="#calculadora">{% if expediente %}<input type="hidden" name="expediente" value="{{ expediente.pk }}">{% endif %}

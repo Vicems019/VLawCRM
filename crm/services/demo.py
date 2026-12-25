@@ -15,7 +15,7 @@ from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import cm
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer
 
-from ..models import Actuacion, Cliente, Despacho, Documento, Expediente, Importacion, Plazo, Usuario
+from ..models import Actuacion, Aviso, Cliente, Despacho, Documento, Expediente, Importacion, Plazo, Usuario
 from . import plazos
 from .archivos import crear_documento
 from .ia import marcar_plazos
@@ -77,6 +77,8 @@ def vaciar(despacho):
     for modelo in (Documento, Expediente, Cliente):
         modelo.todos.filter(despacho=despacho).delete()
     despacho.festivos.all().delete()
+    Aviso.objects.filter(usuario__despacho=despacho).delete()
+    despacho.usuarios.update(email="")  # Quien prueba los avisos deja aquí su dirección.
     # Los archivos se borran solo si la base de datos ha confirmado los cambios.
     transaction.on_commit(lambda: [almacen.delete(a) for a in archivos])
 
@@ -151,6 +153,8 @@ def cargar_datos(despacho):
     anotar(impago, 50, T.ESCRITO, "Presentada la demanda")
     anotar(impago, 3, T.NOTIFICACION, "Recibido decreto con la contestación de la contraria",
            "Pendiente de confirmar el plazo que fija.")
+    anotar(impago, 1, T.LLAMADA, "Oferta del hotel", "Propone pagar la mitad ahora. Falta hablarlo con Teresa.", daniel)
+    anotar(divorcio, 1, T.LLAMADA, "Marcos pregunta por la fecha", "Confirmada la ratificación en el juzgado.")
     anotar(despido, 47, T.REUNION, "Primera reunión con Elena", "Aporta la carta de despido y sus últimas nóminas.")
     anotar(despido, 38, T.VISTA, "Conciliación sin acuerdo", "La empresa mantiene los motivos del despido.")
     anotar(despido, 30, T.ESCRITO, "Presentada la demanda por despido",
@@ -283,6 +287,18 @@ def cargar_datos(despacho):
         expediente=licencia, titulo="Alegaciones a la propuesta de sanción", vence=calculo.vence, notificado=notificado,
         explicacion=calculo.explicacion(), creado_por=daniel,
     )
+    def avisar(a, texto, en, horas, destino="", tipo=Aviso.Tipo.CAMBIO, leido=False):
+        cuando = timezone.now() - timedelta(hours=horas)
+        aviso = Aviso.objects.create(
+            usuario=a, tipo=tipo, texto=texto, expediente=en, destino=destino, leido_en=cuando if leido else None
+        )
+        Aviso.objects.filter(pk=aviso.pk).update(creado=cuando)
+
+    avisar(lucia, "Daniel Robles te ha asignado este expediente", extranjeria, 210, tipo=Aviso.Tipo.ASIGNADO, leido=True)
+    avisar(lucia, "Daniel Robles ha anotado «Oferta del hotel»", impago, 20)
+    avisar(daniel, "Lucía Alameda te ha asignado este expediente", licencia, 480, tipo=Aviso.Tipo.ASIGNADO, leido=True)
+    avisar(daniel, "Lucía Alameda ha anotado «Marcos pregunta por la fecha»", divorcio, 26)
+
     # El orden de «movimiento reciente» debe parecerse al de un despacho real.
     for minutos, reciente in enumerate((despido, impago, licencia, extranjeria, divorcio, antiguo)):
         Expediente.objects.filter(pk=reciente.pk).update(actualizado=timezone.now() - timedelta(hours=20 * minutos))

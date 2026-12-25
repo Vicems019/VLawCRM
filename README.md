@@ -18,6 +18,8 @@ IA para leer notificaciones y resumir asuntos. Es una prueba técnica: **todos l
 | Resumen con IA | Pone al día un expediente antes de una llamada |
 | Correo al cliente | Borrador en lenguaje sencillo que el abogado corrige; avisa de fechas que no están en el expediente |
 | Importar datos | Excel o CSV con vista previa, detección de duplicados y confirmación en bloque |
+| Agenda | Cuatro semanas con los plazos propios; se puede ver a otra persona o a todo el despacho |
+| Avisos | Campanita y correo: asignaciones, cambios de otros en tus expedientes y plazos parados o sin confirmar |
 | Equipo | Administrador y abogado; cada despacho ve solo lo suyo |
 
 ## Decisiones importantes
@@ -32,6 +34,10 @@ IA para leer notificaciones y resumir asuntos. Es una prueba técnica: **todos l
 - **Aislamiento entre despachos.** Todas las consultas pasan por `Modelo.objects.de(usuario)` y hay
   pruebas que intentan entrar desde otro despacho.
 - **Nada se pierde por un clic.** Clientes, expedientes y documentos van a la papelera.
+- **Se avisa solo a quien le toca.** Los avisos van a la persona responsable del expediente y nunca cuentan lo que
+  ha hecho ella misma. Los correos llevan el número del expediente, sin nombres ni títulos.
+- **Tres intentos para entrar.** Después hay que esperar tres horas o resolver un captcha, que vale para un solo
+  intento. Es [ALTCHA](https://altcha.org): funciona en el propio servidor, sin enviar datos a terceros.
 - **Pocas piezas.** Django con plantillas y un CSS propio, sin paso de compilación.
 
 ## Cómo está organizado
@@ -40,7 +46,7 @@ IA para leer notificaciones y resumir asuntos. Es una prueba técnica: **todos l
 config/            configuración y rutas
 crm/models.py      tablas y reglas de cada ficha
 crm/views/         una vista por apartado: permisos, formulario y respuesta
-crm/services/      lógica sin pantallas: ia, plazos, importacion, archivos, papelera, nif, demo
+crm/services/      lógica sin pantallas: ia, plazos, agenda, avisos, acceso, importacion, archivos, papelera, nif, demo
 crm/templates/     pantallas
 crm/tests/         pruebas
 ```
@@ -74,7 +80,11 @@ No usan la IA real ni necesitan clave.
 3. Publica. `preparar_publicacion` comprueba las variables, actualiza las tablas, las cierra a la API pública
    de Supabase y crea la demostración la primera vez. En las siguientes no toca los datos.
 
-`vercel.json` llama cada día a `/salud/` para que Supabase no pause el proyecto gratuito por inactividad.
+Para enviar correos define también `CORREO_USUARIO` y `CORREO_CLAVE` (con Gmail, una contraseña de aplicación).
+Sin ellas, los avisos salen solo en la campanita.
+
+`vercel.json` llama cada mañana a `/tareas/diarias/`, que avisa de los plazos próximos, envía los correos pendientes y
+evita que Supabase pause el proyecto gratuito por inactividad. Repetirla no duplica avisos.
 
 ## Herramientas de IA utilizadas
 
@@ -92,6 +102,8 @@ tamaño de ordenador y de móvil.
 
 - Los archivos tienen un máximo de 4 MB por envío, por el límite de Vercel.
 - Los festivos autonómicos y locales se añaden a mano. El cómputo es una ayuda y no sustituye la revisión.
-- Falta limitar los intentos de acceso y añadir verificación en dos pasos antes de usar datos reales.
+- Falta añadir verificación en dos pasos antes de usar datos reales.
+- El captcha frena los intentos automáticos porque cada uno cuesta tiempo de cálculo; no distingue con certeza a una persona.
+- La campanita se actualiza al cambiar de pantalla, no al instante.
 - Cada abogado ve todos los asuntos de su despacho; faltan permisos por expediente.
-- Mejoras: avisos de plazos por correo, preguntas sobre un expediente, facturación y conexión con LexNET.
+- Mejoras: preguntas sobre un expediente, facturación y conexión con LexNET.

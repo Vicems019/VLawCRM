@@ -7,25 +7,26 @@
   <div class="acciones"><a class="boton" href="{% url 'documento_subir' %}">Subir documento</a><a class="boton fuerte-b" href="{% url 'expediente_nuevo' %}">Abrir expediente</a></div>
 </div>
 <section class="calendario" aria-label="Calendario de plazos">
-  <header><h2>{{ calendario.inicio|date:"j \d\e F" }} a {{ calendario.fin|date:"j \d\e F" }}</h2>
-    <nav class="acciones" aria-label="Cambiar de semanas"><a class="boton menor" href="?desde={{ calendario.anterior|date:'Y-m-d' }}">Anterior</a>{% if not calendario.es_actual %}<a class="boton menor" href="{% url 'panel' %}">Hoy</a>{% endif %}<a class="boton menor" href="?desde={{ calendario.siguiente|date:'Y-m-d' }}">Siguiente</a></nav></header>
+  <header><h2>{{ calendario.inicio|date:"j \d\e F" }} a {{ calendario.fin|date:"j \d\e F" }}</h2>{% include "crm/piezas/persona.html" with desde=calendario.inicio %}
+    <nav class="acciones" aria-label="Cambiar de semanas"><a class="boton menor" href="?{{ filtro.parametro }}desde={{ calendario.anterior|date:'Y-m-d' }}">Anterior</a>{% if not calendario.es_actual %}<a class="boton menor" href="?{{ filtro.parametro }}">Hoy</a>{% endif %}<a class="boton menor" href="?{{ filtro.parametro }}desde={{ calendario.siguiente|date:'Y-m-d' }}">Siguiente</a></nav></header>
   <div class="mes">
     {% for corto, resto in dias_semana %}<div class="cabecera">{{ corto }}<span>{{ resto }}</span></div>{% endfor %}
     {% for semana in calendario.semanas %}{% for d in semana %}<div class="dia{% if d.inhabil %} inhabil{% endif %}{% if d.hoy %} hoy{% endif %}{% if d.elegido %} elegido{% endif %}">
-      <a class="numero" href="?desde={{ calendario.inicio|date:'Y-m-d' }}&amp;dia={{ d.fecha|date:'Y-m-d' }}#dia" aria-label="{{ d.fecha|date:'l j \d\e F' }}, {{ d.total }} plazo{{ d.total|pluralize }}"{% if d.hoy %} aria-current="date"{% endif %}>{{ d.fecha.day }}{% if d.con_mes %} <span>{{ d.fecha|date:"M"|lower }}</span>{% endif %}</a>
-      {% for m in d.marcas %}<a class="marca-plazo {{ m.clase }}" href="{{ m.expediente.get_absolute_url }}{% if m.documento %}?doc={{ m.documento.pk }}{% else %}?ver=plazos{% endif %}" title="{{ m.titulo }}. {{ m.expediente.cliente }}">{% if m.hora %}<b>{{ m.hora|date:"H:i" }}</b> {% endif %}{{ m.titulo }}</a>{% endfor %}
-      {% if d.ocultas %}<a class="mas" href="?desde={{ calendario.inicio|date:'Y-m-d' }}&amp;dia={{ d.fecha|date:'Y-m-d' }}#dia">+{{ d.ocultas }} más</a>{% endif %}
+      <a class="numero" href="?{{ filtro.parametro }}desde={{ calendario.inicio|date:'Y-m-d' }}&amp;dia={{ d.fecha|date:'Y-m-d' }}#dia" aria-label="{{ d.fecha|date:'l j \d\e F' }}, {{ d.total }} plazo{{ d.total|pluralize }}"{% if d.hoy %} aria-current="date"{% endif %}>{{ d.fecha.day }}{% if d.con_mes %} <span>{{ d.fecha|date:"M"|lower }}</span>{% endif %}</a>
+      {% for m in d.marcas %}<a class="marca-plazo {{ m.clase }}" href="{{ m.expediente.get_absolute_url }}{% if m.documento %}?doc={{ m.documento.pk }}{% else %}?ver=plazos{% endif %}" title="{{ m.titulo }}. {{ m.expediente.cliente }}{% if filtro.valor %}. {{ m.expediente.responsable|default:'Sin responsable' }}{% endif %}">{% if m.hora %}<b>{{ m.hora|date:"H:i" }}</b> {% endif %}{{ m.titulo }}</a>{% endfor %}
+      {% if d.ocultas %}<a class="mas" href="?{{ filtro.parametro }}desde={{ calendario.inicio|date:'Y-m-d' }}&amp;dia={{ d.fecha|date:'Y-m-d' }}#dia">+{{ d.ocultas }} más</a>{% endif %}
       {% if d.total %}<span class="puntos" aria-hidden="true">{% if d.ocultas %}<b class="{{ d.marcas.1.clase }}">+{{ d.total }}</b>{% else %}{% for m in d.marcas %}<i class="{{ m.clase }}"></i>{% endfor %}{% endif %}</span>{% endif %}
     </div>{% endfor %}{% endfor %}
   </div>
-  <p class="leyenda"><span><s class="vencido"></s>Vencido</span><span><s class="urgente"></s>Tres días o menos</span><span><s class="normal"></s>Más adelante</span><span><s class="duda"></s>Encontrado por la IA, sin confirmar</span><span><s class="cerrado"></s>No cuenta para plazos judiciales</span>{% if calendario.atrasados %}<a href="{% url 'plazos' %}">{{ calendario.atrasados }} vencido{{ calendario.atrasados|pluralize }} de antes</a>{% endif %}</p>
+  <p class="leyenda"><span><s class="vencido"></s>Vencido</span><span><s class="urgente"></s>Tres días o menos</span><span><s class="normal"></s>Más adelante</span><span><s class="duda"></s>Encontrado por la IA, sin confirmar</span><span><s class="cerrado"></s>No cuenta para plazos judiciales</span>{% if calendario.atrasados %}<a href="{% url 'plazos' %}?{{ filtro.parametro }}">{{ calendario.atrasados }} vencido{{ calendario.atrasados|pluralize }} de antes</a>{% endif %}</p>
 </section>
+{% if sin_responsable %}<p class="aviso warning">{{ sin_responsable }} plazo{{ sin_responsable|pluralize }} pendiente{{ sin_responsable|pluralize }} de expedientes sin responsable. <a href="?de=nadie">Ver cuáles</a></p>{% endif %}
 <div class="dos">
-  {% if elegido %}<section class="bloque" id="dia"><header><h2>{{ elegido|date:"l j \d\e F"|capfirst }}</h2><a href="?desde={{ calendario.inicio|date:'Y-m-d' }}">Ver lo siguiente</a></header>
+  {% if elegido %}<section class="bloque" id="dia"><header><h2>{{ elegido|date:"l j \d\e F"|capfirst }}</h2><a href="?{{ filtro.parametro }}desde={{ calendario.inicio|date:'Y-m-d' }}">Ver lo siguiente</a></header>
     {% if motivo_dia %}<p class="suave pequeno nota-dia">Este día no cuenta para plazos judiciales: {{ motivo_dia }}.</p>{% endif %}
     {% if del_dia %}<ul class="filas">{% for plazo in del_dia %}{% include "crm/piezas/plazo.html" with con_expediente=1 volver="panel" %}{% endfor %}</ul>
     {% elif elegido != hoy or not por_confirmar %}<p class="vacio">No vence nada este día.</p>{% else %}<p class="vacio">Hoy no vence nada, pero hay un plazo por confirmar.</p>{% endif %}</section>
-  {% else %}<section class="bloque"><header><h2>Lo siguiente</h2><a href="{% url 'plazos' %}">Todos los plazos</a></header>
+  {% else %}<section class="bloque"><header><h2>Lo siguiente</h2><a href="{% url 'plazos' %}?{{ filtro.parametro }}">Todos los plazos</a></header>
     {% if siguientes %}<ul class="filas">{% for plazo in siguientes %}{% include "crm/piezas/plazo.html" with con_expediente=1 volver="panel" %}{% endfor %}</ul>
     {% else %}<p class="vacio">No vence nada en los próximos 30 días.</p>{% endif %}</section>{% endif %}
   <div class="apilado">

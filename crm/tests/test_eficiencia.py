@@ -16,8 +16,8 @@ class Eficiencia(CasoCRM):
         hoy = timezone.localdate()
         for n in range(cuantos):
             cliente = Cliente.objects.create(despacho=self.despacho, nombre=f"Cliente {n}")
-            otro = Expediente.objects.create(despacho=self.despacho, cliente=self.cliente, titulo=f"Asunto {n}")
-            Expediente.objects.create(despacho=self.despacho, cliente=cliente, titulo=f"Ajeno {n}")
+            otro = Expediente.objects.create(despacho=self.despacho, cliente=self.cliente, titulo=f"Asunto {n}", responsable=self.admin)
+            Expediente.objects.create(despacho=self.despacho, cliente=cliente, titulo=f"Ajeno {n}", responsable=self.admin)
             for expediente in (self.expediente, otro):
                 Actuacion.objects.create(expediente=expediente, titulo="Llamada", autor=self.admin)
                 Plazo.objects.create(expediente=expediente, titulo="Contestar", vence=hoy + timedelta(days=n))
@@ -43,7 +43,7 @@ class Eficiencia(CasoCRM):
         antes = {ruta: len(self.consultas(ruta)) for ruta in rutas}
         self.crecer(8)
         self.assertEqual({ruta: len(self.consultas(ruta)) for ruta in rutas}, antes)
-        self.assertLessEqual(max(antes.values()), 13)
+        self.assertLessEqual(max(antes.values()), 16)
 
     def test_las_listas_no_traen_el_texto_de_los_documentos(self):
         self.crecer(2)

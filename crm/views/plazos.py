@@ -6,7 +6,8 @@ from django.views.decorators.http import require_POST
 
 from ..forms import CalculadoraForm, PlazoForm
 from ..models import Expediente, Plazo
-from .comun import acceso, leer_fecha, paginar
+from ..services import avisos
+from .comun import Filtro, acceso, leer_fecha, paginar
 
 
 @acceso
@@ -24,10 +25,13 @@ def lista(request):
         "expediente": expediente, "vence": resultado.vence if resultado else None,
     })
     ver = "cumplidos" if request.GET.get("ver") == "cumplidos" else "pendientes"
-    plazos = Plazo.objects.de(request.user).select_related("expediente__cliente")
+    filtro = Filtro(request)
+    plazos = filtro.aplicar(Plazo.objects.de(request.user)).select_related(
+        "expediente__cliente", "expediente__responsable"
+    )
     plazos = plazos.filter(cumplido_en__isnull=False).order_by("-cumplido_en", "-id") if ver == "cumplidos" else plazos.pendientes()
     return render(request, "crm/plazos/lista.html", {
-        "pagina": paginar(request, plazos), "ver": ver, "calculadora": calculadora, "resultado": resultado,
+        "pagina": paginar(request, plazos), "ver": ver, "filtro": filtro, "calculadora": calculadora, "resultado": resultado,
         "guardar": guardar, "expediente": expediente,
     })
 
@@ -48,6 +52,10 @@ def crear(request):
             plazo.notificado = calculo.cleaned_data["notificado"]
             plazo.explicacion = resultado.explicacion()
     plazo.save()
+    avisos.cambio(
+        plazo.expediente, request.user, f"ha añadido el plazo «{plazo.titulo}», que vence el {plazo.vence:%d/%m/%Y}",
+        "?ver=plazos",
+    )
     messages.success(request, f"Plazo guardado: vence el {plazo.vence:%d/%m/%Y}.")
     return redirect(f"{plazo.expediente.get_absolute_url()}?ver=plazos")
 
@@ -58,13 +66,18 @@ def cambiar(request, pk):
     plazo = get_object_or_404(Plazo.objects.de(request.user), pk=pk)
     if request.POST.get("accion") == "borrar":
         plazo.delete()
+        hecho = "ha borrado"
         messages.success(request, "Plazo borrado.")
     else:
         plazo.cumplido_en = None if plazo.cumplido_en else timezone.now()
         plazo.save(update_fields=["cumplido_en"])
+        hecho = "ha marcado como hecho" if plazo.cumplido_en else "ha reabierto"
         messages.success(request, "Plazo cumplido." if plazo.cumplido_en else "El plazo vuelve a estar pendiente.")
+    avisos.cambio(plazo.expediente, request.user, f"{hecho} el plazo «{plazo.titulo}»", "?ver=plazos")
     if request.POST.get("volver") == "expediente":
         return redirect(f"{plazo.expediente.get_absolute_url()}?ver=plazos")
-    if request.POST.get("volver") == "panel" and (dia := leer_fecha(request.POST.get("dia"))):
-        return redirect(f"{reverse('panel')}?dia={dia}#dia")
-    return redirect("panel" if request.POST.get("volver") == "panel" else "plazos")
+    de = Filtro(request).parametro
+    if request.POST.get("volver") != "panel":
+        return redirect(f"{reverse('plazos')}?{de}")
+    dia = leer_fecha(request.POST.get("dia"))
+    return redirect(f"{reverse('panel')}?{de}" + (f"dia={dia}#dia" if dia else ""))
