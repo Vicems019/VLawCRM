@@ -8,6 +8,7 @@ import base64
 import hashlib
 import logging
 import re
+from decimal import Decimal
 from typing import Literal
 
 import anthropic
@@ -157,8 +158,9 @@ def _pedir(usuario, tarea, referencia, instrucciones, contenido, esquema=None):
         raise ErrorIA(f"La consulta a la IA ha fallado ({type(error).__name__}). No se ha cambiado nada.") from error
 
     uso.tokens_entrada, uso.tokens_salida = entrada or 0, salida or 0
+    uso.coste_usd = coste(uso)
     uso.correcta = motivo == "end_turn"
-    uso.save(update_fields=["tokens_entrada", "tokens_salida", "correcta"])
+    uso.save(update_fields=["tokens_entrada", "tokens_salida", "coste_usd", "correcta"])
     if motivo == "refusal":
         raise ErrorIA("La IA no ha querido procesar este contenido. Revísalo a mano.")
     if motivo != "end_turn":
@@ -211,7 +213,7 @@ def coste(uso):
     if uso.modelo not in PRECIOS:
         return None
     entrada, salida = PRECIOS[uso.modelo]
-    return (uso.tokens_entrada * entrada + uso.tokens_salida * salida) / 1_000_000
+    return Decimal(uso.tokens_entrada * entrada + uso.tokens_salida * salida) / 1_000_000
 
 
 def _fecha(dia):

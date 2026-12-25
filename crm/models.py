@@ -519,7 +519,10 @@ class Importacion(models.Model):
 
 
 class UsoIA(models.Model):
-    """Registro de cada consulta a la IA: quién, sobre qué y cuánto ha consumido."""
+    """Registro de cada consulta a la IA: quién, sobre qué y cuánto ha gastado.
+
+    No se enseña en la aplicación: se consulta en la tabla crm_usoia de la base de datos.
+    """
 
     despacho = models.ForeignKey(Despacho, on_delete=models.CASCADE)
     usuario = models.ForeignKey(Usuario, on_delete=models.SET_NULL, null=True)
@@ -529,6 +532,7 @@ class UsoIA(models.Model):
     referencia = models.CharField(max_length=250, blank=True)
     tokens_entrada = models.PositiveIntegerField(default=0)
     tokens_salida = models.PositiveIntegerField(default=0)
+    coste_usd = models.DecimalField(max_digits=10, decimal_places=6, null=True)  # Vacío si no se conoce el precio.
     correcta = models.BooleanField(default=False)
     creado = models.DateTimeField(auto_now_add=True)
 

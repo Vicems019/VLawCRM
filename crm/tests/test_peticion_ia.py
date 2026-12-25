@@ -1,10 +1,12 @@
 """Comprueba la petición real que construye el SDK, con un servidor simulado."""
 
 import json
+from decimal import Decimal
 
 import anthropic
 import httpx2 as httpx
 from django.test import override_settings
+from django.urls import reverse
 from unittest.mock import patch
 
 from crm.models import Documento, UsoIA
@@ -44,7 +46,15 @@ class PeticionIA(CasoCRM):
         self.assertEqual(enviado["output_config"]["format"]["type"], "json_schema")
         self.assertEqual(enviado["fallbacks"], "default")
         self.assertNotIn("thinking", enviado)  # Sonnet 5.6 rechaza que se desactive.
-        self.assertAlmostEqual(ia.coste(UsoIA.objects.get()), (12 * 2 + 7 * 10) / 1e6)
+        self.assertEqual(UsoIA.objects.get().coste_usd, Decimal("0.000094"))
+
+    def test_el_gasto_no_se_ve_en_la_aplicacion(self):
+        UsoIA.objects.create(despacho=self.despacho, usuario=self.admin, tarea="resumen", referencia="Consulta secreta")
+        self.client.force_login(self.admin)
+        for ruta in ("ajustes", "usuarios"):
+            respuesta = self.client.get(reverse(ruta))
+            self.assertNotContains(respuesta, "Consulta secreta")
+            self.assertNotContains(respuesta, "tokens")
 
     def test_respuesta_cortada(self):
         with self.assertRaisesMessage(ia.ErrorIA, "incompleta"):

@@ -7,8 +7,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from ..forms import CorreoAvisosForm, FestivoForm, UsuarioNuevoForm
-from ..models import Cliente, Documento, Expediente, Festivo, UsoIA, Usuario
-from ..services import demo, ia, papelera
+from ..models import Cliente, Documento, Expediente, Festivo, Usuario
+from ..services import demo, papelera
 from .comun import acceso, solo_admin
 
 FICHAS = {"cliente": Cliente, "expediente": Expediente, "documento": Documento}
@@ -33,13 +33,8 @@ def ajustes(request):
         update_session_auth_hash(request, clave.save())
         messages.success(request, "Contraseña cambiada.")
         return redirect("ajustes")
-    consultas = []
-    if request.user.es_admin:
-        consultas = list(UsoIA.objects.de(request.user).select_related("usuario")[:8])
-        for uso in consultas:
-            uso.coste = ia.coste(uso)
     return render(request, "crm/ajustes/inicio.html", {
-        "consultas": consultas, "correo": correo, "correo_activo": settings.CORREO_ACTIVO,
+        "correo": correo, "correo_activo": settings.CORREO_ACTIVO,
         "clave": clave, "festivo": FestivoForm(), "festivos": request.user.despacho.festivos.all(),
     })
 
@@ -75,7 +70,6 @@ def usuarios(request):
         return redirect("usuarios")
     return render(request, "crm/ajustes/usuarios.html", {
         "formulario": formulario, "usuarios": request.user.despacho.usuarios.order_by("first_name"),
-        "consultas_ia": UsoIA.objects.de(request.user).select_related("usuario")[:15],
     })
 
 

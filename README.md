@@ -29,8 +29,8 @@ IA para leer notificaciones y resumir asuntos. Es una prueba técnica: **todos l
   ningún plazo sin confirmación.
 - **La IA gasta lo justo.** Usa Claude Sonnet 5.6, con menos esfuerzo para resumir y redactar que para leer
   plazos. El resumen y el correo parten de lo ya leído, no de los documentos enteros, y el
-  resumen se conserva hasta que cambia algo del expediente. En Ajustes se ve el
-  gasto de cada consulta.
+  resumen se conserva hasta que cambia algo del expediente. El gasto
+  de cada consulta no se ve en la aplicación: queda en la columna `coste_usd` de la tabla `crm_usoia`.
 - **Aislamiento entre despachos.** Todas las consultas pasan por `Modelo.objects.de(usuario)` y hay
   pruebas que intentan entrar desde otro despacho.
 - **Nada se pierde por un clic.** Clientes, expedientes y documentos van a la papelera.
