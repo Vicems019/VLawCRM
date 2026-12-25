@@ -4,6 +4,7 @@ Regla única: se avisa a la persona responsable del expediente, y nunca de lo qu
 """
 
 import logging
+import smtplib
 from collections import defaultdict
 from datetime import timedelta
 
@@ -66,6 +67,30 @@ def revisar_vencimientos():
             destino="?ver=plazos", texto=f"«{plazo.titulo[:200]}» {cuando} y sigue pendiente{detalle}",
         ))
     Aviso.objects.bulk_create(nuevos, ignore_conflicts=True)
+
+
+def probar_correo(persona, enlace):
+    """Envía un correo de prueba. Devuelve el motivo si no se ha podido, o una cadena vacía."""
+    try:
+        send_mail(
+            f"Correo de prueba de {settings.NOMBRE_APP}",
+            f"Hola, {persona.first_name or persona}:\n\nLos avisos por correo funcionan. Te llegarán a esta dirección.\n"
+            f"Para dejar de recibirlos, quita tu dirección en Ajustes:\n{enlace(reverse('ajustes'))}",
+            settings.CORREO_REMITENTE, [persona.email],
+        )
+    except smtplib.SMTPAuthenticationError:
+        registro.exception("El servidor de correo rechaza el usuario o la clave")
+        return (
+            "El servidor de correo no acepta el usuario o la clave. Revisa CORREO_USUARIO y CORREO_CLAVE: "
+            "con Gmail, la clave es una contraseña de aplicación, no la de la cuenta."
+        )
+    except smtplib.SMTPRecipientsRefused:
+        registro.exception("El servidor de correo rechaza la dirección de destino")
+        return "El servidor de correo no acepta esa dirección de destino."
+    except OSError as error:
+        registro.exception("No se ha podido enviar el correo de prueba")
+        return f"No se ha podido conectar con el servidor de correo ({type(error).__name__}). Vuelve a intentarlo."
+    return ""
 
 
 def enlaces(request):

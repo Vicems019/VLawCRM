@@ -1,3 +1,4 @@
+import smtplib
 from datetime import timedelta
 from unittest import mock
 
@@ -153,3 +154,21 @@ class AgendaPorPersona(CasoCRM):
         self.abogado.is_active = False
         self.abogado.save()
         self.assertEqual(self.client.get("/").context["sin_responsable"], 2)
+
+
+@override_settings(CORREO_ACTIVO=True, CORREO_REMITENTE="VLawCRM <avisos@example.com>")
+class CorreoDePrueba(CasoCRM):
+    def test_correo_de_prueba(self):
+        self.client.force_login(self.abogado)
+        datos = {"email": "nueva@example.com", "probar": ""}
+        self.assertContains(self.client.post(reverse("ajustes"), datos, follow=True), "enviado a nueva@example.com")
+        self.assertEqual([m.to for m in mail.outbox], [["nueva@example.com"]])
+        self.assertContains(self.client.post(reverse("ajustes"), datos, follow=True), "Espera un minuto")
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_correo_de_prueba_explica_el_fallo(self):
+        self.client.force_login(self.abogado)
+        fallo = smtplib.SMTPAuthenticationError(535, b"no")
+        with mock.patch("crm.services.avisos.send_mail", side_effect=fallo), self.assertLogs("crm", "ERROR"):
+            respuesta = self.client.post(reverse("ajustes"), {"email": "a@example.com", "probar": ""}, follow=True)
+        self.assertContains(respuesta, "contraseña de aplicación")

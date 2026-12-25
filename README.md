@@ -81,7 +81,7 @@ No usan la IA real ni necesitan clave.
    de Supabase y crea la demostración la primera vez. En las siguientes no toca los datos.
 
 Para enviar correos define también `CORREO_USUARIO` y `CORREO_CLAVE` (con Gmail, una contraseña de aplicación).
-Sin ellas, los avisos salen solo en la campanita.
+Sin ellas, los avisos salen solo en la campanita. En Ajustes hay un botón para enviar un correo de prueba.
 
 `vercel.json` llama cada mañana a `/tareas/diarias/`, que avisa de los plazos próximos, envía los correos pendientes y
 evita que Supabase pause el proyecto gratuito por inactividad. Repetirla no duplica avisos.

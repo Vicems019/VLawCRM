@@ -1,3 +1,5 @@
+import time
+
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import update_session_auth_hash
@@ -8,10 +10,27 @@ from django.views.decorators.http import require_POST
 
 from ..forms import CorreoAvisosForm, FestivoForm, UsuarioNuevoForm
 from ..models import Cliente, Documento, Expediente, Festivo, Usuario
-from ..services import demo, papelera
+from ..services import avisos, demo, papelera
 from .comun import acceso, solo_admin
 
 FICHAS = {"cliente": Cliente, "expediente": Expediente, "documento": Documento}
+ESPERA_PRUEBA = 60  # Segundos entre correos de prueba.
+
+
+def _probar_correo(request):
+    ahora = int(time.time())
+    if not settings.CORREO_ACTIVO:
+        messages.error(request, "El envío de correos no está activado en el servidor.")
+    elif not request.user.email:
+        messages.error(request, "Escribe primero la dirección donde quieres recibir la prueba.")
+    elif ahora - request.session.get("correo_probado", 0) < ESPERA_PRUEBA:
+        messages.warning(request, "Espera un minuto antes de enviar otra prueba.")
+    else:
+        request.session["correo_probado"] = ahora
+        if motivo := avisos.probar_correo(request.user, avisos.enlaces(request)):
+            messages.error(request, motivo)
+        else:
+            messages.success(request, f"Correo de prueba enviado a {request.user.email}. Si no lo ves, mira en spam.")
 
 
 @acceso
@@ -21,6 +40,9 @@ def ajustes(request):
     if "email" in request.POST:
         if correo.is_valid():
             correo.save()
+            if "probar" in request.POST:
+                _probar_correo(request)
+                return redirect("ajustes")
             messages.success(request, "Correo guardado." if request.user.email else "Ya no recibirás avisos por correo.")
         else:
             messages.error(request, "Ese correo no parece válido. No se ha guardado.")

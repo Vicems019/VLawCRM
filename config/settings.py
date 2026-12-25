@@ -189,16 +189,16 @@ _principal = os.environ.get("VERCEL_PROJECT_PRODUCTION_URL", "")
 URL_PUBLICA = f"https://{_principal}" if _principal else ""
 # Sin servidor de correo, los avisos se ven solo en la campanita.
 CORREO_ACTIVO = bool(os.environ.get("CORREO_USUARIO") and os.environ.get("CORREO_CLAVE"))
-CORREO_REMITENTE = f"{NOMBRE_APP} <{os.environ.get('CORREO_REMITENTE') or os.environ.get('CORREO_USUARIO', '')}>"
+CORREO_REMITENTE = f"{NOMBRE_APP} <{os.environ.get('CORREO_REMITENTE') or os.environ.get('CORREO_USUARIO', '').strip()}>"
 MAILERS = {
     "default": {
         "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
         "OPTIONS": {
             "host": os.environ.get("CORREO_SERVIDOR") or "smtp.gmail.com",
             "port": int(os.environ.get("CORREO_PUERTO") or 587),
-            "username": os.environ.get("CORREO_USUARIO", ""),
+            "username": os.environ.get("CORREO_USUARIO", "").strip(),
             # Google enseña su contraseña de aplicación en grupos separados por espacios.
-            "password": os.environ.get("CORREO_CLAVE", "").replace(" ", ""),
+            "password": "".join(os.environ.get("CORREO_CLAVE", "").split()),
             "use_tls": True,
             "timeout": 10,
         },
