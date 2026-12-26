@@ -240,6 +240,9 @@ input[type=file] { padding: .45rem; }
 textarea { resize: vertical; }
 [aria-invalid=true] { border-color: var(--rojo) !important; }
 .al-final { margin-left: auto; display: flex; flex-wrap: wrap; gap: .5rem; }
+.preguntas { max-width: 48rem; }
+.preguntas article { display: grid; gap: .6rem; padding: 1.1rem 0; border-bottom: 1px solid var(--linea); }
+.preguntas article > header { display: flex; justify-content: space-between; gap: 1rem; }
 .recalculo { border-top: 1px solid var(--linea); padding-top: 1rem; }
 .correo { max-width: 44rem; }
 .elegibles { max-height: 32rem; overflow: auto; }

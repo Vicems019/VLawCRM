@@ -1,7 +1,7 @@
 """Único punto de contacto con la IA.
 
 Para usar otra cuenta de Claude basta con cambiar ANTHROPIC_API_KEY. Para usar otro
-proveedor, solo hay que reescribir `_pedir`; el resto de la aplicación no cambia.
+proveedor, solo hay que reescribir `pedir`; el resto de la aplicación no cambia.
 """
 
 import base64
@@ -35,6 +35,7 @@ TAREAS = {
     "documento": {"esfuerzo": "medium", "max_tokens": 16_000},
     "resumen": {"esfuerzo": "low", "max_tokens": 8_000},
     "correo": {"esfuerzo": "low", "max_tokens": 8_000},
+    "pregunta": {"esfuerzo": "low", "max_tokens": 8_000},
 }
 # Dólares por millón de tokens de entrada y de salida, para estimar el gasto (diciembre de 2026).
 PRECIOS = {"claude-sonnet-5-6": (2, 10), "claude-opus-5-6": (4, 20)}
@@ -113,7 +114,7 @@ def _cliente():
     return anthropic.Anthropic(api_key=settings.ANTHROPIC_API_KEY, timeout=120.0, max_retries=1)
 
 
-def _pedir(usuario, tarea, referencia, instrucciones, contenido, esquema=None):
+def pedir(usuario, tarea, referencia, instrucciones, contenido, esquema=None):
     """Hace una consulta, la registra y traduce los fallos a mensajes comprensibles."""
     if not disponible():
         raise ErrorIA("La IA no está activada. Falta configurar la clave de Claude en el servidor.")
@@ -199,7 +200,7 @@ def marcar_plazos(plazos, texto):
 
 
 def analizar_documento(documento, usuario):
-    respuesta = _pedir(
+    respuesta = pedir(
         usuario, "documento", documento.nombre,
         INSTRUCCIONES_DOCUMENTO, _contenido_documento(documento), AnalisisDocumento,
     )
@@ -218,7 +219,7 @@ def coste(uso):
     return Decimal(uso.tokens_entrada * entrada + uso.tokens_salida * salida) / 1_000_000
 
 
-def _fecha(dia):
+def fecha_larga(dia):
     return date_format(dia, r"j \d\e F \d\e Y")
 
 
@@ -238,7 +239,8 @@ def _lineas_documento(documento):
     return f"{cabecera}{recorte}\n{texto or '(sin texto legible)'}"
 
 
-def datos_resumen(expediente):
+def datos_generales(expediente):
+    """Datos del asunto, cronología y plazos, sin los documentos."""
     lineas = [
         f"Expediente {expediente.numero}: {expediente.titulo}",
         f"Cliente: {expediente.cliente.nombre_completo}",
@@ -249,12 +251,16 @@ def datos_resumen(expediente):
         "\nACTUACIONES (de la más reciente a la más antigua)",
     ]
     lineas += [
-        f"- {_fecha(a.fecha)} [{a.get_tipo_display()}] {a.titulo}. {a.detalle}"
+        f"- {fecha_larga(a.fecha)} [{a.get_tipo_display()}] {a.titulo}. {a.detalle}"
         for a in expediente.actuaciones.all()[:MAX_ACTUACIONES]
     ]
     lineas.append("\nPLAZOS")
-    lineas += [f"- {p.titulo}: vence el {_fecha(p.vence)}{_hora(p)}. {'Cumplido' if p.cumplido_en else 'Pendiente'}" for p in expediente.plazos.all()]
-    lineas.append("\nDOCUMENTOS (del más reciente al más antiguo)")
+    lineas += [f"- {p.titulo}: vence el {fecha_larga(p.vence)}{_hora(p)}. {'Cumplido' if p.cumplido_en else 'Pendiente'}" for p in expediente.plazos.all()]
+    return "\n".join(lineas)
+
+
+def datos_resumen(expediente):
+    lineas = [datos_generales(expediente), "\nDOCUMENTOS (del más reciente al más antiguo)"]
     libre = MAX_DOCUMENTOS
     documentos = expediente.documentos.sin_texto().annotate(comienzo=Left("texto", MAX_POR_DOCUMENTO + 1))
     for documento in documentos:
@@ -275,8 +281,8 @@ def huella_resumen(expediente):
 def resumir_expediente(expediente, usuario):
     """Devuelve el resumen y la huella de los datos con los que se ha hecho."""
     datos = datos_resumen(expediente)
-    texto = f"Hoy es {_fecha(timezone.localdate())}.\n<expediente>\n{datos}\n</expediente>"
-    respuesta = _pedir(usuario, "resumen", expediente.numero, INSTRUCCIONES_RESUMEN, [{"type": "text", "text": texto}])
+    texto = f"Hoy es {fecha_larga(timezone.localdate())}.\n<expediente>\n{datos}\n</expediente>"
+    respuesta = pedir(usuario, "resumen", expediente.numero, INSTRUCCIONES_RESUMEN, [{"type": "text", "text": texto}])
     resumen = "\n".join(b.text for b in respuesta.content or [] if b.type == "text").replace("\x00", "").strip()
     if not resumen:
         raise ErrorIA("La IA no ha devuelto ningún texto. Vuelve a intentarlo.")
@@ -292,9 +298,9 @@ def datos_correo(expediente, firma):
         f"Firma: {firma}, {expediente.despacho.nombre}",
         "\nÚLTIMAS ACTUACIONES",
     ]
-    lineas += [f"- {_fecha(a.fecha)}: {a.titulo}. {a.detalle}" for a in expediente.actuaciones.all()[:5]]
+    lineas += [f"- {fecha_larga(a.fecha)}: {a.titulo}. {a.detalle}" for a in expediente.actuaciones.all()[:5]]
     lineas.append("\nFECHAS PENDIENTES")
-    lineas += [f"- {p.titulo}: {_fecha(p.vence)}{_hora(p)}" for p in expediente.plazos.filter(cumplido_en=None)[:5]]
+    lineas += [f"- {p.titulo}: {fecha_larga(p.vence)}{_hora(p)}" for p in expediente.plazos.filter(cumplido_en=None)[:5]]
     leidos = expediente.documentos.sin_texto().filter(analisis__isnull=False)[:3]
     if leidos:
         lineas.append("\nDOCUMENTOS RECIENTES")
@@ -307,7 +313,7 @@ def redactar_correo(expediente, usuario, asunto="", cuerpo=""):
     texto = f"<expediente>\n{datos_correo(expediente, usuario.nombre_visible)}\n</expediente>"
     if asunto or cuerpo:
         texto += f"\n<escrito_por_el_abogado>\nAsunto: {asunto}\n{cuerpo}\n</escrito_por_el_abogado>"
-    respuesta = _pedir(
+    respuesta = pedir(
         usuario, "correo", expediente.numero, INSTRUCCIONES_CORREO, [{"type": "text", "text": texto}], CorreoCliente
     )
     if respuesta.parsed_output is None or not respuesta.parsed_output.cuerpo.strip():

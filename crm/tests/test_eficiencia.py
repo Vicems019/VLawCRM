@@ -37,7 +37,8 @@ class Eficiencia(CasoCRM):
     def test_las_consultas_no_crecen_con_los_datos(self):
         rutas = [
             "/", "/clientes/", "/expedientes/", "/documentos/", "/plazos/", "/buscar/?q=asunto",
-            self.expediente.get_absolute_url(), self.cliente.get_absolute_url(),
+            self.expediente.get_absolute_url(), self.expediente.get_absolute_url() + "?ver=preguntas",
+            self.cliente.get_absolute_url(),
         ]
         self.crecer(2)
         antes = {ruta: len(self.consultas(ruta)) for ruta in rutas}

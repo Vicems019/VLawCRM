@@ -1,0 +1,12 @@
+{% load crm %}<section class="bloque preguntas"><header><h2>Preguntar al expediente</h2></header>
+  {% if ia_disponible %}<form method="post" action="{% url 'expediente_preguntar' expediente.pk %}" class="relleno">{% csrf_token %}<div class="formulario una">{% campo formulario_pregunta.texto %}</div><div><button class="boton fuerte-b" data-espera="Buscando en el expediente…">Preguntar</button></div>
+    <p class="suave pequeno">Responde solo con lo que hay en la ficha y los documentos, y te enseña la frase. Cada pregunta va por separado: no recuerda la anterior. Al preguntar se envía contenido del expediente al proveedor de IA.</p></form>{% endif %}
+  {% for p in preguntas %}<article><header><h3>{{ p.texto }}</h3><form method="post" action="{% url 'pregunta_borrar' p.pk %}" data-confirmar="¿Borrar esta pregunta y su respuesta?" data-boton="Borrar">{% csrf_token %}<button class="accion borrar" aria-label="Borrar la pregunta {{ p.texto }}" title="Borrar">{% icono "borrar" %}</button></form></header>
+    {% if p.consta %}<p class="parrafo">{{ p.respuesta }}</p>
+    {% for c in p.citas %}<div class="cita pequeno">«{{ c.frase }}»<br>{% if c.se_puede_abrir %}<a href="?doc={{ c.documento }}&amp;pregunta={{ p.pk }}#documento">{{ c.nombre }}</a>{% else %}{{ c.nombre }}{% endif %}{% if not c.comprobada %} <span class="etiqueta ambar">Comprueba la frase: no la hemos localizado</span>{% endif %}</div>{% empty %}<p class="aviso warning">La IA no ha indicado de dónde sale. Compruébalo antes de usarlo.</p>{% endfor %}
+    {% else %}<p class="fuerte">No consta en {% if p.parcial or p.sin_texto %}lo que se ha podido leer{% else %}el expediente{% endif %}.</p>{% endif %}
+    {% if p.parcial %}<p class="suave pequeno">El expediente es largo y solo se han leído las partes más relacionadas con tu pregunta.{% if not p.consta %} Prueba con las palabras que usaría el documento.{% endif %}</p>{% endif %}
+    {% if p.sin_texto %}<p class="suave pequeno">Sin leer, por ser escaneos o fotos: {{ p.sin_texto|join:", " }}. Ábrelos y pulsa «Leer con IA» para incluir su resumen.</p>{% endif %}
+    <p class="suave pequeno">{{ p.usuario|default:"Usuario eliminado" }}, {{ p.creado|date:"j \d\e F, H:i" }}. Escrito por la IA: compruébalo antes de usarlo.</p></article>
+  {% empty %}{% if not ia_disponible %}<p class="vacio">La IA no está activada.</p>{% endif %}{% endfor %}
+</section>

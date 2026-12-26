@@ -17,6 +17,7 @@ IA para leer notificaciones y resumir asuntos. Es una prueba técnica: **todos l
 | Plazos | Cómputo judicial y administrativo: agosto, Navidad, festivos, meses, día de gracia y su explicación |
 | Lectura con IA | Clasifica, resume y propone los plazos de una notificación, con la frase exacta de la que salen |
 | Resumen con IA | Pone al día un expediente antes de una llamada |
+| Preguntas al expediente | La IA responde con la frase y el documento de donde sale, o dice que no consta |
 | Correo al cliente | Se escribe a mano o con IA a partir de lo escrito, se envía desde la aplicación y queda en la cronología |
 | Exportación | Clientes elegidos, con los datos justos, a Excel, CSV o texto; otro despacho puede importarlos |
 | Importar datos | Excel o CSV con vista previa, detección de duplicados y confirmación en bloque |
@@ -112,4 +113,5 @@ tamaño de ordenador y de móvil.
 - El captcha frena los intentos automáticos porque cada uno cuesta tiempo de cálculo; no distingue con certeza a una persona.
 - La campanita se actualiza al cambiar de pantalla, no al instante.
 - Cada abogado ve todos los asuntos de su despacho; faltan permisos por expediente.
-- Mejoras: preguntas sobre un expediente, facturación y conexión con LexNET.
+- Las preguntas al expediente buscan por palabras cuando los documentos no caben enteros; con muchos conviene una búsqueda por significado.
+- Mejoras: facturación y conexión con LexNET.

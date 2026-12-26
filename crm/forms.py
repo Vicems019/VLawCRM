@@ -1,7 +1,7 @@
 from django import forms
 from django.contrib.auth import password_validation
 
-from .models import Actuacion, Cliente, Documento, Expediente, Festivo, Plazo, Usuario
+from .models import Actuacion, Cliente, Documento, Expediente, Festivo, Plazo, Pregunta, Usuario
 from .services import plazos
 from .services.archivos import ACEPTA
 from .services.nif import limpiar_nif, nif_valido
@@ -63,6 +63,17 @@ class ActuacionForm(forms.ModelForm):
         model = Actuacion
         fields = ["tipo", "titulo", "fecha", "detalle"]
         widgets = {"fecha": CampoFecha(), "detalle": forms.Textarea(attrs={"rows": 3})}
+
+
+class PreguntaForm(forms.ModelForm):
+    class Meta:
+        model = Pregunta
+        fields = ["texto"]
+        labels = {"texto": "¿Qué quieres saber?"}
+        widgets = {"texto": forms.Textarea(attrs={"rows": 2, "placeholder": "Ej.: ¿Qué cantidad se reclama y por qué?"})}
+
+    def clean_texto(self):
+        return " ".join(self.cleaned_data["texto"].split())
 
 
 class CorreoForm(forms.Form):

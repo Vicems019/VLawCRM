@@ -17,6 +17,7 @@
 <nav class="pestanas" aria-label="Apartados del expediente">
   <a href="{{ expediente.get_absolute_url }}" {% if pestana == 'autos' %}aria-current="page"{% endif %}>Cronología y documentos</a>
   <a href="?ver=plazos" {% if pestana == 'plazos' %}aria-current="page"{% endif %}>Plazos ({{ plazos|length }})</a>
+  {% if ia_disponible or preguntas %}<a href="?ver=preguntas" {% if pestana == 'preguntas' %}aria-current="page"{% endif %}>Preguntar con IA</a>{% endif %}
   <a href="?ver=datos" {% if pestana == 'datos' %}aria-current="page"{% endif %}>Datos del asunto</a>
 </nav>
 {% if pestana == 'autos' %}
@@ -32,6 +33,7 @@
   <aside class="margen"><p class="pequeno"><a href="{{ documento.get_absolute_url }}">Ficha del documento</a></p>{% include "crm/piezas/lectura.html" with volver="expediente" destino_calculo=expediente.get_absolute_url %}</aside>
   {% else %}<div class="vacio"><p>Este expediente aún no tiene documentos.</p></div>{% endif %}
 </div>
+{% elif pestana == 'preguntas' %}{% include "crm/expedientes/preguntas.html" %}
 {% elif pestana == 'plazos' %}
 <section class="bloque"><header><h2>Plazos</h2><a class="boton fuerte-b" href="{% url 'plazos' %}?expediente={{ expediente.pk }}#calculadora">Añadir plazo</a></header>
   {% if plazos %}<ul class="filas">{% for plazo in plazos %}{% include "crm/piezas/plazo.html" with con_detalle=1 volver="expediente" %}{% endfor %}</ul>{% else %}<p class="vacio">Este expediente no tiene plazos.</p>{% endif %}</section>

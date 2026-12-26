@@ -527,6 +527,24 @@ class Importacion(models.Model):
         return self.nombre_archivo
 
 
+class Pregunta(models.Model):
+    """Pregunta a la IA sobre un expediente. Se guarda para no pagar dos veces la misma respuesta."""
+
+    expediente = models.ForeignKey(Expediente, on_delete=models.CASCADE, related_name="preguntas")
+    usuario = models.ForeignKey(Usuario, on_delete=models.SET_NULL, null=True)
+    texto = models.CharField(max_length=300)
+    consta = models.BooleanField()
+    respuesta = models.TextField(blank=True)
+    citas = models.JSONField(default=list)  # documento, nombre, frase y si la frase está en el documento.
+    parcial = models.BooleanField(default=False)  # No cabían todos los documentos.
+    sin_texto = models.JSONField(default=list)  # Nombres de los escaneos que no se han podido leer.
+    huella = models.CharField(max_length=64)
+    creado = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-creado"]
+
+
 class Exportacion(models.Model):
     """Constancia de quién se ha llevado datos de clientes, cuántos y cuáles."""
 

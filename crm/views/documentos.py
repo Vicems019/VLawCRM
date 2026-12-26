@@ -81,7 +81,7 @@ def subir(request):
     return render(request, "crm/documentos/subir.html", {"formulario": formulario})
 
 
-def lectura(request, documento):
+def lectura(request, documento, frases=()):
     """Lo que hace falta para mostrar un documento con sus plazos propuestos y su vista previa."""
     propuestas = []
     via = "administrativa" if documento.expediente and documento.expediente.es_administrativo else "judicial"
@@ -108,7 +108,7 @@ def lectura(request, documento):
         "propuestas": propuestas,
         "fecha_supuesta": bool(datos["notificado"]) and not request.GET.get("notificado"),
         "hay_propuestos": any(p["estado"] == "propuesto" for p in propuestas),
-        "trozos": resaltar(documento.texto, [p["cita"] for p in propuestas]),
+        "trozos": resaltar(documento.texto, [*frases, *(p["cita"] for p in propuestas)]),
         "ver_original": documento.se_ve_en_pantalla and (not documento.texto or "original" in request.GET),
         **datos,
     }

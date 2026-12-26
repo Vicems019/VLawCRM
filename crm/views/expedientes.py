@@ -4,14 +4,16 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from ..forms import ActuacionForm, CorreoForm, ExpedienteForm
-from ..models import Actuacion, Cliente, Expediente
+from ..forms import ActuacionForm, CorreoForm, ExpedienteForm, PreguntaForm
+from ..models import Actuacion, Cliente, Expediente, Pregunta
 from ..services import avisos, ia, papelera
 from ..services import correo as servicio_correo
+from ..services import preguntas as servicio_preguntas
 from .comun import acceso, paginar
 from .documentos import lectura
 
-PESTANAS = ["autos", "plazos", "datos"]
+PESTANAS = ["autos", "plazos", "preguntas", "datos"]
+MAX_PREGUNTAS = 10  # Las que se enseñan.
 
 
 @acceso
@@ -51,6 +53,15 @@ def ficha(request, pk):
     # Se abre el documento elegido; si no hay ninguno, el que espera confirmación o el más reciente.
     abierto = next((d for d in documentos if str(d.pk) == request.GET.get("doc")), None)
     abierto = abierto or next((d for d in documentos if d.plazos_por_confirmar), None) or next(iter(documentos), None)
+    preguntas, frases = [], []
+    if pestana == "preguntas":
+        preguntas = list(expediente.preguntas.select_related("usuario")[:MAX_PREGUNTAS])
+        siguen = {d.pk for d in documentos}
+        for cita in (cita for p in preguntas for cita in p.citas):
+            cita["se_puede_abrir"] = cita["documento"] in siguen
+    elif abierto and request.GET.get("pregunta", "").isdigit():  # Se llega desde una respuesta: se señala su frase.
+        origen = expediente.preguntas.filter(pk=request.GET["pregunta"]).first()
+        frases = [cita["frase"] for cita in origen.citas if cita["documento"] == abierto.pk] if origen else []
     indice = [{"fecha": a.fecha, "actuacion": a} for a in actuaciones]
     indice += [{"fecha": timezone.localdate(d.creado), "documento": d} for d in documentos]
     indice.sort(key=lambda linea: (linea["fecha"], "documento" in linea), reverse=True)
@@ -63,7 +74,9 @@ def ficha(request, pk):
         "ultima": actuaciones[0] if actuaciones else None,
         "documento": abierto,
         "hoy": timezone.localdate(),
-        **(lectura(request, abierto) if abierto else {}),
+        **(lectura(request, abierto, frases) if abierto else {}),
+        "preguntas": preguntas,
+        "formulario_pregunta": PreguntaForm(),
         "plazos": sorted(expediente.plazos.all(), key=lambda p: p.cumplido_en is not None),
         "estados": Expediente.Estado.choices,
     })
@@ -133,6 +146,32 @@ def resumir(request, pk):
         expediente.save(update_fields=["resumen_ia", "resumen_ia_huella", "resumen_ia_en"])
         messages.success(request, "Resumen actualizado.")
     return redirect(expediente)
+
+
+@acceso
+@require_POST
+def preguntar(request, pk):
+    expediente = get_object_or_404(Expediente.objects.de(request.user).select_related("cliente"), pk=pk)
+    formulario = PreguntaForm(request.POST)
+    if not formulario.is_valid():
+        messages.error(request, "Escribe una pregunta de 300 caracteres como máximo.")
+    else:
+        try:
+            _, nueva = servicio_preguntas.preguntar(expediente, request.user, formulario.cleaned_data["texto"])
+        except ia.ErrorIA as error:
+            messages.error(request, str(error))
+        else:
+            if not nueva:
+                messages.info(request, "Ya tenías esta respuesta y nada ha cambiado, así que no se ha gastado otra consulta.")
+    return redirect(f"{expediente.get_absolute_url()}?ver=preguntas")
+
+
+@acceso
+@require_POST
+def borrar_pregunta(request, pk):
+    pregunta = get_object_or_404(Pregunta, pk=pk, expediente__in=Expediente.objects.de(request.user))
+    pregunta.delete()
+    return redirect(f"{pregunta.expediente.get_absolute_url()}?ver=preguntas")
 
 
 @acceso
