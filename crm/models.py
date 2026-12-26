@@ -35,10 +35,15 @@ class Usuario(AbstractUser):
         Despacho, on_delete=models.CASCADE, null=True, blank=True, related_name="usuarios"
     )
     rol = models.CharField(max_length=10, choices=Rol.choices, default=Rol.ABOGADO)
+    puede_editar_plazos = models.BooleanField("puede cambiar y borrar plazos", default=True, db_default=True)
 
     @property
     def es_admin(self):
         return self.rol == self.Rol.ADMIN
+
+    @property
+    def edita_plazos(self):
+        return self.es_admin or self.puede_editar_plazos
 
     @property
     def nombre_visible(self):
@@ -303,6 +308,7 @@ class Actuacion(models.Model):
         NOTIFICACION = "notificacion", "Notificación"
         RESOLUCION = "resolucion", "Resolución"
         VISTA = "vista", "Vista o juicio"
+        CORREO = "correo", "Correo"
 
     expediente = models.ForeignKey(Expediente, on_delete=models.CASCADE, related_name="actuaciones")
     tipo = models.CharField(max_length=15, choices=Tipo.choices, default=Tipo.NOTA)
@@ -463,9 +469,12 @@ class Aviso(models.Model):
     class Tipo(models.TextChoices):
         ASIGNADO = "asignado", "Asignación"
         CAMBIO = "cambio", "Cambio"
+        DOCUMENTO = "documento", "Documento nuevo"
+        PLAZO = "plazo", "Plazo nuevo o cambiado"
         VENCE = "vence", "Vencimiento"
 
     usuario = models.ForeignKey(Usuario, on_delete=models.CASCADE, related_name="avisos")
+    autor = models.ForeignKey(Usuario, on_delete=models.SET_NULL, null=True, related_name="+")
     tipo = models.CharField(max_length=10, choices=Tipo.choices)
     texto = models.CharField(max_length=300)
     expediente = models.ForeignKey(Expediente, on_delete=models.CASCADE, null=True, blank=True)
@@ -516,6 +525,31 @@ class Importacion(models.Model):
 
     def __str__(self):
         return self.nombre_archivo
+
+
+class Exportacion(models.Model):
+    """Constancia de quién se ha llevado datos de clientes, cuántos y cuáles."""
+
+    despacho = models.ForeignKey(Despacho, on_delete=models.CASCADE)
+    usuario = models.ForeignKey(Usuario, on_delete=models.SET_NULL, null=True)
+    clientes = models.PositiveIntegerField()
+    datos = models.CharField(max_length=200)
+    formato = models.CharField(max_length=4)
+    creado = models.DateTimeField(auto_now_add=True)
+
+    objects = DelDespachoQuerySet.as_manager()
+
+    class Meta:
+        ordering = ["-creado"]
+
+
+class CorreoEnviado(models.Model):
+    """Cuenta los correos a clientes para aplicar el límite diario. El contenido queda en la cronología."""
+
+    despacho = models.ForeignKey(Despacho, on_delete=models.CASCADE)
+    usuario = models.ForeignKey(Usuario, on_delete=models.SET_NULL, null=True)
+    expediente = models.ForeignKey(Expediente, on_delete=models.SET_NULL, null=True)
+    creado = models.DateTimeField(auto_now_add=True)
 
 
 class UsoIA(models.Model):

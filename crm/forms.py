@@ -69,6 +69,15 @@ class CorreoForm(forms.Form):
     asunto = forms.CharField(max_length=150)
     cuerpo = forms.CharField(label="Mensaje", max_length=5000, widget=forms.Textarea(attrs={"rows": 15}))
 
+    def __init__(self, *args, completo=True, **kwargs):
+        """Un borrador, o lo que se le pasa a la IA, puede estar a medias."""
+        super().__init__(*args, **kwargs)
+        for campo in self.fields.values():
+            campo.required = completo
+
+    def clean_asunto(self):
+        return " ".join(self.cleaned_data["asunto"].split())
+
 
 class VariosArchivos(forms.ClearableFileInput):
     allow_multiple_selected = True
@@ -115,13 +124,17 @@ class PlazoForm(forms.ModelForm):
         model = Plazo
         fields = ["expediente", "titulo", "vence", "hora"]
         widgets = {"vence": CampoFecha(), "hora": forms.TimeInput(attrs={"type": "time"}, format="%H:%M")}
-        labels = {"hora": "Hora (opcional)"}
         help_texts = {"hora": "Para juicios, vistas o citas."}
 
     def __init__(self, *args, usuario, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["expediente"].queryset = Expediente.objects.de(usuario).only("numero", "titulo", "fecha_apertura")
         self.fields["expediente"].empty_label = "Elige un expediente"
+
+
+class PlazoEditarForm(forms.ModelForm):
+    class Meta(PlazoForm.Meta):
+        fields = ["titulo", "vence", "hora"]
 
 
 class CalculadoraForm(forms.Form):

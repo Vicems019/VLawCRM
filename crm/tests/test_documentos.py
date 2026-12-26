@@ -93,6 +93,20 @@ class LecturaIA(CasoCRM):
         self.assertEqual(str(plazo.vence), "2026-09-18")
         self.assertEqual(plazo.cita, "plazo de veinte días")
 
+    def test_parte_de_la_fecha_del_documento_y_pregunta(self):
+        self.api.parse.return_value = respuesta([self.bueno])
+        self.assertContains(self.leer(), "decide si lo añades a la agenda")
+        self.documento.refresh_from_db()
+        self.documento.analisis["fecha_documento"] = "2026-07-23"
+        self.documento.save()
+        vista = self.client.get(self.documento.get_absolute_url())
+        self.assertContains(vista, "¿Lo añadimos a la agenda?")
+        self.assertContains(vista, "18 de septiembre de 2026")
+        self.assertContains(vista, "Hemos puesto la fecha del documento")
+        self.client.post(reverse("documento_plazo", args=[self.documento.pk, 0]), {"accion": "descartar"})
+        self.assertContains(self.client.get(self.documento.get_absolute_url()), "No se ha añadido a la agenda")
+        self.assertEqual(Plazo.objects.count(), 0)
+
     def test_los_fallos_se_explican_y_no_guardan_nada(self):
         peticion = httpx.Request("POST", "https://ejemplo.test")
         self.api.parse.side_effect = anthropic.AuthenticationError(

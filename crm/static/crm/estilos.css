@@ -231,10 +231,16 @@ input:not([type=checkbox], [type=hidden]), select, textarea {
 input[type=file] { padding: .45rem; }
 textarea { resize: vertical; }
 [aria-invalid=true] { border-color: var(--rojo) !important; }
+.al-final { margin-left: auto; display: flex; flex-wrap: wrap; gap: .5rem; }
+.recalculo { border-top: 1px solid var(--linea); padding-top: 1rem; }
+.correo textarea { min-height: 20rem; }
+.elegibles { max-height: 32rem; overflow: auto; }
+.elegibles li[hidden] { display: none; }
+.elegibles .casilla { flex: 1; cursor: pointer; }
 .casilla { display: flex; gap: .6rem; align-items: flex-start; }
 .casilla input { width: 20px; height: 20px; margin: .15rem 0 0; accent-color: var(--marca); flex: none; }
 .filtros { display: flex; flex-wrap: wrap; gap: .5rem; padding: .9rem 0; border-bottom: 1px solid var(--linea); }
-.filtros input { flex: 1 1 240px; width: auto; }
+.filtros input:not([type=checkbox]) { flex: 1 1 240px; width: auto; }
 .filtros select { width: auto; max-width: 100%; }
 .paginas { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .85rem 0; }
 

@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -6,6 +7,7 @@ from django.views.decorators.http import require_POST
 from ..forms import ActuacionForm, CorreoForm, ExpedienteForm
 from ..models import Actuacion, Cliente, Expediente
 from ..services import avisos, ia, papelera
+from ..services import correo as servicio_correo
 from .comun import acceso, paginar
 from .documentos import lectura
 
@@ -135,45 +137,51 @@ def resumir(request, pk):
 
 @acceso
 def correo(request, pk):
-    """Borrador para el cliente. La IA lo prepara; el abogado lo corrige y lo envía desde su propio correo."""
+    """Correo para el cliente. Se escribe a mano o con ayuda de la IA y se envía desde aquí."""
     expediente = get_object_or_404(Expediente.objects.de(request.user).select_related("cliente", "despacho"), pk=pk)
     aqui = redirect("expediente_correo", pk=pk)
     accion = request.POST.get("accion")
-    if accion == "redactar":
-        try:
-            expediente.correo_ia = ia.redactar_correo(
-                expediente, request.user, request.POST.get("encargo", "").strip()[:300]
-            )
-        except ia.ErrorIA as error:
-            messages.error(request, str(error))
-        else:
-            expediente.save(update_fields=["correo_ia"])
+    guardado = expediente.correo_ia or {}
+    formulario = CorreoForm(request.POST if accion else None, initial=guardado, completo=accion in (None, "enviar"))
+    if accion == "recuperar":
+        expediente.correo_ia = guardado.get("anterior")
+        expediente.save(update_fields=["correo_ia"])
         return aqui
-    formulario = CorreoForm(request.POST if accion else None, initial=expediente.correo_ia)
     if accion and formulario.is_valid():
-        expediente.correo_ia = formulario.cleaned_data
+        # Primero se guarda: si falla la IA o el envío, no se pierde lo escrito.
+        escrito = formulario.cleaned_data
+        anterior = guardado.get("anterior")
+        expediente.correo_ia = {**escrito, "anterior": anterior} if anterior else escrito
         expediente.save(update_fields=["correo_ia"])
-        if accion != "anotar":
-            messages.success(request, "Borrador guardado.")
+        try:
+            if accion == "redactar":
+                nuevo = ia.redactar_correo(expediente, request.user, **escrito)
+                expediente.correo_ia = {**nuevo, "anterior": escrito}
+                messages.success(request, "Texto redactado. Revísalo antes de enviarlo.")
+            elif accion == "enviar":
+                servicio_correo.enviar_a_cliente(expediente, request.user, **escrito)
+                expediente.correo_ia = None
+                messages.success(request, f"Correo enviado a {expediente.cliente.email}.")
+            else:
+                messages.success(request, "Borrador guardado.")
+        except (ia.ErrorIA, servicio_correo.ErrorCorreo) as error:
+            messages.error(request, str(error))
             return aqui
-        if ia.POR_REVISAR in f"{formulario.cleaned_data}":
-            messages.error(request, f"Antes completa o quita las marcas {ia.POR_REVISAR}.")
-            return aqui
-        Actuacion.objects.create(
-            expediente=expediente, autor=request.user, titulo=f"Correo al cliente: {expediente.correo_ia['asunto']}",
-            detalle=expediente.correo_ia["cuerpo"],
-        )
-        expediente.correo_ia = None
         expediente.save(update_fields=["correo_ia"])
-        avisos.cambio(expediente, request.user, "ha anotado un correo al cliente")
-        messages.success(request, "Correo anotado en la cronología.")
+        if accion != "enviar":
+            return aqui
+        avisos.cambio(expediente, request.user, "ha enviado un correo al cliente")
         return redirect(expediente)
-    borrador = expediente.correo_ia or {}
-    texto = f"{borrador.get('asunto', '')}\n{borrador.get('cuerpo', '')}"
+    texto = f"{guardado.get('asunto', '')}\n{guardado.get('cuerpo', '')}"
+    anterior = guardado.get("anterior")
+    dudosas = []
+    if anterior:  # Solo hay que desconfiar de las fechas que haya puesto la IA.
+        conocido = f"{ia.datos_correo(expediente, '')}\n{anterior['asunto']}\n{anterior['cuerpo']}"
+        dudosas = ia.fechas_sin_respaldo(texto, conocido)
     return render(request, "crm/expedientes/correo.html", {
-        "expediente": expediente, "formulario": formulario, "borrador": borrador,
-        "por_revisar": ia.POR_REVISAR in texto,
-        "fechas_dudosas": ia.fechas_sin_respaldo(texto, ia.datos_correo(expediente, "")),
+        "expediente": expediente, "formulario": formulario, "correo_activo": settings.CORREO_ACTIVO,
+        "se_puede_recuperar": bool(anterior and any(anterior.values())),
+        "por_revisar": ia.POR_REVISAR in texto, "fechas_dudosas": dudosas,
     })
 
 

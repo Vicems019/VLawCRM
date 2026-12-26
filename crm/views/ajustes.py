@@ -10,7 +10,7 @@ from django.views.decorators.http import require_POST
 
 from ..forms import CorreoAvisosForm, FestivoForm, UsuarioNuevoForm
 from ..models import Cliente, Documento, Expediente, Festivo, Usuario
-from ..services import avisos, demo, papelera
+from ..services import avisos, correo, demo, papelera
 from .comun import acceso, solo_admin
 
 FICHAS = {"cliente": Cliente, "expediente": Expediente, "documento": Documento}
@@ -27,8 +27,10 @@ def _probar_correo(request):
         messages.warning(request, "Espera un minuto antes de enviar otra prueba.")
     else:
         request.session["correo_probado"] = ahora
-        if motivo := avisos.probar_correo(request.user, avisos.enlaces(request)):
-            messages.error(request, motivo)
+        try:
+            avisos.probar_correo(request.user, avisos.enlaces(request))
+        except correo.ErrorCorreo as error:
+            messages.error(request, str(error))
         else:
             messages.success(request, f"Correo de prueba enviado a {request.user.email}. Si no lo ves, mira en spam.")
 
@@ -99,7 +101,12 @@ def usuarios(request):
 @require_POST
 def cambiar_usuario(request, pk):
     usuario = get_object_or_404(Usuario, pk=pk, despacho=request.user.despacho)
-    if usuario == request.user:
+    if request.POST.get("accion") == "plazos":
+        usuario.puede_editar_plazos = not usuario.puede_editar_plazos
+        usuario.save(update_fields=["puede_editar_plazos"])
+        puede = "ya puede cambiar y borrar" if usuario.puede_editar_plazos else "ya no puede cambiar ni borrar"
+        messages.success(request, f"{usuario} {puede} plazos.")
+    elif usuario == request.user:
         messages.error(request, "No puedes quitarte a ti mismo el acceso.")
     elif usuario.despacho.es_demo and usuario.username in demo.USUARIOS_FIJOS:
         messages.warning(request, "Los usuarios de la demostración no se pueden desactivar.")
@@ -140,6 +147,6 @@ def restaurar_demo(request):
     if not request.user.despacho.es_demo:
         messages.error(request, "Este despacho no es de demostración.")
         return redirect("ajustes")
-    demo.cargar_datos(request.user.despacho)
+    demo.restaurar(request.user.despacho)
     messages.success(request, "La demostración vuelve a estar como al principio.")
     return redirect("panel")

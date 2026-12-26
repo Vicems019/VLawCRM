@@ -4,7 +4,8 @@ CRM para despachos de abogados: clientes, expedientes, documentos y plazos en un
 IA para leer notificaciones y resumir asuntos. Es una prueba técnica: **todos los datos son ficticios**.
 
 - **Aplicación:** https://vlawcrm.vercel.app
-- **Usuarios de prueba:** `demo` (administrador) y `demo.abogado` (abogado). La contraseña se envía por correo.
+- **Usuarios de prueba:** `demo` (administrador) y `demo.abogado` (abogado). En un segundo despacho, separado del
+  primero, `demo2` y `demo2.abogado`. La contraseña es la misma y se envía por correo.
 - **Para empezar de cero:** Ajustes → Restaurar la demostración.
 
 ## Qué hace
@@ -16,11 +17,12 @@ IA para leer notificaciones y resumir asuntos. Es una prueba técnica: **todos l
 | Plazos | Cómputo judicial y administrativo: agosto, Navidad, festivos, meses, día de gracia y su explicación |
 | Lectura con IA | Clasifica, resume y propone los plazos de una notificación, con la frase exacta de la que salen |
 | Resumen con IA | Pone al día un expediente antes de una llamada |
-| Correo al cliente | Borrador en lenguaje sencillo que el abogado corrige; avisa de fechas que no están en el expediente |
+| Correo al cliente | Se escribe a mano o con IA a partir de lo escrito, se envía desde la aplicación y queda en la cronología |
+| Exportación | Clientes elegidos, con los datos justos, a Excel, CSV o texto; otro despacho puede importarlos |
 | Importar datos | Excel o CSV con vista previa, detección de duplicados y confirmación en bloque |
 | Agenda | Cuatro semanas con los plazos propios; se puede ver a otra persona o a todo el despacho |
-| Avisos | Campanita y correo: asignaciones, cambios de otros en tus expedientes y plazos parados o sin confirmar |
-| Equipo | Administrador y abogado; cada despacho ve solo lo suyo |
+| Avisos | Campanita y correo: solo al responsable. Por correo van asignaciones, documentos, plazos nuevos y vencimientos |
+| Equipo | Administrador y abogado, con permiso retirable para cambiar plazos; cada despacho ve solo lo suyo |
 
 ## Decisiones importantes
 
@@ -82,6 +84,10 @@ No usan la IA real ni necesitan clave.
 
 Para enviar correos define también `CORREO_USUARIO` y `CORREO_CLAVE` (con Gmail, una contraseña de aplicación).
 Sin ellas, los avisos salen solo en la campanita. En Ajustes hay un botón para enviar un correo de prueba.
+
+**Alta de otro despacho.** Define `PLATAFORMA_PASSWORD` (12 caracteres o más) y publica: se crea el usuario
+`plataforma`, que entra en `/admin/`, crea el despacho y su primer administrador, y no ve datos de clientes.
+Ese administrador añade después a su equipo en Ajustes.
 
 `vercel.json` llama cada mañana a `/tareas/diarias/`, que avisa de los plazos próximos, envía los correos pendientes y
 evita que Supabase pause el proyecto gratuito por inactividad. Repetirla no duplica avisos.

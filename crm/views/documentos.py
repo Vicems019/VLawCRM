@@ -7,11 +7,11 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from ..forms import CalculadoraForm, DocumentoForm, SubidaForm
-from ..models import Actuacion, Cliente, Documento, Expediente, Plazo
+from ..models import Actuacion, Aviso, Cliente, Documento, Expediente, Plazo
 from ..services import avisos, ia, papelera
 from ..services.archivos import ErrorArchivo, crear_documento
 from ..services.texto import fragmento, resaltar
-from .comun import acceso, paginar
+from .comun import acceso, leer_fecha, paginar
 
 MIME = {
     "pdf": "application/pdf", "txt": "text/plain; charset=utf-8", "png": "image/png", "webp": "image/webp",
@@ -71,7 +71,7 @@ def subir(request):
             cuantos = len(guardados)
             if expediente:
                 subido = f"«{guardados[0].nombre}»" if cuantos == 1 else f"{cuantos} documentos"
-                avisos.cambio(expediente, request.user, f"ha subido {subido}", f"?doc={guardados[0].pk}")
+                avisos.novedad(request, expediente, Aviso.Tipo.DOCUMENTO, f"ha subido {subido}", f"?doc={guardados[0].pk}")
             messages.success(
                 request, "Documento guardado." if cuantos == 1 else f"{cuantos} documentos guardados."
             )
@@ -85,7 +85,14 @@ def lectura(request, documento):
     """Lo que hace falta para mostrar un documento con sus plazos propuestos y su vista previa."""
     propuestas = []
     via = "administrativa" if documento.expediente and documento.expediente.es_administrativo else "judicial"
-    datos = {"notificado": request.GET.get("notificado", ""), "urgente": request.GET.get("urgente", "")}
+    # Mientras nadie diga cuándo se notificó, se parte de la fecha del documento y se advierte.
+    fecha_documento = leer_fecha((documento.analisis or {}).get("fecha_documento"))
+    if fecha_documento and fecha_documento > timezone.localdate():
+        fecha_documento = None
+    datos = {
+        "notificado": request.GET.get("notificado") or (fecha_documento.isoformat() if fecha_documento else ""),
+        "urgente": request.GET.get("urgente", ""),
+    }
     for indice, plazo in enumerate((documento.analisis or {}).get("plazos", [])):
         propuesta = {**plazo, "indice": indice, "resultado": None}
         if plazo["estado"] == "propuesto" and datos["notificado"]:
@@ -99,6 +106,7 @@ def lectura(request, documento):
         propuestas.append(propuesta)
     return {
         "propuestas": propuestas,
+        "fecha_supuesta": bool(datos["notificado"]) and not request.GET.get("notificado"),
         "hay_propuestos": any(p["estado"] == "propuesto" for p in propuestas),
         "trozos": resaltar(documento.texto, [p["cita"] for p in propuestas]),
         "ver_original": documento.se_ve_en_pantalla and (not documento.texto or "original" in request.GET),
@@ -107,10 +115,11 @@ def lectura(request, documento):
 
 
 def _volver(request, documento):
-    """Vuelve a la pantalla desde la que se pulsó: el expediente o la ficha del documento."""
+    """Vuelve a la pantalla desde la que se pulsó, con los plazos encontrados a la vista si los hay."""
+    ancla = "#plazos-leidos" if (documento.analisis or {}).get("plazos") else ""
     if request.POST.get("volver") == "expediente" and documento.expediente:
-        return redirect(f"{documento.expediente.get_absolute_url()}?doc={documento.pk}")
-    return redirect(documento)
+        return redirect(f"{documento.expediente.get_absolute_url()}?doc={documento.pk}{ancla}")
+    return redirect(f"{documento.get_absolute_url()}{ancla}")
 
 
 @acceso
@@ -166,7 +175,11 @@ def analizar(request, pk):
     documento.save()
     if documento.expediente:
         avisos.cambio(documento.expediente, request.user, f"ha leído con IA «{documento.nombre}»", f"?doc={documento.pk}")
-    messages.success(request, "Documento leído. Revisa los datos antes de usarlos.")
+    cuantos = len(documento.plazos_por_confirmar)
+    encontrado = {0: "", 1: " Hay un plazo: decide si lo añades a la agenda."}.get(
+        cuantos, f" Hay {cuantos} plazos: decide cuáles añades a la agenda."
+    )
+    messages.success(request, f"Documento leído. Revisa los datos antes de usarlos.{encontrado}")
     return _volver(request, documento)
 
 
@@ -211,11 +224,11 @@ def resolver_plazo(request, pk, indice):
             titulo=f"Plazo confirmado: {propuesto['tramite']}"[:200],
             detalle=f"Vence el {resultado.vence:%d/%m/%Y}. Sale del documento «{documento.nombre}».",
         )
-        avisos.cambio(
-            documento.expediente, request.user,
+        avisos.novedad(
+            request, documento.expediente, Aviso.Tipo.PLAZO,
             f"ha confirmado el plazo «{propuesto['tramite']}», que vence el {resultado.vence:%d/%m/%Y}", "?ver=plazos",
         )
-    messages.success(request, f"Plazo guardado: vence el {resultado.vence:%d/%m/%Y}.")
+    messages.success(request, f"Añadido a la agenda: vence el {resultado.vence:%d/%m/%Y}.")
     return _volver(request, documento)
 
 

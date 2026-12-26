@@ -4,7 +4,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 from openpyxl import Workbook
 
-from crm.models import Cliente, Expediente, Importacion, UsoIA
+from crm.models import Cliente, Expediente, Importacion, UsoIA, Usuario
 from crm.services import demo
 
 from .base import CasoCRM
@@ -88,6 +88,23 @@ class Demostracion(CasoCRM):
         self.assertEqual(UsoIA.ultimas_24h(despacho.pk), 1)  # Restaurar no regala más consultas de IA.
         for nombre in ("panel", "documentos", "plazos", "expedientes"):
             self.assertEqual(self.client.get(reverse(nombre)).status_code, 200)
+
+    def test_los_dos_despachos_de_ejemplo_no_se_mezclan(self):
+        demo.preparar("una-clave-de-prueba")
+        nombres = {}
+        for usuario in ("demo", "demo2"):
+            persona = Usuario.objects.get(username=usuario)
+            self.client.force_login(persona)
+            Cliente.objects.create(despacho=persona.despacho, nombre=f"Nuevo de {usuario}")
+            nombres[usuario] = {str(c) for c in Cliente.objects.filter(despacho=persona.despacho)}
+            self.assertContains(self.client.get(reverse("usuarios")), persona.last_name)
+        self.assertFalse(nombres["demo"] & nombres["demo2"])
+        self.assertNotContains(self.client.get(reverse("usuarios")), "Alameda")
+        self.client.post(reverse("restaurar_demo"))
+        self.assertFalse(Cliente.objects.filter(nombre="Nuevo de demo2").exists())
+        self.assertTrue(Cliente.objects.filter(nombre="Nuevo de demo").exists())
+        demo.preparar("una-clave-de-prueba")  # Publicar de nuevo no borra lo que haya.
+        self.assertTrue(Cliente.objects.filter(nombre="Nuevo de demo").exists())
 
     def test_un_despacho_real_no_se_puede_restaurar(self):
         self.client.post(reverse("restaurar_demo"))

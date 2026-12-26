@@ -1,11 +1,12 @@
 from django.contrib import messages
+from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from ..forms import CalculadoraForm, PlazoForm
-from ..models import Expediente, Plazo
+from ..forms import CalculadoraForm, PlazoEditarForm, PlazoForm
+from ..models import Actuacion, Aviso, Expediente, Plazo
 from ..services import avisos
 from .comun import Filtro, acceso, leer_fecha, paginar
 
@@ -52,12 +53,47 @@ def crear(request):
             plazo.notificado = calculo.cleaned_data["notificado"]
             plazo.explicacion = resultado.explicacion()
     plazo.save()
-    avisos.cambio(
-        plazo.expediente, request.user, f"ha añadido el plazo «{plazo.titulo}», que vence el {plazo.vence:%d/%m/%Y}",
+    avisos.novedad(
+        request, plazo.expediente, Aviso.Tipo.PLAZO, f"ha añadido el plazo «{plazo.titulo}», que vence el {plazo.vence:%d/%m/%Y}",
         "?ver=plazos",
     )
     messages.success(request, f"Plazo guardado: vence el {plazo.vence:%d/%m/%Y}.")
     return redirect(f"{plazo.expediente.get_absolute_url()}?ver=plazos")
+
+
+def _exigir_edicion(usuario):
+    if not usuario.edita_plazos:
+        raise PermissionDenied("Un administrador del despacho te ha retirado el permiso para cambiar plazos.")
+
+
+@acceso
+def editar(request, pk):
+    plazo = get_object_or_404(Plazo.objects.de(request.user).select_related("expediente"), pk=pk)
+    _exigir_edicion(request.user)
+    antes = plazo.vence
+    formulario = PlazoEditarForm(request.POST or None, instance=plazo)
+    volver = request.POST.get("volver") or request.GET.get("volver", "")
+    if request.method == "POST" and formulario.is_valid():
+        if formulario.has_changed():
+            if "vence" in formulario.changed_data:
+                cambio = f"{request.user} cambió la fecha a mano: antes vencía el {antes:%d/%m/%Y}."
+                plazo.explicacion = [cambio, *plazo.explicacion]
+                Actuacion.objects.create(
+                    expediente=plazo.expediente, autor=request.user, titulo=f"Plazo cambiado: {plazo.titulo}"[:200],
+                    detalle=f"Vence el {plazo.vence:%d/%m/%Y}. Antes vencía el {antes:%d/%m/%Y}.",
+                )
+                # Con otra fecha hay que volver a avisar cuando se acerque.
+                Aviso.objects.filter(plazo=plazo).delete()
+            formulario.save()
+            avisos.novedad(
+                request, plazo.expediente, Aviso.Tipo.PLAZO,
+                f"ha cambiado el plazo «{plazo.titulo}», que vence el {plazo.vence:%d/%m/%Y}", "?ver=plazos",
+            )
+        messages.success(request, "Plazo actualizado.")
+        if volver == "expediente":
+            return redirect(f"{plazo.expediente.get_absolute_url()}?ver=plazos")
+        return redirect("plazos")
+    return render(request, "crm/plazos/editar.html", {"plazo": plazo, "formulario": formulario, "volver": volver})
 
 
 @acceso
@@ -65,6 +101,7 @@ def crear(request):
 def cambiar(request, pk):
     plazo = get_object_or_404(Plazo.objects.de(request.user), pk=pk)
     if request.POST.get("accion") == "borrar":
+        _exigir_edicion(request.user)
         plazo.delete()
         hecho = "ha borrado"
         messages.success(request, "Plazo borrado.")

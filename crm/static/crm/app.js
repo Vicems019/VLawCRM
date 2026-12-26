@@ -1,21 +1,23 @@
 // Mejoras pequeñas. Todo funciona también sin JavaScript, salvo la confirmación en ventana.
 
-// Pide confirmación antes de enviar un formulario con data-confirmar.
+// Pide confirmación antes de enviar si hay un data-confirmar.
 const dialogo = document.querySelector("#confirmar");
 let pendiente = null;
 document.addEventListener("submit", (evento) => {
   const formulario = evento.target;
-  if (formulario.dataset.confirmar && !formulario.dataset.confirmado) {
+  // La pregunta puede estar en el formulario entero o solo en uno de sus botones.
+  const pregunta = evento.submitter?.dataset.confirmar ? evento.submitter : formulario;
+  if (pregunta.dataset.confirmar && !formulario.dataset.confirmado) {
     evento.preventDefault();
     pendiente = { formulario, boton: evento.submitter };
-    dialogo.querySelector("p").textContent = formulario.dataset.confirmar;
-    dialogo.querySelector("[value=si]").textContent = formulario.dataset.boton || "Eliminar";
+    dialogo.querySelector("p").textContent = pregunta.dataset.confirmar;
+    dialogo.querySelector("[value=si]").textContent = pregunta.dataset.boton || "Eliminar";
     dialogo.showModal();
     return;
   }
   // Evita envíos dobles y avisa de que las operaciones lentas están en marcha.
   const boton = evento.submitter;
-  if (boton && formulario.method === "post") {
+  if (boton && formulario.method === "post" && !("descarga" in formulario.dataset)) {
     setTimeout(() => {
       boton.disabled = true;
       if (boton.dataset.espera) boton.textContent = boton.dataset.espera;
@@ -101,10 +103,31 @@ document.querySelectorAll("input[type=file][data-max-mb]").forEach((campo) => {
   });
 });
 
-// «Abrir en mi correo» lleva lo que hay escrito ahora, aunque no se haya guardado.
-document.querySelector("[data-correo]")?.addEventListener("click", (evento) => {
-  const { asunto, cuerpo } = document.querySelector("#borrador").elements;
-  const texto = encodeURIComponent(cuerpo.value.replace(/\r?\n/g, "\r\n"));
-  evento.currentTarget.href =
-    `mailto:${evento.currentTarget.dataset.correo}?subject=${encodeURIComponent(asunto.value)}&body=${texto}`;
-});
+// Listas con casillas: buscar sin perder lo marcado, marcar lo que se ve y contar.
+const buscarEnLista = document.querySelector("[data-filtra]");
+if (buscarEnLista) {
+  const filas = [...document.querySelectorAll(`${buscarEnLista.dataset.filtra} li`)];
+  const casillas = filas.map((fila) => fila.querySelector("input"));
+  const todos = document.querySelector("[data-todos]");
+  const plano = (texto) => texto.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  const textos = filas.map((fila) => plano(fila.textContent));
+  const contar = () => {
+    const marcadas = casillas.filter((casilla) => casilla.checked).length;
+    document.querySelector("[data-cuenta]").textContent = `${marcadas} de ${filas.length} marcados`;
+    const visibles = casillas.filter((_, i) => !filas[i].hidden);
+    todos.checked = visibles.length > 0 && visibles.every((casilla) => casilla.checked);
+  };
+  buscarEnLista.addEventListener("input", () => {
+    filas.forEach((fila, i) => (fila.hidden = !textos[i].includes(plano(buscarEnLista.value.trim()))));
+    contar();
+  });
+  buscarEnLista.addEventListener("keydown", (evento) => evento.key === "Enter" && evento.preventDefault());
+  todos.addEventListener("change", () => {
+    casillas.forEach((casilla, i) => {
+      if (!filas[i].hidden) casilla.checked = todos.checked;
+    });
+    contar();
+  });
+  casillas.forEach((casilla) => casilla.addEventListener("change", contar));
+  contar();
+}

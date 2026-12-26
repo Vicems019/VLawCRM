@@ -3,30 +3,30 @@
 Regla única: se avisa a la persona responsable del expediente, y nunca de lo que ha hecho ella misma.
 """
 
-import logging
-import smtplib
 from collections import defaultdict
 from datetime import timedelta
 
 from django.conf import settings
-from django.core.mail import send_mail
+from django.core.mail import EmailMessage
 from django.db import transaction
 from django.urls import reverse
 from django.utils import timezone
 
 from ..models import Aviso, Expediente, Plazo
+from . import correo
 
 DIAS_ANTES = 3  # Lo mismo que marca como urgente la agenda.
 SIN_MOVIMIENTO = timedelta(days=3)
 REINTENTO = timedelta(days=2)
 Tipo = Aviso.Tipo
-registro = logging.getLogger(__name__)
+# Por correo va solo lo más relevante; el resto de cambios se ve en la campanita.
+POR_CORREO = [Tipo.ASIGNADO, Tipo.DOCUMENTO, Tipo.PLAZO, Tipo.VENCE]
 
 
 def _crear(usuario, autor, tipo, texto, expediente=None, destino=""):
     if usuario and usuario != autor and usuario.is_active:
         return Aviso.objects.create(
-            usuario=usuario, tipo=tipo, texto=texto[:300], expediente=expediente, destino=destino
+            usuario=usuario, autor=autor, tipo=tipo, texto=texto[:300], expediente=expediente, destino=destino
         )
 
 
@@ -34,6 +34,14 @@ def cambio(expediente, autor, texto, destino=""):
     """Anota que el expediente ha tenido movimiento y avisa a su responsable: «Daniel Robles » + texto."""
     expediente.save(update_fields=["actualizado"])
     _crear(expediente.responsable, autor, Tipo.CAMBIO, f"{autor} {texto}", expediente, destino)
+
+
+def novedad(request, expediente, tipo, texto, destino=""):
+    """Como `cambio`, pero también por correo. Para documentos y plazos nuevos."""
+    expediente.save(update_fields=["actualizado"])
+    responsable = expediente.responsable
+    if _crear(responsable, request.user, tipo, f"{request.user} {texto}", expediente, destino):
+        transaction.on_commit(lambda: enviar_pendientes(enlaces(request), usuario=responsable))
 
 
 def asignacion(request, expediente, anterior=None):
@@ -70,27 +78,12 @@ def revisar_vencimientos():
 
 
 def probar_correo(persona, enlace):
-    """Envía un correo de prueba. Devuelve el motivo si no se ha podido, o una cadena vacía."""
-    try:
-        send_mail(
-            f"Correo de prueba de {settings.NOMBRE_APP}",
-            f"Hola, {persona.first_name or persona}:\n\nLos avisos por correo funcionan. Te llegarán a esta dirección.\n"
-            f"Para dejar de recibirlos, quita tu dirección en Ajustes:\n{enlace(reverse('ajustes'))}",
-            settings.CORREO_REMITENTE, [persona.email],
-        )
-    except smtplib.SMTPAuthenticationError:
-        registro.exception("El servidor de correo rechaza el usuario o la clave")
-        return (
-            "El servidor de correo no acepta el usuario o la clave. Revisa CORREO_USUARIO y CORREO_CLAVE: "
-            "con Gmail, la clave es una contraseña de aplicación, no la de la cuenta."
-        )
-    except smtplib.SMTPRecipientsRefused:
-        registro.exception("El servidor de correo rechaza la dirección de destino")
-        return "El servidor de correo no acepta esa dirección de destino."
-    except OSError as error:
-        registro.exception("No se ha podido enviar el correo de prueba")
-        return f"No se ha podido conectar con el servidor de correo ({type(error).__name__}). Vuelve a intentarlo."
-    return ""
+    correo.enviar(EmailMessage(
+        f"Correo de prueba de {settings.NOMBRE_APP}",
+        f"Hola, {persona.first_name or persona}:\n\nLos avisos por correo funcionan. Te llegarán a esta dirección.\n"
+        f"Para dejar de recibirlos, quita tu dirección en Ajustes:\n{enlace(reverse('ajustes'))}",
+        settings.CORREO_REMITENTE, [persona.email],
+    ))
 
 
 def enlaces(request):
@@ -100,21 +93,28 @@ def enlaces(request):
     return request.build_absolute_uri
 
 
+def _frase(aviso):
+    """Quién y qué expediente, sin datos del cliente ni títulos: el correo viaja fuera del despacho."""
+    autor, numero = aviso.autor or "Alguien del despacho", aviso.expediente.numero
+    return {
+        Tipo.ASIGNADO: f"{autor} te ha asignado el expediente {numero}",
+        Tipo.DOCUMENTO: f"{autor} ha añadido documentos al expediente {numero}",
+        Tipo.PLAZO: f"{autor} ha añadido o cambiado un plazo del expediente {numero}",
+        Tipo.VENCE: f"Se acerca un plazo del expediente {numero}",
+    }[aviso.tipo]
+
+
 def _linea(aviso, enlace):
-    """Sin nombres ni títulos: el correo viaja fuera del despacho y basta con el número."""
-    direccion = enlace(reverse("aviso", args=[aviso.pk]))
-    if aviso.tipo == Tipo.ASIGNADO:
-        return f"- Te han asignado el expediente {aviso.expediente.numero}.\n  {direccion}"
-    vence = aviso.plazo.vence
-    return f"- El expediente {aviso.expediente.numero} tiene un plazo pendiente que vence el {vence:%d/%m/%Y}.\n  {direccion}"
+    vence = f": vence el {aviso.plazo.vence:%d/%m/%Y}" if aviso.plazo else ""
+    return f"- {_frase(aviso)}{vence}.\n  {enlace(reverse('aviso', args=[aviso.pk]))}"
 
 
 def enviar_pendientes(enlace, usuario=None):
-    """Un correo por persona con sus asignaciones y vencimientos sin enviar. Si falla, lo repite la tarea diaria."""
+    """Un correo por persona con lo relevante que aún no se le ha enviado. Si falla, lo repite la tarea diaria."""
     if not settings.CORREO_ACTIVO:
         return
     avisos = Aviso.objects.filter(
-        tipo__in=[Tipo.ASIGNADO, Tipo.VENCE], enviado_en__isnull=True, leido_en__isnull=True,
+        tipo__in=POR_CORREO, enviado_en__isnull=True, leido_en__isnull=True,
         creado__gte=timezone.now() - REINTENTO, expediente__eliminado_en__isnull=True, plazo__cumplido_en__isnull=True,
         usuario__is_active=True,
     ).exclude(usuario__email="").order_by("creado")
@@ -123,22 +123,16 @@ def enviar_pendientes(enlace, usuario=None):
     with transaction.atomic():
         por_persona = defaultdict(list)
         # El bloqueo evita que dos tareas simultáneas manden el mismo correo.
-        for aviso in avisos.select_for_update(of=("self",), skip_locked=True).select_related("usuario", "expediente", "plazo"):
+        for aviso in avisos.select_for_update(of=("self",), skip_locked=True).select_related("usuario", "autor", "expediente", "plazo"):
             por_persona[aviso.usuario].append(aviso)
         for persona, suyos in por_persona.items():
-            if len(suyos) > 1:
-                asunto = f"Tienes {len(suyos)} avisos en {settings.NOMBRE_APP}"
-            elif suyos[0].tipo == Tipo.ASIGNADO:
-                asunto = f"Te han asignado el expediente {suyos[0].expediente.numero}"
-            else:
-                asunto = f"Se acerca un plazo del expediente {suyos[0].expediente.numero}"
+            asunto = _frase(suyos[0]) if len(suyos) == 1 else f"Tienes {len(suyos)} avisos en {settings.NOMBRE_APP}"
             cuerpo = "\n\n".join([
                 f"Hola, {persona.first_name or persona}:", *[_linea(a, enlace) for a in suyos],
                 f"Para dejar de recibir estos correos, quita tu dirección en Ajustes:\n{enlace(reverse('ajustes'))}",
             ])
             try:
-                send_mail(asunto, cuerpo, settings.CORREO_REMITENTE, [persona.email])
-            except OSError:  # Incluye los errores de SMTP.
-                registro.exception("No se ha podido enviar un correo de avisos")
+                correo.enviar(EmailMessage(asunto, cuerpo, settings.CORREO_REMITENTE, [persona.email]))
+            except correo.ErrorCorreo:  # Ya queda en el registro; se repetirá con la tarea diaria.
                 continue
             Aviso.objects.filter(pk__in=[a.pk for a in suyos]).update(enviado_en=timezone.now())

@@ -15,13 +15,19 @@ from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import cm
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer
 
-from ..models import Actuacion, Aviso, Cliente, Despacho, Documento, Expediente, Importacion, Plazo, Usuario
-from . import plazos
+from ..models import Actuacion, Aviso, Cliente, Despacho, Documento, Expediente, Exportacion, Importacion, Plazo, Usuario
 from .archivos import crear_documento
 from .ia import marcar_plazos
 
 NOMBRE = "Alameda Abogados (demostración)"
-USUARIOS_FIJOS = {"demo", "demo.abogado"}
+# Dos despachos separados: sirven para comprobar que ninguno ve nada del otro.
+DESPACHOS = {
+    NOMBRE: (("demo", "Lucía", "Alameda", Usuario.Rol.ADMIN), ("demo.abogado", "Daniel", "Robles", Usuario.Rol.ABOGADO)),
+    "Marín y García (demostración)": (
+        ("demo2", "Vicente", "Marín", Usuario.Rol.ADMIN), ("demo2.abogado", "Andrea", "García", Usuario.Rol.ABOGADO),
+    ),
+}
+USUARIOS_FIJOS = {usuario for equipo in DESPACHOS.values() for usuario, *_ in equipo}
 MESES = ("enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre").split()
 AVISO = "Documento ficticio creado para una demostración. No tiene ningún valor legal."
 
@@ -51,13 +57,15 @@ def _word(titulo, parrafos):
     return salida.getvalue()
 
 
-def crear_despacho(contrasena):
+def crear_despacho(contrasena, nombre_despacho=NOMBRE):
     """Crea el despacho y sus dos usuarios, o actualiza su contraseña si ya existen."""
-    despacho = Despacho.objects.filter(es_demo=True).first() or Despacho.objects.create(nombre=NOMBRE, es_demo=True)
-    for usuario, nombre, apellidos, rol in (
-        ("demo", "Lucía", "Alameda", Usuario.Rol.ADMIN),
-        ("demo.abogado", "Daniel", "Robles", Usuario.Rol.ABOGADO),
-    ):
+    equipo = DESPACHOS[nombre_despacho]
+    # Se busca por su usuario fijo, que no cambia aunque se renombre el despacho.
+    despacho = (
+        Despacho.objects.filter(es_demo=True, usuarios__username=equipo[0][0]).first()
+        or Despacho.objects.create(nombre=nombre_despacho, es_demo=True)
+    )
+    for usuario, nombre, apellidos, rol in equipo:
         persona, _ = Usuario.objects.get_or_create(username=usuario, defaults={"despacho": despacho})
         persona.despacho, persona.rol, persona.is_active = despacho, rol, True
         persona.first_name, persona.last_name = nombre, apellidos
@@ -69,7 +77,7 @@ def crear_despacho(contrasena):
 
 def vaciar(despacho):
     if not despacho.es_demo:
-        raise ValueError("Solo se puede vaciar el despacho de demostración.")
+        raise ValueError("Solo se puede vaciar un despacho de demostración.")
     archivos = list(Documento.todos.filter(despacho=despacho).values_list("archivo", flat=True))
     almacen = Documento._meta.get_field("archivo").storage
     # El registro de la IA se conserva: borrarlo permitiría saltarse el límite diario de consultas.
@@ -78,9 +86,58 @@ def vaciar(despacho):
         modelo.todos.filter(despacho=despacho).delete()
     despacho.festivos.all().delete()
     Aviso.objects.filter(usuario__despacho=despacho).delete()
-    despacho.usuarios.update(email="")  # Quien prueba los avisos deja aquí su dirección.
+    Exportacion.objects.filter(despacho=despacho).delete()
+    # Quien prueba los avisos deja aquí su dirección.
+    despacho.usuarios.update(email="", puede_editar_plazos=True)
     # Los archivos se borran solo si la base de datos ha confirmado los cambios.
     transaction.on_commit(lambda: [almacen.delete(a) for a in archivos])
+
+
+def restaurar(despacho):
+    """Deja uno de los dos despachos de demostración como al principio."""
+    segundo = despacho.usuarios.filter(username="demo2").exists()
+    (cargar_segundo if segundo else cargar_datos)(despacho)
+
+
+def preparar(contrasena, reiniciar=False):
+    """Crea los despachos de demostración que falten. Con `reiniciar`, los deja todos como al principio."""
+    for nombre, equipo in DESPACHOS.items():
+        nuevo = not Usuario.objects.filter(username=equipo[0][0]).exists()
+        despacho = crear_despacho(contrasena, nombre)
+        if nuevo or reiniciar:
+            restaurar(despacho)
+
+
+@transaction.atomic
+def cargar_segundo(despacho):
+    """Pocos datos y ningún documento: lo justo para ver que son otros."""
+    vaciar(despacho)
+    hoy = timezone.localdate()
+    vicente, andrea = despacho.usuarios.get(username="demo2"), despacho.usuarios.get(username="demo2.abogado")
+    J, E = Expediente.Jurisdiccion, Expediente.Estado
+    for nombre, apellidos, nif, titulo, jurisdiccion, responsable, plazo, dias, hora in (
+        ("Clara", "Montes Rey", "00000007F", "Reclamación por retraso de un vuelo", J.CIVIL, vicente,
+         "Enviar la reclamación a la aerolínea", 3, None),
+        ("Hugo", "Lara Pino", "00000008P", "Reparto de una herencia", J.CIVIL, andrea, "Reunión con los herederos", 8, time(17, 0)),
+        ("Talleres Alborada SL", "", "B00000026", "Reclamación de salarios de un empleado", J.SOCIAL, andrea,
+         "Conciliación laboral", 15, time(9, 45)),
+    ):
+        cliente = Cliente.objects.create(
+            despacho=despacho, nombre=nombre, apellidos=apellidos, nif=nif, ciudad="Málaga", rgpd_firmado=True,
+            email=f"{nombre.split()[0].lower()}@example.com", telefono="600 000 010",
+            tipo=Cliente.Tipo.PERSONA if apellidos else Cliente.Tipo.EMPRESA,
+        )
+        expediente = Expediente.objects.create(
+            despacho=despacho, cliente=cliente, titulo=titulo, jurisdiccion=jurisdiccion, estado=E.TRAMITE,
+            fecha_apertura=hoy - timedelta(days=30), responsable=responsable,
+        )
+        Actuacion.objects.create(
+            expediente=expediente, fecha=hoy - timedelta(days=28), tipo=Actuacion.Tipo.REUNION,
+            titulo="Primera reunión", autor=responsable,
+        )
+        Plazo.objects.create(
+            expediente=expediente, titulo=plazo, vence=hoy + timedelta(days=dias), hora=hora, creado_por=responsable
+        )
 
 
 @transaction.atomic
@@ -281,12 +338,7 @@ def cargar_datos(despacho):
     plazo(despido, "Preparar la prueba del juicio", 20)
     plazo(despido, "Juicio", 34, hora=time(10, 15))
     plazo(despido, "Presentar la demanda por despido", -30, cumplido=True)
-    notificado = hace(5)
-    calculo = plazos.calcular(notificado, 15, administrativo=True)
-    Plazo.objects.create(
-        expediente=licencia, titulo="Alegaciones a la propuesta de sanción", vence=calculo.vence, notificado=notificado,
-        explicacion=calculo.explicacion(), creado_por=daniel,
-    )
+
     def avisar(a, texto, en, horas, destino="", tipo=Aviso.Tipo.CAMBIO, leido=False):
         cuando = timezone.now() - timedelta(hours=horas)
         aviso = Aviso.objects.create(

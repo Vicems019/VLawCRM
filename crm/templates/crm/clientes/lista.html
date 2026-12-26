@@ -1,7 +1,7 @@
 {% extends "crm/base.html" %}{% load crm %}
 {% block titulo %}Clientes{% endblock %}
 {% block contenido %}
-<div class="titular"><div><h1>Clientes</h1></div><div class="acciones">{% if user.es_admin %}<a class="boton" href="{% url 'importar' %}">Importar desde Excel</a>{% endif %}<a class="boton fuerte-b" href="{% url 'cliente_nuevo' %}">Nuevo cliente</a></div></div>
+<div class="titular"><div><h1>Clientes</h1></div><div class="acciones">{% if user.es_admin %}<a class="boton" href="{% url 'importar' %}">Importar desde Excel</a><a class="boton" href="{% url 'clientes_exportar' %}">Exportar</a>{% endif %}<a class="boton fuerte-b" href="{% url 'cliente_nuevo' %}">Nuevo cliente</a></div></div>
 <section class="bloque">
   <form class="filtros"><label class="oculto" for="f-q">Buscar clientes</label><input id="f-q" type="search" name="q" value="{{ consulta }}" placeholder="Nombre, NIF, teléfono o correo">
     <label class="oculto" for="f-e">Estado</label><select id="f-e" name="estado"><option value="">Todos los estados</option>{% for v, t in estados %}<option value="{{ v }}" {% if v == estado %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>

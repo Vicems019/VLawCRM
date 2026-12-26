@@ -1,22 +1,17 @@
 {% extends "crm/base.html" %}{% load crm %}
-{% block titulo %}Correo al cliente{% endblock %}
+{% block titulo %}Enviar correo{% endblock %}
 {% block contenido %}
-<div class="titular"><div><p class="num"><a href="{{ expediente.get_absolute_url }}">{{ expediente.numero }}, {{ expediente.titulo }}</a></p><h1>Correo para {{ expediente.cliente }}</h1><p>{% if expediente.cliente.email %}{{ expediente.cliente.email }}{% else %}Este cliente no tiene correo en su ficha.{% endif %}</p></div></div>
-<div class="dos">
-  <section class="bloque"><header><h2>Borrador</h2></header><div class="relleno">
-    {% if borrador or formulario.is_bound %}
-    {% if por_revisar %}<p class="aviso warning">Faltan datos: busca las marcas [REVISAR] y complétalas.</p>{% endif %}
-    {% if fechas_dudosas %}<p class="aviso warning">Comprueba {{ fechas_dudosas|join:", " }}. No aparece entre los datos del expediente.</p>{% endif %}
-    <form method="post" class="formulario una" id="borrador">{% csrf_token %}{% campo formulario.asunto %}{% campo formulario.cuerpo %}
-      <div class="acciones"><button class="boton" name="accion" value="guardar">Guardar borrador</button><a class="boton fuerte-b" data-correo="{{ expediente.cliente.email }}" href="mailto:{{ expediente.cliente.email }}?subject={{ borrador.asunto|urlencode:"" }}&amp;body={{ borrador.cuerpo|urlencode:"" }}">Abrir en mi correo</a><button class="boton" name="accion" value="anotar">Ya lo he enviado</button></div>
-      <p class="suave pequeno">{{ nombre_app }} no envía correos. Al pulsar «Ya lo he enviado», queda anotado en la cronología.</p></form>
-    {% else %}<p class="suave">Aún no hay borrador. La IA lo escribe con las últimas novedades del expediente y tú lo corriges antes de enviarlo.</p>{% endif %}
-  </div></section>
-  <section class="bloque"><header><h2>Redactar con IA</h2></header>
-    {% if ia_disponible %}<form method="post" class="relleno" {% if borrador %}data-confirmar="El texto nuevo sustituirá al borrador actual." data-boton="Redactar"{% endif %}>{% csrf_token %}<input type="hidden" name="accion" value="redactar">
-      <div class="campo"><label for="encargo">¿Qué quieres contarle? <span class="suave" style="font-weight:400">(opcional)</span></label><textarea id="encargo" name="encargo" rows="3" maxlength="300" aria-describedby="encargo_ayuda"></textarea><div class="ayuda" id="encargo_ayuda">Por ejemplo: pídele la nómina de septiembre.</div></div>
-      <div><button class="boton" data-espera="Redactando…">{% if borrador %}Redactar de nuevo{% else %}Redactar borrador{% endif %}</button></div>
-      <p class="suave pequeno">Se envían al proveedor de IA el nombre del cliente, las últimas actuaciones, las fechas pendientes y los resúmenes de los documentos. No se envían su NIF, su teléfono ni los antecedentes.</p></form>
-    {% else %}<div class="relleno"><p class="suave">La IA no está activada en este servidor.</p></div>{% endif %}</section>
-</div>
+<div class="titular"><div><p class="num"><a href="{{ expediente.get_absolute_url }}">{{ expediente.numero }}, {{ expediente.titulo }}</a></p><h1>Enviar correo</h1>
+  <p>Para {{ expediente.cliente }}{% if expediente.cliente.email %}, {{ expediente.cliente.email }}{% else %}. No tiene correo en su ficha{% endif %}. <a href="{% url 'cliente_editar' expediente.cliente.pk %}">{% if expediente.cliente.email %}Cambiar{% else %}Añadirlo{% endif %}</a></p></div></div>
+<form method="post" class="bloque relleno correo">{% csrf_token %}
+  {% if por_revisar %}<p class="aviso warning">Faltan datos: busca las marcas [REVISAR] y complétalas.</p>{% endif %}
+  {% if fechas_dudosas %}<p class="aviso warning">Comprueba {{ fechas_dudosas|join:", " }}. No aparece entre los datos del expediente.</p>{% endif %}
+  <div class="formulario una">{% campo formulario.asunto %}{% campo formulario.cuerpo %}</div>
+  <div class="acciones">
+    {% if ia_disponible %}<button class="boton" name="accion" value="redactar" formnovalidate data-espera="Redactando…">Redactar con IA</button>{% endif %}
+    {% if se_puede_recuperar %}<button class="enlace" name="accion" value="recuperar" formnovalidate>Volver a lo que escribí</button>{% endif %}
+    <span class="al-final"><button class="boton" name="accion" value="guardar" formnovalidate>Guardar borrador</button><button class="boton fuerte-b" name="accion" value="enviar" data-espera="Enviando…" data-confirmar="¿Enviar este correo a {{ expediente.cliente.email|default:expediente.cliente }}? No se puede deshacer." data-boton="Enviar">Enviar</button></span>
+  </div>
+  <p class="suave pequeno">{% if ia_disponible %}La IA parte de lo que hayas escrito; si lo dejas vacío, cuenta las últimas novedades. Recibe tu texto, el nombre del cliente, las últimas actuaciones, las fechas pendientes y los resúmenes de los documentos. No recibe su NIF, su teléfono ni los antecedentes. {% endif %}{% if not correo_activo %}El envío de correos no está activado en este servidor. {% elif user.email %}Si el cliente responde, te llegará a {{ user.email }}. {% else %}Para recibir la respuesta del cliente, añade tu correo en <a href="{% url 'ajustes' %}">Ajustes</a>. {% endif %}Al enviarlo queda anotado en la cronología.</p>
+</form>
 {% endblock %}

@@ -3,6 +3,7 @@ from datetime import timedelta
 from unittest import mock
 
 from django.core import mail
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -62,9 +63,31 @@ class Avisos(CasoCRM):
         self.assertNotIn("Núñez", mail.outbox[0].body)
         self.assertNotIn(self.expediente.titulo, mail.outbox[0].body)
 
+    def test_documentos_y_plazos_llegan_por_correo_solo_al_responsable(self):
+        self.asignar(self.abogado)
+        mail.outbox.clear()
+        acciones = [
+            ("documento_subir", {"destino": f"e{self.expediente.pk}", "categoria": "otro",
+                                 "archivos": SimpleUploadedFile("a.txt", b"hola")}, "ha añadido documentos"),
+            ("plazo_crear", {"titulo": "Contestar", "expediente": self.expediente.pk, "vence": "2027-03-01"}, "un plazo"),
+        ]
+        for ruta, datos, texto in acciones:
+            with self.captureOnCommitCallbacks(execute=True):
+                self.client.post(reverse(ruta), datos)
+            enviado = mail.outbox.pop()
+            self.assertEqual((enviado.to, mail.outbox), (["abogado@example.com"], []))
+            self.assertIn(texto, enviado.subject)
+            self.assertIn(self.expediente.numero, enviado.subject)
+            self.assertNotIn("Contestar", enviado.body)
+        # Una nota se ve en la campanita, pero no merece un correo.
+        with self.captureOnCommitCallbacks(execute=True):
+            self.anotar()
+        self.assertTrue(Aviso.objects.filter(tipo="cambio", usuario=self.abogado).exists())
+        self.assertEqual(mail.outbox, [])
+
     def test_un_fallo_del_correo_no_impide_asignar_y_se_repite(self):
         self.asignar(None)
-        with mock.patch("crm.services.avisos.send_mail", side_effect=OSError), self.assertLogs("crm", "ERROR"):
+        with mock.patch("crm.services.correo.EmailMessage.send", side_effect=OSError), self.assertLogs("crm", "ERROR"):
             with self.captureOnCommitCallbacks(execute=True):
                 self.assertEqual(self.asignar(self.abogado).status_code, 302)
         self.client.get(reverse("tarea_diaria"))
@@ -169,6 +192,6 @@ class CorreoDePrueba(CasoCRM):
     def test_correo_de_prueba_explica_el_fallo(self):
         self.client.force_login(self.abogado)
         fallo = smtplib.SMTPAuthenticationError(535, b"no")
-        with mock.patch("crm.services.avisos.send_mail", side_effect=fallo), self.assertLogs("crm", "ERROR"):
+        with mock.patch("crm.services.correo.EmailMessage.send", side_effect=fallo), self.assertLogs("crm", "ERROR"):
             respuesta = self.client.post(reverse("ajustes"), {"email": "a@example.com", "probar": ""}, follow=True)
         self.assertContains(respuesta, "contraseña de aplicación")

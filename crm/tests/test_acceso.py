@@ -32,7 +32,8 @@ class Permisos(CasoCRM):
         lecturas = [
             ("cliente", self.cliente.pk), ("cliente_editar", self.cliente.pk), ("expediente", self.expediente.pk),
             ("expediente_editar", self.expediente.pk), ("documento", self.documento.pk),
-            ("documento_abrir", self.documento.pk),
+            ("documento_abrir", self.documento.pk), ("plazo_editar", self.plazo.pk),
+            ("expediente_correo", self.expediente.pk),
         ]
         for nombre, pk in lecturas:
             self.assertEqual(self.client.get(reverse(nombre, args=[pk])).status_code, 404, nombre)
@@ -41,13 +42,18 @@ class Permisos(CasoCRM):
             ("expediente_resumir", self.expediente.pk), ("expediente_eliminar", self.expediente.pk),
             ("documento_analizar", self.documento.pk), ("documento_eliminar", self.documento.pk),
             ("plazo_cambiar", self.plazo.pk), ("actuacion_borrar", self.actuacion.pk),
-            ("usuario_cambiar", self.abogado.pk),
+            ("usuario_cambiar", self.abogado.pk), ("plazo_editar", self.plazo.pk),
         ]
         for nombre, pk in escrituras:
             self.assertEqual(self.client.post(reverse(nombre, args=[pk])).status_code, 404, nombre)
         for nombre in ("panel", "clientes", "expedientes", "documentos", "plazos"):
             self.assertNotContains(self.client.get(reverse(nombre)), "Núñez")
         self.assertNotContains(self.client.get(reverse("buscar"), {"q": "secreto"}), "carta")
+        # Tampoco las personas del otro despacho ni su agenda, aunque se pida a mano.
+        for nombre in ("usuarios", "panel", "plazos", "clientes_exportar"):
+            self.assertNotContains(self.client.get(reverse(nombre), {"de": self.admin.pk}), self.admin.username)
+        for nombre in ("panel", "plazos"):
+            self.assertNotContains(self.client.get(reverse(nombre), {"de": self.admin.pk}), "Contestar")
 
     def test_no_se_cuela_un_id_ajeno_en_un_formulario(self):
         self.client.force_login(self.intruso)
@@ -63,7 +69,7 @@ class Permisos(CasoCRM):
 
     def test_abogado_no_entra_en_administracion(self):
         self.client.force_login(self.abogado)
-        for nombre in ("importar", "importar_plantilla", "usuarios", "papelera"):
+        for nombre in ("importar", "importar_plantilla", "clientes_exportar", "usuarios", "papelera"):
             self.assertEqual(self.client.get(reverse(nombre)).status_code, 403, nombre)
         for nombre in ("festivos", "restaurar_demo"):
             self.assertEqual(self.client.post(reverse(nombre)).status_code, 403, nombre)

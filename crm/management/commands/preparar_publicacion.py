@@ -7,7 +7,7 @@ from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 from django.db import OperationalError, connection, transaction
 
-from crm.models import Despacho
+from crm.models import Usuario
 from crm.services import demo
 
 
@@ -20,6 +20,19 @@ def cerrar_api_publica():
         cursor.execute("SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND NOT rowsecurity")
         for (tabla,) in cursor.fetchall():
             cursor.execute(f"ALTER TABLE public.{connection.ops.quote_name(tabla)} ENABLE ROW LEVEL SECURITY")
+
+
+def preparar_plataforma(contrasena):
+    """Usuario técnico, sin despacho, que da de alta despachos en /admin/. Solo si se define su contraseña."""
+    if not contrasena:
+        return
+    if len(contrasena) < 12:
+        raise CommandError("PLATAFORMA_PASSWORD debe tener al menos 12 caracteres.")
+    persona, _ = Usuario.objects.get_or_create(username="plataforma")
+    persona.is_staff = persona.is_superuser = True
+    if not persona.check_password(contrasena):
+        persona.set_password(contrasena)
+    persona.save()
 
 
 class Command(BaseCommand):
@@ -38,12 +51,10 @@ class Command(BaseCommand):
         except OperationalError as error:
             raise CommandError(f"No se puede entrar en la base de datos. Revisa DATABASE_URL. Detalle: {error}")
         cerrar_api_publica()
-        nueva = not Despacho.objects.filter(es_demo=True).exists()
-        with transaction.atomic():
-            despacho = demo.crear_despacho(os.environ["DEMO_PASSWORD"])
-            if nueva:
-                try:
-                    demo.cargar_datos(despacho)
-                except settings.ERRORES_ALMACEN as error:
-                    raise CommandError(f"No se pueden guardar archivos. Revisa las variables S3_. Detalle: {error}")
+        try:
+            with transaction.atomic():
+                demo.preparar(os.environ["DEMO_PASSWORD"])
+        except settings.ERRORES_ALMACEN as error:
+            raise CommandError(f"No se pueden guardar archivos. Revisa las variables S3_. Detalle: {error}")
+        preparar_plataforma(os.environ.get("PLATAFORMA_PASSWORD", ""))
         self.stdout.write(self.style.SUCCESS("Base de datos y demostración listas."))
