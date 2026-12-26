@@ -67,7 +67,7 @@ class ActuacionForm(forms.ModelForm):
 
 class CorreoForm(forms.Form):
     asunto = forms.CharField(max_length=150)
-    cuerpo = forms.CharField(label="Mensaje", max_length=5000, widget=forms.Textarea(attrs={"rows": 15}))
+    cuerpo = forms.CharField(label="Mensaje", max_length=5000, widget=forms.Textarea(attrs={"rows": 10}))
 
     def __init__(self, *args, completo=True, **kwargs):
         """Un borrador, o lo que se le pasa a la IA, puede estar a medias."""

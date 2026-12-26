@@ -4,7 +4,7 @@
 <div class="titular"><div><p><a href="{% url 'clientes' %}">Clientes</a></p><h1>Exportar clientes</h1><p class="suave">Elige a quién y qué datos. Llévate solo lo que vayas a necesitar.</p></div></div>
 {% if pagina.object_list %}<form method="post" class="dos" data-descarga>{% csrf_token %}
   <section class="bloque"><header><h2>Clientes</h2><span class="suave" data-cuenta aria-live="polite"></span></header>
-    <div class="filtros"><label class="oculto" for="f-lista">Buscar en esta lista</label><input id="f-lista" type="search" data-filtra="#elegibles" placeholder="Buscar en esta lista"><label class="casilla"><input type="checkbox" data-todos="#elegibles"> Marcar los que se ven</label></div>
+    <div class="filtros"><label class="oculto" for="f-lista">Buscar en esta lista</label><input id="f-lista" type="search" data-filtra="#elegibles" placeholder="Buscar en esta lista"><label class="casilla"><input type="checkbox" data-todos> <span>Marcar todo{% if pagina.has_other_pages %} en esta página{% endif %}</span></label></div>
     <ul class="filas elegibles" id="elegibles">{% for c in pagina %}<li><label class="casilla"><input type="checkbox" name="cliente" value="{{ c.pk }}" {% if c.pk in elegidos %}checked{% endif %}><span><b>{{ c }}</b><br><span class="suave pequeno">{{ c.get_estado_display }}{% if c.ciudad %}, {{ c.ciudad }}{% endif %}</span></span></label></li>{% endfor %}</ul>
     {% include "crm/piezas/paginas.html" %}</section>
   <div class="apilado">

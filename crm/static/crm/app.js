@@ -109,6 +109,8 @@ if (buscarEnLista) {
   const filas = [...document.querySelectorAll(`${buscarEnLista.dataset.filtra} li`)];
   const casillas = filas.map((fila) => fila.querySelector("input"));
   const todos = document.querySelector("[data-todos]");
+  const etiqueta = todos.nextElementSibling;
+  const marcarTodo = etiqueta.textContent;
   const plano = (texto) => texto.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
   const textos = filas.map((fila) => plano(fila.textContent));
   const contar = () => {
@@ -118,7 +120,10 @@ if (buscarEnLista) {
     todos.checked = visibles.length > 0 && visibles.every((casilla) => casilla.checked);
   };
   buscarEnLista.addEventListener("input", () => {
-    filas.forEach((fila, i) => (fila.hidden = !textos[i].includes(plano(buscarEnLista.value.trim()))));
+    const buscado = plano(buscarEnLista.value.trim());
+    filas.forEach((fila, i) => (fila.hidden = !textos[i].includes(buscado)));
+    // Con una búsqueda puesta solo se marcan los encontrados, y el texto lo dice.
+    etiqueta.textContent = buscado ? "Marcar los encontrados" : marcarTodo;
     contar();
   });
   buscarEnLista.addEventListener("keydown", (evento) => evento.key === "Enter" && evento.preventDefault());

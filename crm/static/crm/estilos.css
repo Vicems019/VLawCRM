@@ -233,7 +233,7 @@ textarea { resize: vertical; }
 [aria-invalid=true] { border-color: var(--rojo) !important; }
 .al-final { margin-left: auto; display: flex; flex-wrap: wrap; gap: .5rem; }
 .recalculo { border-top: 1px solid var(--linea); padding-top: 1rem; }
-.correo textarea { min-height: 20rem; }
+.correo { max-width: 44rem; }
 .elegibles { max-height: 32rem; overflow: auto; }
 .elegibles li[hidden] { display: none; }
 .elegibles .casilla { flex: 1; cursor: pointer; }
