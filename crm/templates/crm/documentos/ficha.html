@@ -4,14 +4,13 @@
 <div class="titular">
   <div><p>{% if documento.expediente %}<a href="{{ documento.expediente.get_absolute_url }}?doc={{ documento.pk }}">{{ documento.expediente }}</a>{% else %}<a href="{{ documento.cliente.get_absolute_url }}">{{ documento.cliente }}</a>{% endif %}</p>
     <h1>{{ documento.nombre }}</h1><p class="suave pequeno">{{ documento.get_categoria_display }} · {{ documento.extension|upper }}, {{ documento.tamano|tamano }} · Subido el {{ documento.creado|date:"j \d\e F \d\e Y" }}{% if documento.subido_por %} por {{ documento.subido_por }}{% endif %}</p></div>
-  <div class="acciones"><a class="boton" href="{% url 'documento_abrir' documento.pk %}?descargar">Descargar</a>{% if documento.se_ve_en_pantalla %}<a class="boton" href="{% url 'documento_abrir' documento.pk %}" target="_blank" rel="noopener">Abrir en otra pestaña</a>{% endif %}</div>
+  <div class="acciones"><a class="boton" href="{% url 'documento_abrir' documento.pk %}?descargar">Descargar</a>{% if documento.se_ve_en_pantalla %}<a class="boton" href="{% url 'documento_abrir' documento.pk %}" target="_blank" rel="noopener">Abrir en otra pestaña</a>{% endif %}<form method="post" action="{% url 'documento_eliminar' documento.pk %}" data-confirmar="¿Mandar «{{ documento.nombre }}» a la papelera? Un administrador podrá recuperarlo.">{% csrf_token %}<button class="accion borrar" aria-label="Eliminar documento" title="Eliminar documento">{% icono "borrar" %}</button></form></div>
 </div>
 <div class="dos con-hoja">
   {% include "crm/piezas/hoja.html" with enlace_original="?original=1" enlace_texto="?" %}
   <div class="apilado">
     {% include "crm/piezas/lectura.html" with volver="" destino_calculo=documento.get_absolute_url %}
     <section class="bloque"><header><h2>Nombre y lugar</h2></header><form method="post" class="relleno">{% csrf_token %}<div class="formulario una">{% campo formulario.nombre %}{% campo formulario.categoria %}{% campo formulario.expediente %}</div><div><button class="boton">Guardar</button></div></form></section>
-    <form method="post" action="{% url 'documento_eliminar' documento.pk %}" data-confirmar="¿Mandar «{{ documento.nombre }}» a la papelera? Un administrador podrá recuperarlo.">{% csrf_token %}<button class="enlace pequeno">Eliminar documento</button></form>
   </div>
 </div>
 {% endblock %}

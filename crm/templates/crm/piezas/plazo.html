@@ -1,4 +1,4 @@
-<li>
+{% load crm %}<li>
   <div>
     <span class="fuerte">{{ plazo.titulo }}</span><br>
     <span class="suave pequeno">{{ plazo.vence|date:"l j \d\e F" }}{% if plazo.hora %}, <b class="numero">{{ plazo.hora|date:"H:i" }}</b>{% endif %}{% if con_expediente %} · <a href="{{ plazo.expediente.get_absolute_url }}?ver=plazos">{{ plazo.expediente.cliente }}, {{ plazo.expediente.numero }}</a>{% if filtro.valor %} · {{ plazo.expediente.responsable|default:"Sin responsable" }}{% endif %}{% endif %}</span>
@@ -7,6 +7,6 @@
   <div class="acciones">
     <span class="etiqueta {% if plazo.urgencia == 'vencido' %}rojo{% elif plazo.urgencia == 'urgente' %}ambar{% elif plazo.urgencia == 'cumplido' %}verde{% endif %}">{{ plazo.cuanto_queda }}</span>
     <form method="post" action="{% url 'plazo_cambiar' plazo.pk %}">{% csrf_token %}<input type="hidden" name="volver" value="{{ volver }}">{% if filtro.valor %}<input type="hidden" name="de" value="{{ filtro.valor }}">{% endif %}{% if elegido %}<input type="hidden" name="dia" value="{{ elegido|date:'Y-m-d' }}">{% endif %}<button class="boton menor">{% if plazo.cumplido_en %}Reabrir{% else %}Hecho{% endif %}</button></form>
-    {% if con_detalle and user.edita_plazos %}<a class="pequeno" href="{% url 'plazo_editar' plazo.pk %}?volver={{ volver }}">Editar</a><form method="post" action="{% url 'plazo_cambiar' plazo.pk %}" data-confirmar="¿Borrar el plazo «{{ plazo.titulo }}»? No se puede recuperar." data-boton="Borrar">{% csrf_token %}<input type="hidden" name="volver" value="{{ volver }}"><input type="hidden" name="accion" value="borrar">{% if filtro.valor %}<input type="hidden" name="de" value="{{ filtro.valor }}">{% endif %}<button class="enlace pequeno">Borrar</button></form>{% endif %}
+    {% if con_detalle and user.edita_plazos %}<a class="accion" href="{% url 'plazo_editar' plazo.pk %}?volver={{ volver }}" aria-label="Editar {{ plazo.titulo }}" title="Editar">{% icono "editar" %}</a><form method="post" action="{% url 'plazo_cambiar' plazo.pk %}" data-confirmar="¿Borrar el plazo «{{ plazo.titulo }}»? No se puede recuperar." data-boton="Borrar">{% csrf_token %}<input type="hidden" name="volver" value="{{ volver }}"><input type="hidden" name="accion" value="borrar">{% if filtro.valor %}<input type="hidden" name="de" value="{{ filtro.valor }}">{% endif %}<button class="accion borrar" aria-label="Borrar {{ plazo.titulo }}" title="Borrar">{% icono "borrar" %}</button></form>{% endif %}
   </div>
 </li>

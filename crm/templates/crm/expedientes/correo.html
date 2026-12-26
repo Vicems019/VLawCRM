@@ -2,7 +2,7 @@
 {% block titulo %}Enviar correo{% endblock %}
 {% block contenido %}
 <div class="titular"><div><p class="num"><a href="{{ expediente.get_absolute_url }}">{{ expediente.numero }}, {{ expediente.titulo }}</a></p><h1>Enviar correo</h1>
-  <p>Para {{ expediente.cliente }}{% if expediente.cliente.email %}, {{ expediente.cliente.email }}{% else %}. No tiene correo en su ficha{% endif %}. <a href="{% url 'cliente_editar' expediente.cliente.pk %}">{% if expediente.cliente.email %}Cambiar{% else %}Añadirlo{% endif %}</a></p></div></div>
+  <p>Para {{ expediente.cliente }}{% if expediente.cliente.email %}, {{ expediente.cliente.email }}{% else %}. No tiene correo en su ficha{% endif %}. <a {% if expediente.cliente.email %}class="accion" aria-label="Editar la ficha del cliente" title="Editar la ficha del cliente" {% endif %}href="{% url 'cliente_editar' expediente.cliente.pk %}">{% if expediente.cliente.email %}{% icono "editar" %}{% else %}Añadirlo{% endif %}</a></p></div></div>
 <form method="post" class="bloque relleno correo">{% csrf_token %}
   {% if por_revisar %}<p class="aviso warning">Faltan datos: busca las marcas [REVISAR] y complétalas.</p>{% endif %}
   {% if fechas_dudosas %}<p class="aviso warning">Comprueba {{ fechas_dudosas|join:", " }}. No aparece entre los datos del expediente.</p>{% endif %}

@@ -11,6 +11,12 @@ def campo(campo, ancho=""):
     return {"campo": campo, "ancho": ancho, "es_casilla": campo.field.widget.__class__.__name__ == "CheckboxInput"}
 
 
+@register.inclusion_tag("crm/piezas/icono.html")
+def icono(cual):
+    """Dibujo de «editar», «borrar» o «buscar». El nombre de la acción va en el botón, con aria-label y title."""
+    return {"cual": cual}
+
+
 @register.filter
 def tamano(bytes_):
     """1536 → «2 KB», 2097152 → «2,0 MB»."""

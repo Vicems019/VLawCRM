@@ -1,4 +1,4 @@
-{% extends "crm/base.html" %}
+{% extends "crm/base.html" %}{% load crm %}
 {% block titulo %}{{ cliente }}{% endblock %}
 {% block contenido %}
 <div class="titular">
@@ -15,15 +15,14 @@
       {% if documentos %}<ul class="filas">{% for documento in documentos %}{% include "crm/piezas/documento.html" %}{% endfor %}</ul>
       {% else %}<p class="vacio">Aún no hay documentos de este cliente.</p>{% endif %}</section>
   </div>
-  <section class="bloque"><header><h2>Datos</h2><a href="{% url 'cliente_editar' cliente.pk %}">Editar</a></header>
+  <section class="bloque"><header><h2>Datos</h2><div class="acciones"><a class="accion" href="{% url 'cliente_editar' cliente.pk %}" aria-label="Editar cliente" title="Editar cliente">{% icono "editar" %}</a><form method="post" action="{% url 'cliente_eliminar' cliente.pk %}" data-confirmar="¿Mandar a {{ cliente }} a la papelera? También irán sus expedientes y documentos. Un administrador podrá recuperarlo todo.">{% csrf_token %}<button class="accion borrar" aria-label="Eliminar cliente" title="Eliminar cliente">{% icono "borrar" %}</button></form></div></header>
     <div class="relleno"><dl class="apilado" style="gap:.9rem">
       <div class="datos" style="display:block"><dt>Teléfono</dt><dd>{% if cliente.telefono %}<a href="tel:{{ cliente.telefono|cut:' ' }}">{{ cliente.telefono }}</a>{% else %}Sin teléfono{% endif %}</dd></div>
       <div class="datos" style="display:block"><dt>Correo</dt><dd>{% if cliente.email %}<a href="mailto:{{ cliente.email }}">{{ cliente.email }}</a>{% else %}Sin correo{% endif %}</dd></div>
       <div class="datos" style="display:block"><dt>NIF</dt><dd>{{ cliente.nif|default:"Sin NIF" }}</dd></div>
       <div class="datos" style="display:block"><dt>Dirección</dt><dd>{{ cliente.direccion }}{% if cliente.direccion and cliente.ciudad %}, {% endif %}{{ cliente.ciudad }}{% if not cliente.direccion and not cliente.ciudad %}Sin dirección{% endif %}</dd></div>
       {% if cliente.notas %}<div class="datos" style="display:block"><dt>Notas</dt><dd class="parrafo" style="font-weight:400">{{ cliente.notas }}</dd></div>{% endif %}
-    </dl>
-    <form method="post" action="{% url 'cliente_eliminar' cliente.pk %}" data-confirmar="¿Mandar a {{ cliente }} a la papelera? También irán sus expedientes y documentos. Un administrador podrá recuperarlo todo.">{% csrf_token %}<button class="enlace pequeno">Eliminar cliente</button></form></div>
+    </dl></div>
   </section>
 </div>
 {% endblock %}

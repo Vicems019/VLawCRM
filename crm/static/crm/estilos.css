@@ -63,7 +63,7 @@ mark { background: var(--subrayado); color: inherit; }
 .buscador { display: flex; flex: 1; max-width: 380px; margin-left: auto; }
 .barra .buscador input { background: transparent; color: #fff; border-color: #ffffff70; min-width: 0; min-height: 36px; padding: .3rem .7rem; }
 .barra .buscador input::placeholder { color: #c6d1df; opacity: 1; }
-.buscador button { background: transparent; color: #fff; border: 1px solid #ffffff70; border-left: 0; font: 600 .9rem Archivo, sans-serif; padding: 0 .8rem; cursor: pointer; }
+.buscador button { display: inline-flex; align-items: center; background: transparent; color: #fff; border: 1px solid #ffffff70; border-left: 0; font: 600 .9rem Archivo, sans-serif; padding: 0 .8rem; cursor: pointer; }
 .buscador button:hover { background: #fff; color: var(--marino); }
 .persona { position: relative; }
 .persona summary { font-weight: 500; white-space: nowrap; }
@@ -151,6 +151,14 @@ blockquote { font-size: 1.15rem; line-height: 1.4; font-stretch: 92%; overflow-w
 .boton.peligro { color: var(--rojo); border-color: var(--rojo); }
 .boton.menor { min-height: 34px; padding: .2rem .7rem; font-size: .9rem; }
 .boton[disabled] { opacity: .55; cursor: not-allowed; }
+.icono { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.boton.solo-icono { padding: .4rem .7rem; }
+.accion { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 2px; background: none; color: var(--marino); vertical-align: middle; cursor: pointer; }
+.accion:hover { background: var(--fondo); }
+.accion.borrar:hover { color: var(--rojo); background: var(--rojo-claro); }
+.con-lupa { position: relative; display: flex; flex: 1 1 240px; }
+.con-lupa .icono { position: absolute; left: .7rem; top: calc(50% - 10px); color: var(--suave); }
+.filtros .con-lupa input { padding-left: 2.4rem; }
 .enlace { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
 .etiqueta { display: inline-block; padding: 0 .45rem; border: 1px solid currentColor; font-size: .82rem; font-weight: 600; white-space: nowrap; color: var(--suave); }
@@ -202,7 +210,7 @@ tbody tr:hover td { background: var(--fondo); }
 .indice b, .indice i { display: block; }
 .indice b { font-weight: 500; }
 .indice i { font-style: normal; font-size: .87rem; color: var(--suave); }
-.indice .enlace { font-size: .8rem; color: var(--suave); }
+.indice .accion { color: var(--suave); margin-left: -8px; }
 .indice .doc b { font-weight: 700; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .indice .doc a:hover { background: var(--fondo); }
 .indice a[aria-current] { background: var(--marino) !important; color: #fff; }

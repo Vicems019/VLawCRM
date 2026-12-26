@@ -24,7 +24,7 @@
   <section class="indice"><h2>Del último al primero</h2>
     <div class="acciones"><a class="boton menor" href="{% url 'documento_subir' %}?destino=e{{ expediente.pk }}">Añadir documento</a><details {% if formulario.errors %}open{% endif %}><summary class="boton menor">Anotar</summary><form method="post" class="formulario una">{% csrf_token %}{% campo formulario.titulo %}{% campo formulario.tipo %}{% campo formulario.fecha %}{% campo formulario.detalle %}<div><button class="boton fuerte-b">Guardar</button></div></form></details></div>
     {% if indice %}<ol>{% for linea in indice %}{% if linea.documento %}{% with d=linea.documento %}<li class="doc"><a href="?doc={{ d.pk }}#documento" {% if d == documento %}aria-current="true"{% endif %}><time>{{ linea.fecha|date:"j M"|lower }}</time><span><b>{{ d.nombre }}</b><i>{{ d.get_categoria_display }}{% if d.plazos_por_confirmar %}. Plazo por confirmar{% endif %}</i></span></a></li>{% endwith %}
-      {% else %}{% with a=linea.actuacion %}<li><time>{{ linea.fecha|date:"j M"|lower }}</time><span><b>{{ a.titulo }}</b>{% if a.detalle %}<i>{{ a.detalle }}</i>{% endif %}<form method="post" action="{% url 'actuacion_borrar' a.pk %}" data-confirmar="¿Borrar «{{ a.titulo }}» de la cronología? No se puede recuperar." data-boton="Borrar">{% csrf_token %}<button class="enlace">Borrar<span class="oculto"> {{ a.titulo }}</span></button></form></span></li>{% endwith %}{% endif %}{% endfor %}</ol>
+      {% else %}{% with a=linea.actuacion %}<li><time>{{ linea.fecha|date:"j M"|lower }}</time><span><b>{{ a.titulo }}</b>{% if a.detalle %}<i>{{ a.detalle }}</i>{% endif %}<form method="post" action="{% url 'actuacion_borrar' a.pk %}" data-confirmar="¿Borrar «{{ a.titulo }}» de la cronología? No se puede recuperar." data-boton="Borrar">{% csrf_token %}<button class="accion borrar" aria-label="Borrar {{ a.titulo }}" title="Borrar">{% icono "borrar" %}</button></form></span></li>{% endwith %}{% endif %}{% endfor %}</ol>
     {% else %}<p class="vacio">Anota aquí cada llamada, escrito o resolución. Así cualquiera del despacho sabrá en qué punto está.</p>{% endif %}
   </section>
   {% if documento %}
@@ -36,7 +36,7 @@
 <section class="bloque"><header><h2>Plazos</h2><a class="boton fuerte-b" href="{% url 'plazos' %}?expediente={{ expediente.pk }}#calculadora">Añadir plazo</a></header>
   {% if plazos %}<ul class="filas">{% for plazo in plazos %}{% include "crm/piezas/plazo.html" with con_detalle=1 volver="expediente" %}{% endfor %}</ul>{% else %}<p class="vacio">Este expediente no tiene plazos.</p>{% endif %}</section>
 {% else %}
-<section class="bloque"><header><h2>Datos del asunto</h2><a class="boton" href="{% url 'expediente_editar' expediente.pk %}">Editar</a></header>
+<section class="bloque"><header><h2>Datos del asunto</h2><div class="acciones"><a class="accion" href="{% url 'expediente_editar' expediente.pk %}" aria-label="Editar expediente" title="Editar expediente">{% icono "editar" %}</a><form method="post" action="{% url 'expediente_eliminar' expediente.pk %}" data-confirmar="¿Mandar el expediente {{ expediente.numero }} a la papelera? También irán sus documentos. Un administrador podrá recuperarlo.">{% csrf_token %}<button class="accion borrar" aria-label="Eliminar expediente" title="Eliminar expediente">{% icono "borrar" %}</button></form></div></header>
   <div class="relleno"><dl class="datos">
     <div><dt>Jurisdicción</dt><dd>{{ expediente.get_jurisdiccion_display }}</dd></div>
     <div><dt>Responsable</dt><dd>{{ expediente.responsable|default:"Sin asignar" }}</dd></div>
@@ -46,7 +46,6 @@
     <div><dt>Letrado contrario</dt><dd>{{ expediente.letrado_contrario|default:"Sin dato" }}</dd></div>
     <div><dt>Apertura</dt><dd>{{ expediente.fecha_apertura|date:"j \d\e F \d\e Y" }}</dd></div>
     {% if expediente.descripcion %}<div class="ancho"><dt>Antecedentes</dt><dd class="parrafo">{{ expediente.descripcion }}</dd></div>{% endif %}
-  </dl>
-  <form method="post" action="{% url 'expediente_eliminar' expediente.pk %}" data-confirmar="¿Mandar el expediente {{ expediente.numero }} a la papelera? También irán sus documentos. Un administrador podrá recuperarlo.">{% csrf_token %}<button class="enlace pequeno">Eliminar expediente</button></form></div></section>
+  </dl></div></section>
 {% endif %}
 {% endblock %}

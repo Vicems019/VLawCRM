@@ -6,7 +6,7 @@
   <form class="filtros"><label class="oculto" for="f-q">Buscar documentos</label><input id="f-q" type="search" name="q" value="{{ consulta }}" placeholder="Nombre del documento o palabras de su contenido">
     <label class="oculto" for="f-c">Categoría</label><select id="f-c" name="categoria"><option value="">Todas las categorías</option>{% for v, t in categorias %}<option value="{{ v }}" {% if v == categoria %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
     {% elegir_filas pagina %}
-    <button class="boton">Filtrar</button>{% if consulta or categoria %}<a class="boton" href="{% url 'documentos' %}">Quitar filtros</a>{% endif %}</form>
+    <button class="boton solo-icono" aria-label="Buscar" title="Buscar">{% icono "buscar" %}</button>{% if consulta or categoria %}<a class="boton" href="{% url 'documentos' %}">Quitar filtros</a>{% endif %}</form>
   {% if pagina.object_list %}<ul class="filas">{% for documento in pagina %}{% include "crm/piezas/documento.html" with con_lugar=1 %}{% endfor %}</ul>{% include "crm/piezas/paginas.html" %}
   {% elif consulta or categoria %}<p class="vacio">Ningún documento coincide con esos filtros.</p>{% else %}<p class="vacio">Aún no hay documentos.</p>{% endif %}
 </section>
