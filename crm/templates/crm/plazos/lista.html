@@ -12,6 +12,6 @@
     <p class="suave pequeno">Es una ayuda: revisa siempre la resolución. Los festivos autonómicos y locales cuentan solo si están en Ajustes.</p></div>
     <form method="post" action="{% url 'plazo_crear' %}" class="relleno" data-separado>{% csrf_token %}<h3>Guardar un plazo</h3>
       {% if resultado %}{% for c in calculadora %}{% if c.name != 'urgente' or c.data %}<input type="hidden" name="{{ c.html_name }}" value="{{ c.data }}">{% endif %}{% endfor %}{% endif %}
-      <div class="formulario una">{% campo guardar.titulo %}{% campo guardar.expediente %}{% campo guardar.vence %}{% campo guardar.hora %}</div><div><button class="boton fuerte-b">Guardar plazo</button></div></form></section>
+      <div class="formulario una">{% campo guardar.titulo %}{% campo guardar.expediente %}{% campo guardar.vence %}{% campo guardar.hora %}</div><div><button class="boton fuerte-b">Guardar</button></div></form></section>
 </div>
 {% endblock %}

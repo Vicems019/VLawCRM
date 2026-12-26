@@ -4,6 +4,6 @@
 <div class="titular"><div><h1>{% if cliente %}Editar a {{ cliente }}{% else %}Nuevo cliente{% endif %}</h1><p class="suave">Solo es obligatorio el nombre. Lo demás puedes completarlo más tarde.</p></div></div>
 <form method="post" class="bloque relleno" novalidate>{% csrf_token %}
   <div class="formulario">{% campo formulario.nombre %}{% campo formulario.apellidos %}{% campo formulario.telefono %}{% campo formulario.email %}{% campo formulario.nif %}{% campo formulario.tipo %}{% campo formulario.direccion %}{% campo formulario.ciudad %}{% campo formulario.estado %}{% campo formulario.rgpd_firmado %}{% campo formulario.notas "ancho" %}</div>
-  <div class="acciones"><button class="boton fuerte-b">{% if cliente %}Guardar cambios{% else %}Dar de alta{% endif %}</button><a class="boton" href="{% if cliente %}{{ cliente.get_absolute_url }}{% else %}{% url 'clientes' %}{% endif %}">Cancelar</a></div>
+  <div class="acciones"><button class="boton fuerte-b">{% if cliente %}Guardar{% else %}Dar de alta{% endif %}</button><a class="boton" href="{% if cliente %}{{ cliente.get_absolute_url }}{% else %}{% url 'clientes' %}{% endif %}">Cancelar</a></div>
 </form>
 {% endblock %}
