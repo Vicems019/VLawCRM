@@ -65,3 +65,15 @@ class Eficiencia(CasoCRM):
                 respuesta = self.client.get(ruta, {"filas": filas})
                 self.assertEqual(len(respuesta.context["pagina"].object_list), esperadas, (ruta, filas))
             self.assertContains(self.client.get(ruta, {"filas": "10"}), "?filas=10&amp;pagina=2")
+
+    def test_cambiar_un_nombre_actualiza_el_buscador_sin_ir_ficha_a_ficha(self):
+        self.crecer(8)
+        self.cliente.nombre = "Zurbarán"
+        with CaptureQueriesContext(connection) as registro:
+            self.cliente.save()
+        self.assertLessEqual(len(registro), 12)
+        documentos = Documento.objects.filter(expediente=self.expediente)
+        self.assertEqual(documentos.buscar("zurbaran").count(), documentos.count())
+        self.expediente.titulo = "Desahucio de local"
+        self.expediente.save()
+        self.assertEqual(documentos.buscar("desahucio").count(), documentos.count())

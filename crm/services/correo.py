@@ -7,9 +7,10 @@ from email.utils import formataddr, parseaddr
 
 from django.conf import settings
 from django.core.mail import EmailMessage
+from django.db import transaction
 from django.utils import timezone
 
-from ..models import Actuacion, CorreoEnviado
+from ..models import Actuacion, CorreoEnviado, Despacho
 from ..seguridad import anotar_fallo
 from .ia import POR_REVISAR
 
@@ -60,13 +61,19 @@ def enviar_a_cliente(expediente, usuario, asunto, cuerpo):
         raise ErrorCorreo(f"Antes completa o quita las marcas {POR_REVISAR}.")
     limite = ENVIOS_DIARIOS_DEMO if expediente.despacho.es_demo else ENVIOS_DIARIOS
     ayer = timezone.now() - timedelta(days=1)
-    if CorreoEnviado.objects.filter(despacho=expediente.despacho, creado__gte=ayer).count() >= limite:
-        raise ErrorCorreo(f"El despacho ha llegado al límite de {limite} correos en 24 horas.")
+    with transaction.atomic():
+        Despacho.bloquear(expediente.despacho_id)  # Dos envíos a la vez no se saltan el límite.
+        if CorreoEnviado.objects.filter(despacho=expediente.despacho, creado__gte=ayer).count() >= limite:
+            raise ErrorCorreo(f"El despacho ha llegado al límite de {limite} correos en 24 horas.")
+        envio = CorreoEnviado.objects.create(despacho=expediente.despacho, usuario=usuario, expediente=expediente)
     remitente = formataddr((f"{usuario} - {expediente.despacho}", parseaddr(settings.CORREO_REMITENTE)[1]))
-    enviar(EmailMessage(
-        asunto, cuerpo, remitente, [cliente.email], reply_to=[usuario.email] if usuario.email else None,
-    ))
-    CorreoEnviado.objects.create(despacho=expediente.despacho, usuario=usuario, expediente=expediente)
+    try:
+        enviar(EmailMessage(
+            asunto, cuerpo, remitente, [cliente.email], reply_to=[usuario.email] if usuario.email else None,
+        ))
+    except ErrorCorreo:
+        envio.delete()  # Lo que no ha salido no cuenta.
+        raise
     Actuacion.objects.create(
         expediente=expediente, autor=usuario, tipo=Actuacion.Tipo.CORREO,
         titulo=f"Correo enviado: {asunto}"[:200], detalle=f"Para {cliente.email}\n\n{cuerpo}",

@@ -22,6 +22,11 @@ class Despacho(models.Model):
     es_demo = models.BooleanField("datos de demostración", default=False)
     creado = models.DateTimeField(auto_now_add=True)
 
+    @classmethod
+    def bloquear(cls, pk):
+        """Pone en cola a quien haga lo mismo a la vez en este despacho. Solo dentro de una transacción."""
+        cls.objects.select_for_update().get(pk=pk)
+
     def __str__(self):
         return self.nombre
 
@@ -153,6 +158,16 @@ class Ficha(models.Model):
         super().save(*args, **kwargs)
 
 
+def actualizar_busqueda(fichas, *relaciones):
+    """Rehace el texto del buscador por tandas: el de cada documento puede ocupar cientos de KB."""
+    claves = list(fichas.order_by().values_list("pk", flat=True))
+    for n in range(0, len(claves), 100):
+        tanda = list(fichas.model.todos.filter(pk__in=claves[n:n + 100]).select_related(*relaciones))
+        for ficha in tanda:
+            ficha.busqueda = normalizar(ficha.texto_busqueda())
+        fichas.model.todos.bulk_update(tanda, ["busqueda"])
+
+
 class Cliente(Ficha):
     class Tipo(models.TextChoices):
         PERSONA = "persona", "Persona física"
@@ -196,11 +211,12 @@ class Cliente(Ficha):
     def save(self, *args, **kwargs):
         self.nif = limpiar_nif(self.nif)
         anterior = Cliente.todos.filter(pk=self.pk).values_list("nombre", "apellidos", "nif").first()
-        super().save(*args, **kwargs)
-        if anterior and anterior != (self.nombre, self.apellidos, self.nif):
-            # El buscador guarda el nombre del cliente en sus expedientes y documentos.
-            for ficha in [*Expediente.todos.filter(cliente=self), *Documento.todos.filter(cliente=self)]:
-                ficha.save(update_fields=["busqueda"])
+        with transaction.atomic():
+            super().save(*args, **kwargs)
+            if anterior and anterior != (self.nombre, self.apellidos, self.nif):
+                # El buscador guarda el nombre del cliente en sus expedientes y documentos.
+                actualizar_busqueda(Expediente.todos.filter(cliente=self), "cliente")
+                actualizar_busqueda(Documento.todos.filter(cliente=self), "cliente", "expediente")
 
     def get_absolute_url(self):
         return reverse("cliente", args=[self.pk])
@@ -265,10 +281,18 @@ class Expediente(Ficha):
 
     def save(self, *args, **kwargs):
         if self.numero:
-            return super().save(*args, **kwargs)
+            antes = None
+            if not kwargs.get("update_fields"):
+                antes = Expediente.todos.filter(pk=self.pk).values_list("titulo", flat=True).first()
+            with transaction.atomic():
+                super().save(*args, **kwargs)
+                if antes is not None and antes != self.titulo:
+                    # El buscador guarda el título del asunto en sus documentos.
+                    actualizar_busqueda(Documento.todos.filter(expediente=self), "cliente", "expediente")
+            return
         with transaction.atomic():
             # El bloqueo evita que dos altas simultáneas reciban el mismo número.
-            Despacho.objects.select_for_update().get(pk=self.despacho_id)
+            Despacho.bloquear(self.despacho_id)
             prefijo = f"{self.fecha_apertura.year}/"
             usados = Expediente.todos.filter(
                 despacho_id=self.despacho_id, numero__startswith=prefijo

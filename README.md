@@ -70,7 +70,7 @@ Cada riesgo y su defensa, en [docs/seguridad.md](docs/seguridad.md).
 - **API de Claude** (Sonnet 5.6), dentro de la aplicación: leer documentos, resumir expedientes, responder preguntas y
   redactar correos. Para gastar poco, envía solo lo necesario y guarda los resúmenes y las respuestas.
 
-**Cómo se ha comprobado:** 115 pruebas automáticas (plazos, permisos entre despachos, importación, fallos de la IA e
+**Cómo se ha comprobado:** 116 pruebas automáticas (plazos, permisos entre despachos, importación, fallos de la IA e
 intentos de ataque), más el uso de la aplicación publicada en ordenador y móvil.
 
 ## Qué mejoraría con más tiempo

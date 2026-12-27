@@ -49,12 +49,12 @@ class Command(BaseCommand):
         try:
             call_command("migrate", interactive=False, stdout=self.stdout)
         except OperationalError as error:
-            raise CommandError(f"No se puede entrar en la base de datos. Revisa DATABASE_URL. Detalle: {error}")
+            raise CommandError(f"No se puede entrar en la base de datos. Revisa DATABASE_URL. Detalle: {error}") from error
         cerrar_api_publica()
         try:
             with transaction.atomic():
                 demo.preparar(os.environ["DEMO_PASSWORD"])
         except settings.ERRORES_ALMACEN as error:
-            raise CommandError(f"No se pueden guardar archivos. Revisa las variables S3_. Detalle: {error}")
+            raise CommandError(f"No se pueden guardar archivos. Revisa las variables S3_. Detalle: {error}") from error
         preparar_plataforma(os.environ.get("PLATAFORMA_PASSWORD", ""))
         self.stdout.write(self.style.SUCCESS("Base de datos y demostración listas."))

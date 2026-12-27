@@ -12,13 +12,13 @@ from typing import Literal
 
 import anthropic
 from django.conf import settings
-from django.db import connection
+from django.db import connection, transaction
 from django.db.models.functions import Left
 from django.utils import timezone
 from django.utils.formats import date_format
 from pydantic import BaseModel, Field, ValidationError
 
-from ..models import UsoIA
+from ..models import Despacho, UsoIA
 from ..seguridad import anotar_fallo
 from .texto import normalizar
 
@@ -116,13 +116,14 @@ def pedir(usuario, tarea, referencia, instrucciones, contenido, esquema=None):
     """Hace una consulta, la registra y traduce los fallos a mensajes comprensibles."""
     if not disponible():
         raise ErrorIA("La IA no está activada. Avisa a quien administra la aplicación.")
-    if UsoIA.ultimas_24h(usuario.despacho_id) >= settings.IA_LIMITE_DIARIO:
-        raise ErrorIA("El despacho ha llegado al límite de consultas de IA de las últimas 24 horas.")
-
-    uso = UsoIA.objects.create(
-        despacho_id=usuario.despacho_id, usuario=usuario, tarea=tarea, referencia=referencia[:250],
-        modelo=settings.IA_MODELO,
-    )
+    with transaction.atomic():
+        Despacho.bloquear(usuario.despacho_id)  # Dos consultas a la vez no se saltan el límite.
+        if UsoIA.ultimas_24h(usuario.despacho_id) >= settings.IA_LIMITE_DIARIO:
+            raise ErrorIA("El despacho ha llegado al límite de consultas de IA de las últimas 24 horas.")
+        uso = UsoIA.objects.create(
+            despacho_id=usuario.despacho_id, usuario=usuario, tarea=tarea, referencia=referencia[:250],
+            modelo=settings.IA_MODELO,
+        )
     peticion = {
         "model": settings.IA_MODELO,
         "max_tokens": TAREAS[tarea]["max_tokens"],
