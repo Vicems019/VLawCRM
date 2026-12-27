@@ -7,7 +7,7 @@ from .services import ia
 
 def general(request):
     """Datos que necesitan todas las pantallas."""
-    if not request.user.is_authenticated:
+    if not getattr(request, "user", None) or not request.user.is_authenticated:  # Sin usuario, en errores tempranos.
         return {"nombre_app": settings.NOMBRE_APP}
     yo = request.user
     return {

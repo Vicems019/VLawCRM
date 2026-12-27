@@ -43,11 +43,32 @@ IA para leer notificaciones y resumir asuntos. Es una prueba técnica: **todos l
   intento. Es [ALTCHA](https://altcha.org): funciona en el propio servidor, sin enviar datos a terceros.
 - **Pocas piezas.** Django con plantillas y un CSS propio, sin paso de compilación.
 
+## Seguridad
+
+| Riesgo | Qué lo impide |
+| --- | --- |
+| Inyección SQL en un campo o buscador | Lo escrito viaja a PostgreSQL como dato, separado de la consulta (ORM de Django, sin SQL escrito a mano con datos del usuario). «%» y «_» se buscan como texto |
+| Colar código en una ficha (XSS) | Las plantillas escapan todo el texto y una política CSP impide que el navegador ejecute scripts incrustados o de otras webs |
+| Errores que cuentan de más | La pantalla enseña un mensaje general y una referencia. El detalle queda solo en el registro del servidor, con esa misma referencia |
+| Ver datos de otro despacho | Cada consulta se limita al despacho del usuario; una ficha ajena responde igual que una que no existe (404) |
+| Adivinar contraseñas | Tres intentos, tres horas de espera o captcha. El mensaje es el mismo exista o no el usuario. Contraseñas guardadas con PBKDF2 |
+| Acciones enviadas desde otra web (CSRF) | Un código por sesión en cada formulario |
+| Archivos trampa | Se comprueba el tipo por su contenido, el tamaño y lo que ocupa al descomprimirlo. Al exportar, un texto con forma de fórmula no se ejecuta en Excel |
+| Acceso directo a archivos o tablas | Depósito privado con enlaces de 5 minutos, y tablas cerradas a la API pública de Supabase (RLS) |
+| Órdenes escondidas en un documento que lee la IA | Se tratan como texto; la IA no puede ejecutar acciones, su respuesta tiene formato fijo y decide una persona |
+| Robo de la sesión | HTTPS obligatorio, cookie de sesión que los scripts no pueden leer y que caduca a las 12 horas. Las pantallas privadas no quedan guardadas en el navegador |
+
+`crm/tests/test_seguridad.py` envía inyecciones SQL, scripts, comodines, caracteres nulos y números enormes a los
+formularios y direcciones principales, y comprueba que nada falla, se ejecuta ni enseña datos ajenos. Es una revisión propia, no
+una auditoría externa. Pendiente antes de usar datos reales: verificación en dos pasos, permisos por expediente y
+prueba de intrusión independiente.
+
 ## Cómo está organizado
 
 ```
 config/            configuración y rutas
 crm/models.py      tablas y reglas de cada ficha
+crm/seguridad.py   cabeceras del navegador y páginas de error sin detalles
 crm/views/         una vista por apartado: permisos, formulario y respuesta
 crm/services/      lógica sin pantallas: ia, plazos, agenda, avisos, acceso, importacion, archivos, papelera, nif, demo
 crm/templates/     pantallas
@@ -57,7 +78,7 @@ crm/tests/         pruebas
 El nombre de la aplicación está en un solo sitio: `NOMBRE_APP`, en `config/settings.py`.
 
 Para cambiar de cuenta de Claude basta con otra `ANTHROPIC_API_KEY`. Para cambiar de proveedor de IA,
-se reescribe la función `_pedir` de `crm/services/ia.py`.
+se reescribe la función `pedir` de `crm/services/ia.py`.
 
 ## Ponerlo en marcha
 

@@ -66,7 +66,7 @@ def ajustes(request):
 @solo_admin
 @require_POST
 def festivos(request):
-    if request.POST.get("borrar", "").isdigit():
+    if request.POST.get("borrar", "").isdecimal():
         Festivo.objects.filter(despacho=request.user.despacho, pk=request.POST["borrar"]).delete()
         messages.success(request, "Festivo quitado.")
         return redirect("ajustes")

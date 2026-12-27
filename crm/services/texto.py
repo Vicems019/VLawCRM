@@ -4,27 +4,47 @@ import io
 import logging
 import re
 import unicodedata
+import zipfile
 
 from docx import Document as Word
 from pypdf import PdfReader
 
 registro = logging.getLogger("crm")
 MAX_TEXTO = 400_000
+MAX_DESCOMPRIMIDO = 60 * 1024 * 1024
 
 
 def normalizar(texto):
     """Minúsculas, sin tildes y con espacios simples: «Gómez  Ruiz» → «gomez ruiz»."""
-    plano = unicodedata.normalize("NFKD", str(texto or ""))
+    plano = unicodedata.normalize("NFKD", str(texto or "").replace("\x00", ""))  # PostgreSQL no admite nulos.
     plano = "".join(c for c in plano if not unicodedata.combining(c))
     return " ".join(plano.lower().split())
+
+
+def comprobar_tamano(contenido):
+    """Word y Excel son archivos comprimidos: uno de 4 MB preparado a propósito puede ocupar gigas al abrirse."""
+    with zipfile.ZipFile(io.BytesIO(contenido)) as comprimido:
+        if sum(parte.file_size for parte in comprimido.infolist()) > MAX_DESCOMPRIMIDO:
+            raise ValueError("El archivo ocupa demasiado al descomprimirlo.")
+
+
+def _texto_pdf(contenido):
+    partes, largo = [], 0
+    for pagina in PdfReader(io.BytesIO(contenido)).pages:
+        partes.append(pagina.extract_text() or "")
+        largo += len(partes[-1])
+        if largo > MAX_TEXTO:
+            break
+    return "\n".join(partes)
 
 
 def extraer_texto(contenido, extension):
     """Devuelve el texto de un PDF, Word o TXT. Vacío si es una imagen o un escaneo."""
     try:
         if extension == "pdf":
-            texto = "\n".join(p.extract_text() or "" for p in PdfReader(io.BytesIO(contenido)).pages)
+            texto = _texto_pdf(contenido)
         elif extension == "docx":
+            comprobar_tamano(contenido)
             documento = Word(io.BytesIO(contenido))
             partes = [p.text for p in documento.paragraphs]
             for tabla in documento.tables:

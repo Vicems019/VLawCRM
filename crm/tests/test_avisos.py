@@ -194,4 +194,4 @@ class CorreoDePrueba(CasoCRM):
         fallo = smtplib.SMTPAuthenticationError(535, b"no")
         with mock.patch("crm.services.correo.EmailMessage.send", side_effect=fallo), self.assertLogs("crm", "ERROR"):
             respuesta = self.client.post(reverse("ajustes"), {"email": "a@example.com", "probar": ""}, follow=True)
-        self.assertContains(respuesta, "contraseña de aplicación")
+        self.assertContains(respuesta, "no está bien configurado")

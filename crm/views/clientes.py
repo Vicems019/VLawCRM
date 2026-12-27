@@ -62,7 +62,7 @@ def exportar(request):
     ).get_page(request.GET.get("pagina"))
     datos, elegidos = list(exportacion.POR_DEFECTO), set()
     if request.method == "POST":
-        elegidos = {int(pk) for pk in request.POST.getlist("cliente")[:MAX_FILAS] if pk.isdigit()}
+        elegidos = {int(pk) for pk in request.POST.getlist("cliente")[:MAX_FILAS] if pk.isdecimal()}
         datos = [d for d in exportacion.OPCIONALES if d in request.POST.getlist("dato")]
         formato = request.POST.get("formato")
         clientes = Cliente.objects.de(request.user).filter(pk__in=elegidos)

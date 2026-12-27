@@ -59,7 +59,7 @@ def ficha(request, pk):
         siguen = {d.pk for d in documentos}
         for cita in (cita for p in preguntas for cita in p.citas):
             cita["se_puede_abrir"] = cita["documento"] in siguen
-    elif abierto and request.GET.get("pregunta", "").isdigit():  # Se llega desde una respuesta: se señala su frase.
+    elif abierto and request.GET.get("pregunta", "").isdecimal():  # Se llega desde una respuesta: se señala su frase.
         origen = expediente.preguntas.filter(pk=request.GET["pregunta"]).first()
         frases = [cita["frase"] for cita in origen.citas if cita["documento"] == abierto.pk] if origen else []
     indice = [{"fecha": a.fecha, "actuacion": a} for a in actuaciones]
@@ -89,7 +89,7 @@ def editar(request, pk=None):
     inicial = {}
     if not pk:
         inicial = {"responsable": request.user.pk}
-        if request.GET.get("cliente", "").isdigit():
+        if request.GET.get("cliente", "").isdecimal():
             inicial["cliente"] = request.GET["cliente"]
     formulario = ExpedienteForm(
         request.POST or None, instance=expediente or Expediente(despacho=request.user.despacho),

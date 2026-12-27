@@ -15,7 +15,7 @@ from .comun import Filtro, acceso, leer_fecha, paginar
 def lista(request):
     """Lista de vencimientos y calculadora. El cálculo va por GET: no guarda nada."""
     expediente = None
-    if request.GET.get("expediente", "").isdigit():
+    if request.GET.get("expediente", "").isdecimal():
         expediente = Expediente.objects.de(request.user).filter(pk=request.GET["expediente"]).first()
     calculadora = CalculadoraForm(request.GET if "cantidad" in request.GET else None, initial={
         "notificado": timezone.localdate(), "cantidad": 20,

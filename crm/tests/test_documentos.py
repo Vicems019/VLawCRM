@@ -112,7 +112,8 @@ class LecturaIA(CasoCRM):
         self.api.parse.side_effect = anthropic.AuthenticationError(
             "no", response=httpx.Response(401, request=peticion), body=None
         )
-        self.assertContains(self.leer(), "La clave de Claude no es válida")
+        with self.assertLogs("crm", "ERROR"):
+            self.assertContains(self.leer(), "La IA no está disponible")
         self.api.parse.side_effect = None
         self.api.parse.return_value = respuesta([], "refusal")
         self.assertContains(self.leer(), "Revísalo a mano")
@@ -150,7 +151,8 @@ class LecturaIA(CasoCRM):
         self.api.create.side_effect = TypeError("respuesta rara")
         with self.assertLogs("crm", "ERROR"):
             vista = self.client.post(reverse("expediente_resumir", args=[self.expediente.pk]), follow=True)
-        self.assertContains(vista, "ha fallado (TypeError)")
+        self.assertContains(vista, "La consulta a la IA ha fallado")
+        self.assertNotContains(vista, "TypeError")
 
     @override_settings(ANTHROPIC_API_KEY="")
     def test_sin_clave_todo_lo_demas_funciona(self):

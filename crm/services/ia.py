@@ -6,7 +6,6 @@ proveedor, solo hay que reescribir `pedir`; el resto de la aplicación no cambia
 
 import base64
 import hashlib
-import logging
 import re
 from decimal import Decimal
 from typing import Literal
@@ -20,9 +19,8 @@ from django.utils.formats import date_format
 from pydantic import BaseModel, Field, ValidationError
 
 from ..models import UsoIA
+from ..seguridad import anotar_fallo
 from .texto import normalizar
-
-registro = logging.getLogger("crm")
 
 MAX_CARACTERES = 200_000
 # Al resumir un asunto no se reenvían los documentos enteros: basta lo ya leído o su comienzo.
@@ -117,7 +115,7 @@ def _cliente():
 def pedir(usuario, tarea, referencia, instrucciones, contenido, esquema=None):
     """Hace una consulta, la registra y traduce los fallos a mensajes comprensibles."""
     if not disponible():
-        raise ErrorIA("La IA no está activada. Falta configurar la clave de Claude en el servidor.")
+        raise ErrorIA("La IA no está activada. Avisa a quien administra la aplicación.")
     if UsoIA.ultimas_24h(usuario.despacho_id) >= settings.IA_LIMITE_DIARIO:
         raise ErrorIA("El despacho ha llegado al límite de consultas de IA de las últimas 24 horas.")
 
@@ -146,7 +144,8 @@ def pedir(usuario, tarea, referencia, instrucciones, contenido, esquema=None):
     except ValidationError as error:
         raise ErrorIA("La IA ha devuelto una respuesta incompleta. Vuelve a intentarlo.") from error
     except anthropic.AuthenticationError as error:
-        raise ErrorIA("La clave de Claude no es válida. Avisa a quien administra la aplicación.") from error
+        codigo = anotar_fallo("la clave de Claude no es válida")
+        raise ErrorIA(f"La IA no está disponible. Avisa a quien administra la aplicación (referencia {codigo}).") from error
     except anthropic.RateLimitError as error:
         raise ErrorIA("La IA está recibiendo demasiadas consultas. Espera un minuto y repite.") from error
     except anthropic.APITimeoutError as error:
@@ -154,11 +153,11 @@ def pedir(usuario, tarea, referencia, instrucciones, contenido, esquema=None):
     except anthropic.APIConnectionError as error:
         raise ErrorIA("No hemos podido conectar con la IA. Vuelve a intentarlo en un momento.") from error
     except anthropic.APIStatusError as error:
-        registro.error("Error %s de la IA: %s", error.status_code, error.message)
-        raise ErrorIA(f"La IA no está disponible ahora (error {error.status_code}). No se ha cambiado nada.") from error
+        codigo = anotar_fallo(f"la IA responde con el error {error.status_code}")
+        raise ErrorIA(f"La IA no está disponible ahora. No se ha cambiado nada (referencia {codigo}).") from error
     except Exception as error:  # Un fallo imprevisto se explica en la ficha; el detalle queda en el registro.
-        registro.exception("Fallo imprevisto de la IA en la tarea %s", tarea)
-        raise ErrorIA(f"La consulta a la IA ha fallado ({type(error).__name__}). No se ha cambiado nada.") from error
+        codigo = anotar_fallo(f"fallo imprevisto de la IA en la tarea {tarea}")
+        raise ErrorIA(f"La consulta a la IA ha fallado. No se ha cambiado nada (referencia {codigo}).") from error
 
     uso.tokens_entrada, uso.tokens_salida = entrada or 0, salida or 0
     uso.coste_usd = coste(uso)

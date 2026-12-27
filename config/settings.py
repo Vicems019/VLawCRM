@@ -4,9 +4,10 @@ import os
 import re
 import sys
 from pathlib import Path
-from urllib.parse import unquote
+from urllib.parse import unquote, urlsplit
 
 from django.core.exceptions import ImproperlyConfigured
+from django.utils.csp import CSP
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -41,7 +42,8 @@ if os.environ.get("VERCEL"):
         sys.tracebacklimit = 0  # Sin la traza, el registro muestra solo el mensaje útil.
         raise ImproperlyConfigured(f"Faltan estas variables en Vercel: {', '.join(_faltan)}.")
 
-DEBUG = os.environ.get("DEBUG") == "1"
+# En la web publicada nunca: enseñaría el código y la configuración en cada error.
+DEBUG = os.environ.get("DEBUG") == "1" and not os.environ.get("VERCEL")
 SECRET_KEY = os.environ.get("SECRET_KEY") or ("solo-para-desarrollo-local" if DEBUG else "")
 if not SECRET_KEY:
     raise ImproperlyConfigured("Falta la variable SECRET_KEY.")
@@ -61,6 +63,8 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "django.middleware.csp.ContentSecurityPolicyMiddleware",
+    "crm.seguridad.CabecerasMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -207,6 +211,22 @@ MAILERS = {
 
 X_FRAME_OPTIONS = "SAMEORIGIN"  # El visor de PDF se muestra dentro de la propia web.
 SESSION_COOKIE_AGE = 60 * 60 * 12
+
+# Qué puede cargar el navegador. Aunque alguien colara un script en un dato, no se ejecutaría.
+_almacen = "{0.scheme}://{0.netloc}".format(urlsplit(os.environ["S3_ENDPOINT_URL"])) if ARCHIVOS_EN_S3 else ""
+_con_archivos = [CSP.SELF, *filter(None, [_almacen])]  # Los originales se abren desde el almacén.
+SECURE_CSP = {
+    "default-src": [CSP.SELF],
+    "script-src": [CSP.SELF],
+    "worker-src": [CSP.SELF, "data:", "blob:"],  # El captcha calcula en segundo plano.
+    "style-src": [CSP.SELF, CSP.UNSAFE_INLINE],
+    "img-src": [*_con_archivos, "data:"],
+    "frame-src": _con_archivos,
+    "frame-ancestors": [CSP.SELF],
+    "form-action": [CSP.SELF],
+    "base-uri": [CSP.NONE],
+    "object-src": [CSP.NONE],
+}
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SECURE_SSL_REDIRECT = os.environ.get("SIN_HTTPS") != "1"

@@ -16,7 +16,7 @@ from openpyxl import load_workbook
 
 from ..models import Cliente, Expediente, Importacion
 from .nif import limpiar_nif, nif_valido
-from .texto import normalizar
+from .texto import comprobar_tamano, normalizar
 
 MAX_FILAS = 1000
 
@@ -53,6 +53,7 @@ class ErrorImportacion(Exception):
 def _leer_filas(contenido, extension):
     if extension == "xlsx":
         try:
+            comprobar_tamano(contenido)
             hoja = load_workbook(io.BytesIO(contenido), read_only=True, data_only=True).worksheets[0]
         except Exception as error:
             raise ErrorImportacion("No hemos podido abrir el Excel. Comprueba que no esté dañado.") from error
@@ -62,6 +63,7 @@ def _leer_filas(contenido, extension):
         texto = contenido.decode("utf-8-sig")
     except UnicodeDecodeError:
         texto = contenido.decode("cp1252", errors="replace")
+    texto = texto.replace("\x00", "")
     primera = texto.split("\n", 1)[0]
     separador = max(";,\t", key=primera.count)
     try:

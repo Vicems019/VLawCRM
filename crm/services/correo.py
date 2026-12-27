@@ -10,6 +10,7 @@ from django.core.mail import EmailMessage
 from django.utils import timezone
 
 from ..models import Actuacion, CorreoEnviado
+from ..seguridad import anotar_fallo
 from .ia import POR_REVISAR
 
 ENVIOS_DIARIOS = 50  # Por despacho.
@@ -28,18 +29,18 @@ def enviar(mensaje):
     try:
         mensaje.send()
     except smtplib.SMTPAuthenticationError as error:
-        registro.exception("El servidor de correo rechaza el usuario o la clave")
+        # Con Gmail, CORREO_CLAVE es una contraseña de aplicación, no la de la cuenta.
+        codigo = anotar_fallo("el servidor de correo rechaza CORREO_USUARIO o CORREO_CLAVE")
         raise ErrorCorreo(
-            "El servidor de correo no acepta el usuario o la clave. Revisa CORREO_USUARIO y CORREO_CLAVE: "
-            "con Gmail, la clave es una contraseña de aplicación, no la de la cuenta."
+            f"El correo no está bien configurado. Avisa a quien administra la aplicación (referencia {codigo})."
         ) from error
     except smtplib.SMTPRecipientsRefused as error:
         registro.exception("El servidor de correo rechaza la dirección de destino")
         raise ErrorCorreo("El servidor de correo no acepta esa dirección de destino.") from error
     except OSError as error:
-        registro.exception("No se ha podido enviar un correo")
+        codigo = anotar_fallo("no se ha podido enviar un correo")
         raise ErrorCorreo(
-            f"No se ha podido conectar con el servidor de correo ({type(error).__name__}). Vuelve a intentarlo."
+            f"No se ha podido conectar con el servidor de correo. Vuelve a intentarlo (referencia {codigo})."
         ) from error
 
 
