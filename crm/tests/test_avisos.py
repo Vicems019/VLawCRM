@@ -55,6 +55,7 @@ class Avisos(CasoCRM):
 
     def test_asignar_avisa_por_los_dos_medios_sin_datos_del_cliente(self):
         self.asignar(None)
+        Aviso.objects.all().delete()
         with self.captureOnCommitCallbacks(execute=True):
             self.asignar(self.abogado)
         self.assertEqual(Aviso.objects.filter(tipo="asignado", usuario=self.abogado).count(), 1)
@@ -64,11 +65,9 @@ class Avisos(CasoCRM):
         self.assertNotIn(self.expediente.titulo, mail.outbox[0].body)
 
     def test_documentos_y_plazos_llegan_por_correo_solo_al_responsable(self):
-        self.asignar(self.abogado)
-        mail.outbox.clear()
         acciones = [
             ("documento_subir", {"destino": f"e{self.expediente.pk}", "categoria": "otro",
-                                 "archivos": SimpleUploadedFile("a.txt", b"hola")}, "ha añadido documentos"),
+                                 "archivos": SimpleUploadedFile("a.txt", b"hola")}, "ha añadido un documento"),
             ("plazo_crear", {"titulo": "Contestar", "expediente": self.expediente.pk, "vence": "2027-03-01"}, "un plazo"),
         ]
         for ruta, datos, texto in acciones:
@@ -79,11 +78,51 @@ class Avisos(CasoCRM):
             self.assertIn(texto, enviado.subject)
             self.assertIn(self.expediente.numero, enviado.subject)
             self.assertNotIn("Contestar", enviado.body)
-        # Una nota se ve en la campanita, pero no merece un correo.
+
+    def test_cada_cambio_de_otra_persona_llega_por_correo_sin_datos_del_cliente(self):
+        documento = Documento.objects.create(
+            despacho=self.despacho, cliente=self.cliente, expediente=self.expediente, nombre="Auto secreto",
+            tamano=1, extension="txt", texto="hola",
+        )
+        plazo = self.plazo(5)
+        ficha = {"nombre": "José", "apellidos": "Núñez Gil", "nif": "12345678Z", "tipo": "persona", "estado": "activo"}
+        datos = {"titulo": "Otro asunto secreto", "cliente": self.cliente.pk, "jurisdiccion": "civil", "estado": "abierto",
+                 "fecha_apertura": str(self.expediente.fecha_apertura), "responsable": self.abogado.pk}
+        self.anotar()
+        nota = self.expediente.actuaciones.first()
+        mail.outbox.clear()
+        Aviso.objects.all().delete()
+        acciones = [
+            ("expediente", self.expediente.pk, {"tipo": "nota", "titulo": "Secreto", "fecha": "2026-12-01"}, "una anotación"),
+            ("actuacion_borrar", nota.pk, {}, "ha borrado una anotación"),
+            ("expediente_estado", self.expediente.pk, {"estado": "tramite"}, "el estado a «En trámite»"),
+            ("expediente_editar", self.expediente.pk, datos, "título del asunto"),
+            ("cliente_editar", self.cliente.pk, {**ficha, "telefono": "600999888"}, "teléfono"),
+            ("documento", documento.pk, {"nombre": "Secreto 2", "categoria": "otro", "expediente": self.expediente.pk}, "la ficha"),
+            ("plazo_cambiar", plazo.pk, {"accion": "borrar"}, "ha borrado un plazo"),
+            ("documento_eliminar", documento.pk, {}, "un documento a la papelera"),
+            ("recuperar", ("documento", documento.pk), {}, "ha recuperado un documento"),
+            ("expediente_eliminar", self.expediente.pk, {}, "a la papelera el expediente"),
+            ("recuperar", ("expediente", self.expediente.pk), {}, "ha recuperado de la papelera"),
+            ("cliente_eliminar", self.cliente.pk, {}, "a la papelera el expediente"),
+        ]
+        for ruta, clave, envio, texto in acciones:
+            with self.subTest(ruta=ruta, texto=texto):
+                with self.captureOnCommitCallbacks(execute=True):
+                    self.client.post(reverse(ruta, args=clave if isinstance(clave, tuple) else [clave]), envio)
+                self.assertEqual([m.to for m in mail.outbox], [["abogado@example.com"]])
+                enviado = mail.outbox.pop()
+                self.assertIn(texto, enviado.subject)
+                self.assertIn(self.expediente.numero, enviado.subject)
+                for privado in ("ecreto", "Núñez", "José", "600999888"):
+                    self.assertNotIn(privado, enviado.subject + enviado.body)
+
+    def test_mis_propios_cambios_no_me_llegan(self):
+        self.client.force_login(self.abogado)
         with self.captureOnCommitCallbacks(execute=True):
             self.anotar()
-        self.assertTrue(Aviso.objects.filter(tipo="cambio", usuario=self.abogado).exists())
-        self.assertEqual(mail.outbox, [])
+            self.client.post(reverse("expediente_estado", args=[self.expediente.pk]), {"estado": "tramite"})
+        self.assertEqual((Aviso.objects.count(), mail.outbox), (0, []))
 
     def test_un_fallo_del_correo_no_impide_asignar_y_se_repite(self):
         self.asignar(None)

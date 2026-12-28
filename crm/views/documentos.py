@@ -70,8 +70,11 @@ def subir(request):
         if guardados:
             cuantos = len(guardados)
             if expediente:
-                subido = f"«{guardados[0].nombre}»" if cuantos == 1 else f"{cuantos} documentos"
-                avisos.novedad(request, expediente, Aviso.Tipo.DOCUMENTO, f"ha subido {subido}", f"?doc={guardados[0].pk}")
+                hecho = "ha añadido un documento" if cuantos == 1 else f"ha añadido {cuantos} documentos"
+                avisos.cambio(
+                    request, expediente, hecho, f": «{guardados[0].nombre}»" if cuantos == 1 else "",
+                    f"?doc={guardados[0].pk}", Aviso.Tipo.DOCUMENTO,
+                )
             messages.success(
                 request, "Documento guardado." if cuantos == 1 else f"{cuantos} documentos guardados."
             )
@@ -127,9 +130,13 @@ def ficha(request, pk):
     documento = get_object_or_404(
         Documento.objects.de(request.user).select_related("cliente", "expediente", "subido_por"), pk=pk
     )
+    anterior = documento.expediente
     formulario = DocumentoForm(request.POST or None, instance=documento, usuario=request.user)
     if request.method == "POST" and formulario.is_valid():
         formulario.save()
+        if formulario.changed_data:
+            for expediente in {anterior, documento.expediente} - {None}:  # Si cambia de sitio, a los dos.
+                avisos.cambio(request, expediente, "ha cambiado la ficha de un documento", f": «{documento.nombre}»")
         messages.success(request, "Cambios guardados.")
         return redirect(documento)
 
@@ -174,7 +181,9 @@ def analizar(request, pk):
         documento.categoria = analisis["categoria"]
     documento.save()
     if documento.expediente:
-        avisos.cambio(documento.expediente, request.user, f"ha leído con IA «{documento.nombre}»", f"?doc={documento.pk}")
+        avisos.cambio(
+            request, documento.expediente, "ha leído un documento con IA", f": «{documento.nombre}»", f"?doc={documento.pk}"
+        )
     cuantos = len(documento.plazos_por_confirmar)
     encontrado = {0: "", 1: " Hay un plazo: decide si lo añades a la agenda."}.get(
         cuantos, f" Hay {cuantos} plazos: decide cuáles añades a la agenda."
@@ -197,6 +206,11 @@ def resolver_plazo(request, pk, indice):
         if request.POST.get("accion") == "descartar":
             propuesto["estado"] = "descartado"
             documento.save()
+            if documento.expediente:
+                avisos.cambio(
+                    request, documento.expediente, "ha descartado un plazo propuesto por la IA",
+                    f": «{propuesto['tramite']}»", f"?doc={documento.pk}",
+                )
             messages.success(request, "Plazo descartado.")
             return _volver(request, documento)
         if not documento.expediente:
@@ -224,9 +238,9 @@ def resolver_plazo(request, pk, indice):
             titulo=f"Plazo confirmado: {propuesto['tramite']}"[:200],
             detalle=f"Vence el {resultado.vence:%d/%m/%Y}. Sale del documento «{documento.nombre}».",
         )
-        avisos.novedad(
-            request, documento.expediente, Aviso.Tipo.PLAZO,
-            f"ha confirmado el plazo «{propuesto['tramite']}», que vence el {resultado.vence:%d/%m/%Y}", "?ver=plazos",
+        avisos.cambio(
+            request, documento.expediente, f"ha añadido un plazo que vence el {resultado.vence:%d/%m/%Y}",
+            f": «{propuesto['tramite']}»", "?ver=plazos", Aviso.Tipo.PLAZO,
         )
     messages.success(request, f"Añadido a la agenda: vence el {resultado.vence:%d/%m/%Y}.")
     return _volver(request, documento)
@@ -239,6 +253,6 @@ def eliminar(request, pk):
     papelera.eliminar(documento)
     messages.success(request, f"«{documento.nombre}» está en la papelera.")
     if documento.expediente:
-        avisos.cambio(documento.expediente, request.user, f"ha enviado a la papelera «{documento.nombre}»")
+        avisos.cambio(request, documento.expediente, "ha enviado un documento a la papelera", f": «{documento.nombre}»")
         return redirect(documento.expediente)
     return redirect(documento.cliente)

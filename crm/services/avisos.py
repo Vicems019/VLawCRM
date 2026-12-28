@@ -19,41 +19,61 @@ DIAS_ANTES = 3  # Lo mismo que marca como urgente la agenda.
 SIN_MOVIMIENTO = timedelta(days=3)
 REINTENTO = timedelta(days=2)
 Tipo = Aviso.Tipo
-# Por correo va solo lo más relevante; el resto de cambios se ve en la campanita.
-POR_CORREO = [Tipo.ASIGNADO, Tipo.DOCUMENTO, Tipo.PLAZO, Tipo.VENCE]
 
 
-def _crear(usuario, autor, tipo, texto, expediente=None, destino=""):
+def _crear(usuario, autor, tipo, hecho, detalle="", expediente=None, destino=""):
+    """`hecho` también viaja por correo, así que no debe llevar datos del cliente. `detalle` se queda en la campanita."""
     if usuario and usuario != autor and usuario.is_active:
         return Aviso.objects.create(
-            usuario=usuario, autor=autor, tipo=tipo, texto=texto[:300], expediente=expediente, destino=destino
+            usuario=usuario, autor=autor, tipo=tipo, hecho=hecho[:200], texto=f"{autor} {hecho}{detalle}"[:300],
+            expediente=expediente, destino=destino,
         )
 
 
-def cambio(expediente, autor, texto, destino=""):
-    """Anota que el expediente ha tenido movimiento y avisa a su responsable: «Daniel Robles » + texto."""
-    expediente.save(update_fields=["actualizado"])
-    _crear(expediente.responsable, autor, Tipo.CAMBIO, f"{autor} {texto}", expediente, destino)
+def _enviar(request, *avisos):
+    """Un solo correo por persona, cuando el cambio ya está guardado."""
+    personas = {aviso.usuario for aviso in avisos if aviso and aviso.usuario.email}
+    if personas and settings.CORREO_ACTIVO:
+        transaction.on_commit(lambda: [enviar_pendientes(enlaces(request), usuario=persona) for persona in personas])
 
 
-def novedad(request, expediente, tipo, texto, destino=""):
-    """Como `cambio`, pero también por correo. Para documentos y plazos nuevos."""
+def cambio(request, expediente, hecho, detalle="", destino="", tipo=Tipo.CAMBIO):
+    """Anota que el expediente ha tenido movimiento y avisa a su responsable, también por correo."""
     expediente.save(update_fields=["actualizado"])
-    responsable = expediente.responsable
-    if _crear(responsable, request.user, tipo, f"{request.user} {texto}", expediente, destino):
-        transaction.on_commit(lambda: enviar_pendientes(enlaces(request), usuario=responsable))
+    _enviar(request, _crear(expediente.responsable, request.user, tipo, hecho, detalle, expediente, destino))
 
 
 def asignacion(request, expediente, anterior=None):
-    """Avisa a quien recibe el expediente, también por correo, y a quien lo llevaba."""
+    """Avisa a quien recibe el expediente y a quien lo llevaba."""
     autor, nuevo = request.user, expediente.responsable
-    _crear(anterior, autor, Tipo.CAMBIO, f"{autor} ha pasado este expediente a {nuevo or 'nadie por ahora'}", expediente)
-    if _crear(nuevo, autor, Tipo.ASIGNADO, f"{autor} te ha asignado este expediente", expediente):
-        transaction.on_commit(lambda: enviar_pendientes(enlaces(request), usuario=nuevo))
+    _enviar(
+        request,
+        _crear(anterior, autor, Tipo.CAMBIO, f"ha pasado este expediente a {nuevo or 'nadie por ahora'}", "", expediente),
+        _crear(nuevo, autor, Tipo.ASIGNADO, "te ha asignado este expediente", "", expediente),
+    )
 
 
-def a_la_papelera(expediente, autor):
-    _crear(expediente.responsable, autor, Tipo.CAMBIO, f"{autor} ha enviado a la papelera «{expediente}»")
+def cambio_de_cliente(request, cliente, campos):
+    """Un aviso por responsable, aunque lleve varios expedientes de ese cliente."""
+    expedientes = (
+        cliente.expedientes.filter(eliminado_en__isnull=True, estado__in=Expediente.EN_CURSO, responsable__isnull=False)
+        .select_related("responsable").order_by("responsable", "-id").distinct("responsable")
+    )
+    _enviar(request, *[
+        _crear(e.responsable, request.user, Tipo.CAMBIO, f"ha cambiado los datos del cliente ({campos})", "", e)
+        for e in expedientes
+    ])
+
+
+def papelera(request, expedientes, recuperados=False):
+    """Sin enlace al expediente mientras esté en la papelera: no se puede abrir."""
+    hecho = "ha recuperado de" if recuperados else "ha enviado a"
+    _enviar(request, *[
+        _crear(
+            e.responsable, request.user, Tipo.CAMBIO, f"{hecho} la papelera el expediente {e.numero}", f", «{e.titulo}»",
+            e if recuperados else None,
+        ) for e in expedientes
+    ])
 
 
 def revisar_vencimientos():
@@ -94,14 +114,16 @@ def enlaces(request):
 
 
 def _frase(aviso):
-    """Quién y qué expediente, sin datos del cliente ni títulos: el correo viaja fuera del despacho."""
-    autor, numero = aviso.autor or "Alguien del despacho", aviso.expediente.numero
-    return {
-        Tipo.ASIGNADO: f"{autor} te ha asignado el expediente {numero}",
-        Tipo.DOCUMENTO: f"{autor} ha añadido documentos al expediente {numero}",
-        Tipo.PLAZO: f"{autor} ha añadido o cambiado un plazo del expediente {numero}",
-        Tipo.VENCE: f"Se acerca un plazo del expediente {numero}",
-    }[aviso.tipo]
+    """Quién, qué y en qué expediente, sin datos del cliente ni títulos: el correo viaja fuera del despacho."""
+    autor = aviso.autor or "Alguien del despacho"
+    if not aviso.expediente:
+        return f"{autor} {aviso.hecho}"
+    numero = aviso.expediente.numero
+    if aviso.tipo == Tipo.ASIGNADO:
+        return f"{autor} te ha asignado el expediente {numero}"
+    if aviso.tipo == Tipo.VENCE:
+        return f"Se acerca un plazo del expediente {numero}"
+    return f"Expediente {numero}: {autor} {aviso.hecho or 'ha hecho cambios'}"
 
 
 def _linea(aviso, enlace):
@@ -110,11 +132,11 @@ def _linea(aviso, enlace):
 
 
 def enviar_pendientes(enlace, usuario=None):
-    """Un correo por persona con lo relevante que aún no se le ha enviado. Si falla, lo repite la tarea diaria."""
+    """Un correo por persona con todo lo que aún no se le ha enviado. Si falla, lo repite la tarea diaria."""
     if not settings.CORREO_ACTIVO:
         return
     avisos = Aviso.objects.filter(
-        tipo__in=POR_CORREO, enviado_en__isnull=True, leido_en__isnull=True,
+        enviado_en__isnull=True, leido_en__isnull=True,
         creado__gte=timezone.now() - REINTENTO, expediente__eliminado_en__isnull=True, plazo__cumplido_en__isnull=True,
         usuario__is_active=True,
     ).exclude(usuario__email="").order_by("creado")

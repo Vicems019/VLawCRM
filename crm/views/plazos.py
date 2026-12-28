@@ -53,9 +53,9 @@ def crear(request):
             plazo.notificado = calculo.cleaned_data["notificado"]
             plazo.explicacion = resultado.explicacion()
     plazo.save()
-    avisos.novedad(
-        request, plazo.expediente, Aviso.Tipo.PLAZO, f"ha añadido el plazo «{plazo.titulo}», que vence el {plazo.vence:%d/%m/%Y}",
-        "?ver=plazos",
+    avisos.cambio(
+        request, plazo.expediente, f"ha añadido un plazo que vence el {plazo.vence:%d/%m/%Y}", f": «{plazo.titulo}»",
+        "?ver=plazos", Aviso.Tipo.PLAZO,
     )
     messages.success(request, f"Plazo guardado: vence el {plazo.vence:%d/%m/%Y}.")
     return redirect(f"{plazo.expediente.get_absolute_url()}?ver=plazos")
@@ -85,9 +85,9 @@ def editar(request, pk):
                 # Con otra fecha hay que volver a avisar cuando se acerque.
                 Aviso.objects.filter(plazo=plazo).delete()
             formulario.save()
-            avisos.novedad(
-                request, plazo.expediente, Aviso.Tipo.PLAZO,
-                f"ha cambiado el plazo «{plazo.titulo}», que vence el {plazo.vence:%d/%m/%Y}", "?ver=plazos",
+            avisos.cambio(
+                request, plazo.expediente, f"ha cambiado un plazo, que vence el {plazo.vence:%d/%m/%Y}", f": «{plazo.titulo}»",
+                "?ver=plazos", Aviso.Tipo.PLAZO,
             )
         messages.success(request, "Plazo actualizado.")
         if volver == "expediente":
@@ -110,7 +110,7 @@ def cambiar(request, pk):
         plazo.save(update_fields=["cumplido_en"])
         hecho = "ha marcado como hecho" if plazo.cumplido_en else "ha reabierto"
         messages.success(request, "Plazo cumplido." if plazo.cumplido_en else "El plazo vuelve a estar pendiente.")
-    avisos.cambio(plazo.expediente, request.user, f"{hecho} el plazo «{plazo.titulo}»", "?ver=plazos")
+    avisos.cambio(request, plazo.expediente, f"{hecho} un plazo", f": «{plazo.titulo}»", "?ver=plazos")
     if request.POST.get("volver") == "expediente":
         return redirect(f"{plazo.expediente.get_absolute_url()}?ver=plazos")
     de = Filtro(request).parametro

@@ -73,3 +73,8 @@ def paginar(request, consulta):
     elegidas = request.GET.get("filas", "")
     filas = int(elegidas) if elegidas in map(str, FILAS) else FILAS_POR_DEFECTO
     return Paginator(consulta, filas).get_page(request.GET.get("pagina"))
+
+
+def cambiados(formulario):
+    """Nombres de los campos que se han cambiado, para contarlos en un aviso sin enseñar su contenido."""
+    return ", ".join((formulario[campo].label or campo).lower() for campo in formulario.changed_data)

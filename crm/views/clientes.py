@@ -8,9 +8,9 @@ from django.views.decorators.http import require_POST
 
 from ..forms import ClienteForm
 from ..models import Cliente, Expediente, Exportacion
-from ..services import exportacion, papelera
+from ..services import avisos, exportacion, papelera
 from ..services.importacion import ETIQUETAS, MAX_FILAS
-from .comun import acceso, paginar, solo_admin
+from .comun import acceso, cambiados, paginar, solo_admin
 
 
 @acceso
@@ -49,6 +49,8 @@ def editar(request, pk=None):
     )
     if request.method == "POST" and formulario.is_valid():
         guardado = formulario.save()
+        if pk and formulario.changed_data:
+            avisos.cambio_de_cliente(request, guardado, cambiados(formulario))
         messages.success(request, "Cambios guardados." if pk else f"{guardado} ya está dado de alta.")
         return redirect(guardado)
     return render(request, "crm/clientes/formulario.html", {"formulario": formulario, "cliente": cliente})
@@ -88,6 +90,8 @@ def exportar(request):
 @require_POST
 def eliminar(request, pk):
     cliente = get_object_or_404(Cliente.objects.de(request.user), pk=pk)
+    expedientes = list(cliente.expedientes.filter(eliminado_en__isnull=True).select_related("responsable"))
     papelera.eliminar(cliente)
+    avisos.papelera(request, expedientes)
     messages.success(request, f"{cliente} está en la papelera, con sus expedientes y documentos.")
     return redirect("clientes")

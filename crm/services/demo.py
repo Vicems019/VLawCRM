@@ -344,7 +344,7 @@ def cargar_datos(despacho):
         aviso = Aviso.objects.create(
             usuario=a, tipo=tipo, texto=texto, expediente=en, destino=destino, leido_en=cuando if leido else None
         )
-        Aviso.objects.filter(pk=aviso.pk).update(creado=cuando)
+        Aviso.objects.filter(pk=aviso.pk).update(creado=cuando, enviado_en=cuando)  # Son ejemplos: no salen por correo.
 
     avisar(lucia, "Daniel Robles te ha asignado este expediente", extranjeria, 210, tipo=Aviso.Tipo.ASIGNADO, leido=True)
     avisar(lucia, "Daniel Robles ha anotado «Oferta del hotel»", impago, 20)

@@ -501,6 +501,7 @@ class Aviso(models.Model):
     autor = models.ForeignKey(Usuario, on_delete=models.SET_NULL, null=True, related_name="+")
     tipo = models.CharField(max_length=10, choices=Tipo.choices)
     texto = models.CharField(max_length=300)
+    hecho = models.CharField("lo que se cuenta por correo", max_length=200, blank=True, default="", db_default="")
     expediente = models.ForeignKey(Expediente, on_delete=models.CASCADE, null=True, blank=True)
     destino = models.CharField("parte del expediente que abre", max_length=40, blank=True)
     plazo = models.ForeignKey(Plazo, on_delete=models.CASCADE, null=True, blank=True)

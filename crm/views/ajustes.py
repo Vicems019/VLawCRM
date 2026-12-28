@@ -137,6 +137,11 @@ def recuperar(request, clase, pk):
     if error:
         messages.error(request, error)
     else:
+        if clase == "documento" and ficha.expediente:
+            avisos.cambio(request, ficha.expediente, "ha recuperado un documento de la papelera", f": «{ficha.nombre}»")
+        elif clase != "documento":
+            filtro = {"cliente": ficha} if clase == "cliente" else {"pk": ficha.pk}
+            avisos.papelera(request, Expediente.objects.filter(**filtro).select_related("responsable"), recuperados=True)
         messages.success(request, f"{ficha} vuelve a estar en su sitio.")
     return redirect("papelera")
 

@@ -9,7 +9,7 @@ from ..models import Actuacion, Cliente, Expediente, Pregunta
 from ..services import avisos, ia, papelera
 from ..services import correo as servicio_correo
 from ..services import preguntas as servicio_preguntas
-from .comun import acceso, paginar
+from .comun import acceso, cambiados, paginar
 from .documentos import lectura
 
 PESTANAS = ["autos", "plazos", "preguntas", "datos"]
@@ -44,7 +44,7 @@ def ficha(request, pk):
         actuacion = formulario.save(commit=False)
         actuacion.expediente, actuacion.autor = expediente, request.user
         actuacion.save()
-        avisos.cambio(expediente, request.user, f"ha anotado «{actuacion.titulo}»")
+        avisos.cambio(request, expediente, "ha añadido una anotación", f": «{actuacion.titulo}»")
         messages.success(request, "Actuación anotada.")
         return redirect(expediente)
     pestana = request.GET.get("ver")
@@ -104,7 +104,7 @@ def editar(request, pk=None):
         if guardado.responsable != anterior:
             avisos.asignacion(request, guardado, anterior)
         elif formulario.changed_data:
-            avisos.cambio(guardado, request.user, "ha cambiado los datos del asunto", "?ver=datos")
+            avisos.cambio(request, guardado, f"ha cambiado los datos del asunto ({cambiados(formulario)})", "", "?ver=datos")
         messages.success(request, "Cambios guardados." if pk else f"Expediente {guardado.numero} abierto.")
         return redirect(guardado)
     return render(request, "crm/expedientes/formulario.html", {
@@ -125,7 +125,7 @@ def cambiar_estado(request, pk):
             expediente=expediente, autor=request.user,
             titulo=f"El expediente pasa a «{expediente.get_estado_display()}»",
         )
-        avisos.cambio(expediente, request.user, f"ha cambiado el estado a «{expediente.get_estado_display()}»")
+        avisos.cambio(request, expediente, f"ha cambiado el estado a «{expediente.get_estado_display()}»")
         messages.success(request, "Estado actualizado.")
     return redirect(expediente)
 
@@ -209,7 +209,7 @@ def correo(request, pk):
         expediente.save(update_fields=["correo_ia"])
         if accion != "enviar":
             return aqui
-        avisos.cambio(expediente, request.user, "ha enviado un correo al cliente")
+        avisos.cambio(request, expediente, "ha enviado un correo al cliente")
         return redirect(expediente)
     texto = f"{guardado.get('asunto', '')}\n{guardado.get('cuerpo', '')}"
     anterior = guardado.get("anterior")
@@ -229,7 +229,7 @@ def correo(request, pk):
 def eliminar(request, pk):
     expediente = get_object_or_404(Expediente.objects.de(request.user), pk=pk)
     papelera.eliminar(expediente)
-    avisos.a_la_papelera(expediente, request.user)
+    avisos.papelera(request, [expediente])
     messages.success(request, f"El expediente {expediente.numero} está en la papelera, con sus documentos.")
     return redirect("expedientes")
 
@@ -241,6 +241,6 @@ def borrar_actuacion(request, pk):
         Actuacion, pk=pk, expediente__in=Expediente.objects.de(request.user)
     )
     actuacion.delete()
-    avisos.cambio(actuacion.expediente, request.user, f"ha borrado «{actuacion.titulo}» de la cronología")
+    avisos.cambio(request, actuacion.expediente, "ha borrado una anotación", f": «{actuacion.titulo}»")
     messages.success(request, "Actuación borrada.")
     return redirect(actuacion.expediente)
