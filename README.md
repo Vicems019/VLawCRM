@@ -56,6 +56,9 @@ python manage.py runserver      # las pruebas: python manage.py test
 
 Más detalle: [cómo se publica](docs/publicar.md).
 
+**Publicación:** en cada subida a `main`, GitHub Actions pasa las pruebas con una base de datos temporal y sin claves reales
+(`.github/workflows/pruebas.yml`), y Vercel construye la nueva versión.
+
 ## Seguridad
 
 - Lo que se escribe en un campo o buscador nunca se ejecuta: ni como SQL ni como código en la página.

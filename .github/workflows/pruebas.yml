@@ -1,0 +1,54 @@
+# Pasa las pruebas en cada subida. No usa ninguna clave real: la base de datos es temporal,
+# la IA y el correo se simulan, y SECRET_KEY se inventa en cada ejecución.
+name: Pruebas
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  pruebas:  # Vercel reconoce la comprobación por este nombre: si se cambia, hay que volver a elegirla allí.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: crm
+          POSTGRES_PASSWORD: crm
+          POSTGRES_DB: crm
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U crm" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://crm:crm@localhost:5432/crm
+      DEBUG: "1"  # Sin redirigir a HTTPS, igual que en .env.example.
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Inventar la clave de esta ejecución
+        run: echo "SECRET_KEY=$(python -c 'import secrets; print(secrets.token_urlsafe(50))')" >> "$GITHUB_ENV"
+      - name: Comprobar la configuración y que no falten migraciones
+        run: |
+          python manage.py check
+          python manage.py makemigrations --check --dry-run
+      - name: Reunir los archivos estáticos como en la web publicada
+        run: python manage.py collectstatic --noinput
+        env:
+          DEBUG: "0"
+      - name: Pasar las pruebas
+        run: python manage.py test
