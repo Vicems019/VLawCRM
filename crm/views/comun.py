@@ -5,6 +5,8 @@ from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.utils.dateparse import parse_date
 
+from ..services.idiomas import guardable
+
 FILAS = (10, 15, 20, 25, 50)  # Opciones de «filas por página» de las listas.
 FILAS_POR_DEFECTO = 15
 
@@ -77,4 +79,4 @@ def paginar(request, consulta):
 
 def cambiados(formulario):
     """Nombres de los campos que se han cambiado, para contarlos en un aviso sin enseñar su contenido."""
-    return ", ".join((formulario[campo].label or campo).lower() for campo in formulario.changed_data)
+    return [guardable(formulario._meta.model._meta.get_field(campo).verbose_name) for campo in formulario.changed_data]

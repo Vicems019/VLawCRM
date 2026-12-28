@@ -25,6 +25,9 @@ vinculados a cada cliente; y archivos que se guardan en su cliente o expediente 
 | Avisos por campanita y correo | Solo a la persona responsable: cuando le asignan un expediente, otra persona cambia algo en él o se acerca un plazo |
 | Varios despachos y permisos | Cada despacho ve solo lo suyo. El administrador decide quién puede cambiar plazos |
 
+**Idiomas:** español e inglés. Cada persona elige el suyo en Ajustes, y también cambia el de sus correos de aviso. Para añadir
+otro basta con ponerlo en `LANGUAGES` y traducir su archivo en `crm/locale/`.
+
 ## Cómo está organizado
 
 Python 3.13, Django y PostgreSQL. La web está en Vercel, y la base de datos y los archivos, en Supabase.
@@ -35,6 +38,7 @@ crm/models.py      tablas y relaciones
 crm/views/         qué pasa al abrir o guardar cada pantalla
 crm/services/      lógica: plazos, IA, avisos, importación, archivos
 crm/templates/     pantallas
+crm/locale/        traducciones de los textos
 crm/tests/         pruebas automáticas
 ```
 
@@ -70,7 +74,7 @@ Cada riesgo y su defensa, en [docs/seguridad.md](docs/seguridad.md).
 - **API de Claude** (Sonnet 5.6), dentro de la aplicación: leer documentos, resumir expedientes, responder preguntas y
   redactar correos. Para gastar poco, envía solo lo necesario y guarda los resúmenes y las respuestas.
 
-**Cómo se ha comprobado:** 118 pruebas automáticas (plazos, permisos entre despachos, importación, fallos de la IA e
+**Cómo se ha comprobado:** 127 pruebas automáticas (plazos, permisos entre despachos, importación, fallos de la IA e
 intentos de ataque), más el uso de la aplicación publicada en ordenador y móvil.
 
 ## Qué mejoraría con más tiempo

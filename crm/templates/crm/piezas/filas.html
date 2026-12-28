@@ -1,1 +1,1 @@
-<label class="oculto" for="f-filas">Filas por página</label><select id="f-filas" name="filas" data-enviar>{% for n in opciones %}<option value="{{ n }}" {% if n == actuales %}selected{% endif %}>{{ n }}</option>{% endfor %}</select>
+{% load i18n %}<label class="oculto" for="f-filas">{% translate "Filas por página" %}</label><select id="f-filas" name="filas" data-enviar>{% for n in opciones %}<option value="{{ n }}" {% if n == actuales %}selected{% endif %}>{{ n }}</option>{% endfor %}</select>

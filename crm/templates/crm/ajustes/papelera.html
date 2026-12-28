@@ -1,6 +1,6 @@
-{% extends "crm/base.html" %}
-{% block titulo %}Papelera{% endblock %}
+{% extends "crm/base.html" %}{% load i18n %}
+{% block titulo %}{% translate "Papelera" %}{% endblock %}
 {% block contenido %}
-<div class="titular"><div><h1>Ajustes</h1></div></div>{% include "crm/ajustes/menu.html" with activa="papelera" %}
-{% for nombre, clase, fichas in grupos %}<section class="bloque"><header><h2>{{ nombre }}</h2></header>{% if fichas %}<ul class="filas">{% for f in fichas %}<li><div><span class="fuerte">{{ f }}</span><br><span class="suave pequeno">Eliminado el {{ f.eliminado_en|date:"j \d\e F, H:i" }}</span></div><form method="post" action="{% url 'recuperar' clase f.pk %}">{% csrf_token %}<button class="boton menor">Recuperar</button></form></li>{% endfor %}</ul>{% else %}<p class="vacio">Nada en la papelera.</p>{% endif %}</section>{% endfor %}
+<div class="titular"><div><h1>{% translate "Ajustes" %}</h1></div></div>{% include "crm/ajustes/menu.html" with activa="papelera" %}
+{% for nombre, clase, fichas in grupos %}<section class="bloque"><header><h2>{{ nombre }}</h2></header>{% if fichas %}<ul class="filas">{% for f in fichas %}<li><div><span class="fuerte">{{ f }}</span><br><span class="suave pequeno">{% blocktranslate with eliminado_en=f.eliminado_en|date:_("j \d\e F, H:i") %}Eliminado el {{ eliminado_en }}{% endblocktranslate %}</span></div><form method="post" action="{% url 'recuperar' clase f.pk %}">{% csrf_token %}<button class="boton menor">{% translate "Recuperar" %}</button></form></li>{% endfor %}</ul>{% else %}<p class="vacio">{% translate "Nada en la papelera." %}</p>{% endif %}</section>{% endfor %}
 {% endblock %}

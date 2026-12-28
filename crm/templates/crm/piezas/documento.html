@@ -1,8 +1,8 @@
-{% load crm %}<li>
+{% load i18n %}{% load crm %}<li>
   <div>
     <a class="fuerte" href="{{ documento.get_absolute_url }}">{{ documento.nombre }}</a><br>
     <span class="suave pequeno">{% if con_lugar %}{{ documento.cliente }}{% if documento.expediente %} · {{ documento.expediente.numero }}{% endif %} · {% endif %}{{ documento.creado|date:"j M Y" }} · {{ documento.extension|upper }}, {{ documento.tamano|tamano }}</span>
     {% if documento.fragmento %}<br><span class="pequeno">{{ documento.fragmento }}</span>{% endif %}
   </div>
-  <div class="acciones">{% if documento.plazos_por_confirmar %}<span class="etiqueta ambar">Plazo por confirmar</span>{% endif %}<span class="etiqueta">{{ documento.get_categoria_display }}</span></div>
+  <div class="acciones">{% if documento.plazos_por_confirmar %}<span class="etiqueta ambar">{% translate "Plazo por confirmar" %}</span>{% endif %}<span class="etiqueta">{{ documento.get_categoria_display }}</span></div>
 </li>

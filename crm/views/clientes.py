@@ -4,11 +4,13 @@ from django.db.models import Count, Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from ..forms import ClienteForm
 from ..models import Cliente, Expediente, Exportacion
 from ..services import avisos, exportacion, papelera
+from ..services.idiomas import original
 from ..services.importacion import ETIQUETAS, MAX_FILAS
 from .comun import acceso, cambiados, paginar, solo_admin
 
@@ -51,7 +53,7 @@ def editar(request, pk=None):
         guardado = formulario.save()
         if pk and formulario.changed_data:
             avisos.cambio_de_cliente(request, guardado, cambiados(formulario))
-        messages.success(request, "Cambios guardados." if pk else f"{guardado} ya está dado de alta.")
+        messages.success(request, _("Cambios guardados.") if pk else _("%(guardado)s ya está dado de alta.") % {"guardado": guardado})
         return redirect(guardado)
     return render(request, "crm/clientes/formulario.html", {"formulario": formulario, "cliente": cliente})
 
@@ -71,14 +73,14 @@ def exportar(request):
         if clientes and formato in exportacion.FORMATOS:
             Exportacion.objects.create(
                 despacho=request.user.despacho, usuario=request.user, clientes=len(clientes), formato=formato,
-                datos=", ".join(ETIQUETAS[d] for d in ("nombre", *datos)),
+                datos=", ".join(original(ETIQUETAS[d]) for d in ("nombre", *datos)),
             )
             nombre = f"clientes-{timezone.localdate():%Y-%m-%d}.{formato}"
             return HttpResponse(
                 exportacion.exportar(clientes, datos, formato), content_type=exportacion.FORMATOS[formato],
                 headers={"Content-Disposition": f'attachment; filename="{nombre}"', "Cache-Control": "no-store"},
             )
-        messages.error(request, "Marca al menos un cliente y elige el tipo de archivo.")
+        messages.error(request, _("Marca al menos un cliente y elige el tipo de archivo."))
     return render(request, "crm/clientes/exportar.html", {
         "pagina": pagina, "elegidos": elegidos, "datos": datos,
         "opcionales": [(d, ETIQUETAS[d]) for d in exportacion.OPCIONALES],
@@ -93,5 +95,5 @@ def eliminar(request, pk):
     expedientes = list(cliente.expedientes.filter(eliminado_en__isnull=True).select_related("responsable"))
     papelera.eliminar(cliente)
     avisos.papelera(request, expedientes)
-    messages.success(request, f"{cliente} está en la papelera, con sus expedientes y documentos.")
+    messages.success(request, _("%(cliente)s está en la papelera, con sus expedientes y documentos.") % {"cliente": cliente})
     return redirect("clientes")

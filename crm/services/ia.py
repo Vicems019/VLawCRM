@@ -16,10 +16,12 @@ from django.db import connection, transaction
 from django.db.models.functions import Left
 from django.utils import timezone
 from django.utils.formats import date_format
+from django.utils.translation import gettext as _
 from pydantic import BaseModel, Field, ValidationError
 
 from ..models import Despacho, UsoIA
 from ..seguridad import anotar_fallo
+from .idiomas import en_espanol
 from .texto import normalizar
 
 MAX_CARACTERES = 200_000
@@ -115,11 +117,11 @@ def _cliente():
 def pedir(usuario, tarea, referencia, instrucciones, contenido, esquema=None):
     """Hace una consulta, la registra y traduce los fallos a mensajes comprensibles."""
     if not disponible():
-        raise ErrorIA("La IA no está activada. Avisa a quien administra la aplicación.")
+        raise ErrorIA(_("La IA no está activada. Avisa a quien administra la aplicación."))
     with transaction.atomic():
         Despacho.bloquear(usuario.despacho_id)  # Dos consultas a la vez no se saltan el límite.
         if UsoIA.ultimas_24h(usuario.despacho_id) >= settings.IA_LIMITE_DIARIO:
-            raise ErrorIA("El despacho ha llegado al límite de consultas de IA de las últimas 24 horas.")
+            raise ErrorIA(_("El despacho ha llegado al límite de consultas de IA de las últimas 24 horas."))
         uso = UsoIA.objects.create(
             despacho_id=usuario.despacho_id, usuario=usuario, tarea=tarea, referencia=referencia[:250],
             modelo=settings.IA_MODELO,
@@ -143,31 +145,31 @@ def pedir(usuario, tarea, referencia, instrucciones, contenido, esquema=None):
             respuesta = _cliente().beta.messages.create(**peticion)
         entrada, salida, motivo = respuesta.usage.input_tokens, respuesta.usage.output_tokens, respuesta.stop_reason
     except ValidationError as error:
-        raise ErrorIA("La IA ha devuelto una respuesta incompleta. Vuelve a intentarlo.") from error
+        raise ErrorIA(_("La IA ha devuelto una respuesta incompleta. Vuelve a intentarlo.")) from error
     except anthropic.AuthenticationError as error:
         codigo = anotar_fallo("la clave de Claude no es válida")
-        raise ErrorIA(f"La IA no está disponible. Avisa a quien administra la aplicación (referencia {codigo}).") from error
+        raise ErrorIA(_("La IA no está disponible. Avisa a quien administra la aplicación (referencia %(codigo)s).") % {"codigo": codigo}) from error
     except anthropic.RateLimitError as error:
-        raise ErrorIA("La IA está recibiendo demasiadas consultas. Espera un minuto y repite.") from error
+        raise ErrorIA(_("La IA está recibiendo demasiadas consultas. Espera un minuto y repite.")) from error
     except anthropic.APITimeoutError as error:
-        raise ErrorIA("La IA ha tardado demasiado en responder. Vuelve a intentarlo.") from error
+        raise ErrorIA(_("La IA ha tardado demasiado en responder. Vuelve a intentarlo.")) from error
     except anthropic.APIConnectionError as error:
-        raise ErrorIA("No hemos podido conectar con la IA. Vuelve a intentarlo en un momento.") from error
+        raise ErrorIA(_("No hemos podido conectar con la IA. Vuelve a intentarlo en un momento.")) from error
     except anthropic.APIStatusError as error:
         codigo = anotar_fallo(f"la IA responde con el error {error.status_code}")
-        raise ErrorIA(f"La IA no está disponible ahora. No se ha cambiado nada (referencia {codigo}).") from error
+        raise ErrorIA(_("La IA no está disponible ahora. No se ha cambiado nada (referencia %(codigo)s).") % {"codigo": codigo}) from error
     except Exception as error:  # Un fallo imprevisto se explica en la ficha; el detalle queda en el registro.
         codigo = anotar_fallo(f"fallo imprevisto de la IA en la tarea {tarea}")
-        raise ErrorIA(f"La consulta a la IA ha fallado. No se ha cambiado nada (referencia {codigo}).") from error
+        raise ErrorIA(_("La consulta a la IA ha fallado. No se ha cambiado nada (referencia %(codigo)s).") % {"codigo": codigo}) from error
 
     uso.tokens_entrada, uso.tokens_salida = entrada or 0, salida or 0
     uso.coste_usd = coste(uso)
     uso.correcta = motivo == "end_turn"
     uso.save(update_fields=["tokens_entrada", "tokens_salida", "coste_usd", "correcta"])
     if motivo == "refusal":
-        raise ErrorIA("La IA no ha querido procesar este contenido. Revísalo a mano.")
+        raise ErrorIA(_("La IA no ha querido procesar este contenido. Revísalo a mano."))
     if motivo != "end_turn":
-        raise ErrorIA("La IA ha devuelto una respuesta incompleta. Vuelve a intentarlo.")
+        raise ErrorIA(_("La IA ha devuelto una respuesta incompleta. Vuelve a intentarlo."))
     return respuesta
 
 
@@ -175,10 +177,10 @@ def _contenido_documento(documento):
     """Texto si lo tenemos; si es un escaneo o una foto, el archivo entero."""
     if documento.texto:
         if len(documento.texto) > MAX_CARACTERES:
-            raise ErrorIA("El documento es demasiado largo para analizarlo de una vez.")
+            raise ErrorIA(_("El documento es demasiado largo para analizarlo de una vez."))
         return [{"type": "text", "text": f"<documento>\n{documento.texto}\n</documento>"}]
     if documento.extension != "pdf" and not documento.es_imagen:
-        raise ErrorIA("No hemos podido leer el texto de este archivo.")
+        raise ErrorIA(_("No hemos podido leer el texto de este archivo."))
     with documento.archivo.open("rb") as archivo:
         datos = base64.standard_b64encode(archivo.read()).decode()
     tipo = "document" if documento.extension == "pdf" else "image"
@@ -205,7 +207,7 @@ def analizar_documento(documento, usuario):
         INSTRUCCIONES_DOCUMENTO, _contenido_documento(documento), AnalisisDocumento,
     )
     if respuesta.parsed_output is None:
-        raise ErrorIA("La IA ha devuelto una respuesta incompleta. Vuelve a intentarlo.")
+        raise ErrorIA(_("La IA ha devuelto una respuesta incompleta. Vuelve a intentarlo."))
     analisis = respuesta.parsed_output.model_dump()
     analisis["plazos"] = marcar_plazos(analisis["plazos"], documento.texto)
     return analisis
@@ -219,6 +221,7 @@ def coste(uso):
     return Decimal(uso.tokens_entrada * entrada + uso.tokens_salida * salida) / 1_000_000
 
 
+@en_espanol
 def fecha_larga(dia):
     return date_format(dia, r"j \d\e F \d\e Y")
 
@@ -239,6 +242,7 @@ def _lineas_documento(documento):
     return f"{cabecera}{recorte}\n{texto or '(sin texto legible)'}"
 
 
+@en_espanol
 def datos_generales(expediente):
     """Datos del asunto, cronología y plazos, sin los documentos."""
     lineas = [
@@ -259,6 +263,7 @@ def datos_generales(expediente):
     return "\n".join(lineas)
 
 
+@en_espanol
 def datos_resumen(expediente):
     lineas = [datos_generales(expediente), "\nDOCUMENTOS (del más reciente al más antiguo)"]
     libre = MAX_DOCUMENTOS
@@ -285,10 +290,11 @@ def resumir_expediente(expediente, usuario):
     respuesta = pedir(usuario, "resumen", expediente.numero, INSTRUCCIONES_RESUMEN, [{"type": "text", "text": texto}])
     resumen = "\n".join(b.text for b in respuesta.content or [] if b.type == "text").replace("\x00", "").strip()
     if not resumen:
-        raise ErrorIA("La IA no ha devuelto ningún texto. Vuelve a intentarlo.")
+        raise ErrorIA(_("La IA no ha devuelto ningún texto. Vuelve a intentarlo."))
     return resumen, hashlib.sha256(datos.encode()).hexdigest()
 
 
+@en_espanol
 def datos_correo(expediente, firma):
     """Lo justo para contar las novedades: ni antecedentes, ni NIF, ni teléfono, ni documentos enteros."""
     lineas = [
@@ -317,7 +323,7 @@ def redactar_correo(expediente, usuario, asunto="", cuerpo=""):
         usuario, "correo", expediente.numero, INSTRUCCIONES_CORREO, [{"type": "text", "text": texto}], CorreoCliente
     )
     if respuesta.parsed_output is None or not respuesta.parsed_output.cuerpo.strip():
-        raise ErrorIA("La IA ha devuelto una respuesta incompleta. Vuelve a intentarlo.")
+        raise ErrorIA(_("La IA ha devuelto una respuesta incompleta. Vuelve a intentarlo."))
     correo = respuesta.parsed_output
     return {"asunto": " ".join(correo.asunto.split())[:150], "cuerpo": correo.cuerpo.strip()}
 

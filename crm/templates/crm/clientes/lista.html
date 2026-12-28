@@ -1,16 +1,16 @@
-{% extends "crm/base.html" %}{% load crm %}
-{% block titulo %}Clientes{% endblock %}
+{% extends "crm/base.html" %}{% load i18n %}{% load crm %}
+{% block titulo %}{% translate "Clientes" %}{% endblock %}
 {% block contenido %}
-<div class="titular"><div><h1>Clientes</h1></div><div class="acciones">{% if user.es_admin %}<a class="boton" href="{% url 'importar' %}">Importar desde Excel</a><a class="boton" href="{% url 'clientes_exportar' %}">Exportar</a>{% endif %}<a class="boton fuerte-b" href="{% url 'cliente_nuevo' %}">Nuevo cliente</a></div></div>
+<div class="titular"><div><h1>{% translate "Clientes" %}</h1></div><div class="acciones">{% if user.es_admin %}<a class="boton" href="{% url 'importar' %}">{% translate "Importar desde Excel" %}</a><a class="boton" href="{% url 'clientes_exportar' %}">{% translate "Exportar" %}</a>{% endif %}<a class="boton fuerte-b" href="{% url 'cliente_nuevo' %}">{% translate "Nuevo cliente" %}</a></div></div>
 <section class="bloque">
-  <form class="filtros"><label class="oculto" for="f-q">Buscar clientes</label><input id="f-q" type="search" name="q" value="{{ consulta }}" placeholder="Nombre, NIF, teléfono o correo">
-    <label class="oculto" for="f-e">Estado</label><select id="f-e" name="estado"><option value="">Todos los estados</option>{% for v, t in estados %}<option value="{{ v }}" {% if v == estado %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
+  <form class="filtros"><label class="oculto" for="f-q">{% translate "Buscar clientes" %}</label><input id="f-q" type="search" name="q" value="{{ consulta }}" placeholder="{% translate "Nombre, NIF, teléfono o correo" %}">
+    <label class="oculto" for="f-e">{% translate "Estado" %}</label><select id="f-e" name="estado"><option value="">{% translate "Todos los estados" %}</option>{% for v, t in estados %}<option value="{{ v }}" {% if v == estado %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
     {% elegir_filas pagina %}
-    <button class="boton solo-icono" aria-label="Buscar" title="Buscar">{% icono "buscar" %}</button>{% if consulta or estado %}<a class="boton" href="{% url 'clientes' %}">Quitar filtros</a>{% endif %}</form>
-  {% if pagina.object_list %}<div class="tabla-caja"><table class="apilable"><thead><tr><th>Cliente</th><th>Teléfono</th><th>NIF</th><th>Expedientes en curso</th><th>Estado</th></tr></thead><tbody>
-  {% for c in pagina %}<tr><td><a class="fuerte" href="{{ c.get_absolute_url }}">{{ c }}</a><br><span class="suave pequeno">{{ c.email }}</span></td><td class="numero">{{ c.telefono }}</td><td class="numero" data-titulo="NIF">{{ c.nif }}</td><td class="numero" data-titulo="Expedientes en curso">{{ c.en_curso }}</td><td><span class="etiqueta {% if c.estado == 'activo' %}verde{% elif c.estado == 'potencial' %}ambar{% endif %}">{{ c.get_estado_display }}</span></td></tr>{% endfor %}
+    <button class="boton solo-icono" aria-label="{% translate "Buscar" %}" title="{% translate "Buscar" %}">{% icono "buscar" %}</button>{% if consulta or estado %}<a class="boton" href="{% url 'clientes' %}">{% translate "Quitar filtros" %}</a>{% endif %}</form>
+  {% if pagina.object_list %}<div class="tabla-caja"><table class="apilable"><thead><tr><th>{% translate "Cliente" %}</th><th>{% translate "Teléfono" %}</th><th>{% translate "NIF" %}</th><th>{% translate "Expedientes en curso" %}</th><th>{% translate "Estado" %}</th></tr></thead><tbody>
+  {% for c in pagina %}<tr><td><a class="fuerte" href="{{ c.get_absolute_url }}">{{ c }}</a><br><span class="suave pequeno">{{ c.email }}</span></td><td class="numero">{{ c.telefono }}</td><td class="numero" data-titulo="{% translate "NIF" %}">{{ c.nif }}</td><td class="numero" data-titulo="{% translate "Expedientes en curso" %}">{{ c.en_curso }}</td><td><span class="etiqueta {% if c.estado == 'activo' %}verde{% elif c.estado == 'potencial' %}ambar{% endif %}">{{ c.get_estado_display }}</span></td></tr>{% endfor %}
   </tbody></table></div>{% include "crm/piezas/paginas.html" %}
-  {% elif consulta or estado %}<p class="vacio">Ningún cliente coincide con esos filtros.</p>
-  {% else %}<div class="vacio"><p>Aún no hay clientes. Da de alta al primero o tráelos desde un Excel.</p></div>{% endif %}
+  {% elif consulta or estado %}<p class="vacio">{% translate "Ningún cliente coincide con esos filtros." %}</p>
+  {% else %}<div class="vacio"><p>{% translate "Aún no hay clientes. Da de alta al primero o tráelos desde un Excel." %}</p></div>{% endif %}
 </section>
 {% endblock %}

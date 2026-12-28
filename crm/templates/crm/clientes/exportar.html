@@ -1,23 +1,23 @@
-{% extends "crm/base.html" %}{% load crm %}
-{% block titulo %}Exportar clientes{% endblock %}
+{% extends "crm/base.html" %}{% load i18n %}{% load crm %}
+{% block titulo %}{% translate "Exportar clientes" %}{% endblock %}
 {% block contenido %}
-<div class="titular"><div><p><a href="{% url 'clientes' %}">Clientes</a></p><h1>Exportar clientes</h1><p class="suave">Elige a quién y qué datos. Llévate solo lo que vayas a necesitar.</p></div></div>
+<div class="titular"><div><p><a href="{% url 'clientes' %}">{% translate "Clientes" %}</a></p><h1>{% translate "Exportar clientes" %}</h1><p class="suave">{% translate "Elige a quién y qué datos. Llévate solo lo que vayas a necesitar." %}</p></div></div>
 {% if pagina.object_list %}<form method="post" class="dos" data-descarga>{% csrf_token %}
-  <section class="bloque"><header><h2>Clientes</h2><span class="suave" data-cuenta aria-live="polite"></span></header>
-    <div class="filtros"><label class="oculto" for="f-lista">Buscar en esta lista</label><span class="con-lupa">{% icono "buscar" %}<input id="f-lista" type="search" data-filtra="#elegibles" placeholder="Buscar en esta lista"></span><label class="casilla"><input type="checkbox" data-todos> <span>Marcar todo{% if pagina.has_other_pages %} en esta página{% endif %}</span></label></div>
+  <section class="bloque"><header><h2>{% translate "Clientes" %}</h2><span class="suave" data-cuenta="{% translate "MARCADOS de TOTAL marcados" %}" aria-live="polite"></span></header>
+    <div class="filtros"><label class="oculto" for="f-lista">{% translate "Buscar en esta lista" %}</label><span class="con-lupa">{% icono "buscar" %}<input id="f-lista" type="search" data-filtra="#elegibles" data-encontrados="{% translate "Marcar los encontrados" %}" placeholder="{% translate "Buscar en esta lista" %}"></span><label class="casilla"><input type="checkbox" data-todos> <span>{% translate "Marcar todo" %}{% if pagina.has_other_pages %} {% translate "en esta página" %}{% endif %}</span></label></div>
     <ul class="filas elegibles" id="elegibles">{% for c in pagina %}<li><label class="casilla"><input type="checkbox" name="cliente" value="{{ c.pk }}" {% if c.pk in elegidos %}checked{% endif %}><span><b>{{ c }}</b><br><span class="suave pequeno">{{ c.get_estado_display }}{% if c.ciudad %}, {{ c.ciudad }}{% endif %}</span></span></label></li>{% endfor %}</ul>
     {% include "crm/piezas/paginas.html" %}</section>
   <div class="apilado">
-    <section class="bloque"><header><h2>Datos</h2></header><div class="relleno">
-      <p class="suave">El nombre va siempre. Las notas, los expedientes y los documentos no se exportan.</p>
+    <section class="bloque"><header><h2>{% translate "Datos" %}</h2></header><div class="relleno">
+      <p class="suave">{% translate "El nombre va siempre. Las notas, los expedientes y los documentos no se exportan." %}</p>
       {% for clave, nombre in opcionales %}<label class="casilla"><input type="checkbox" name="dato" value="{{ clave }}" {% if clave in datos %}checked{% endif %}> {{ nombre }}</label>{% endfor %}</div></section>
-    <section class="bloque"><header><h2>Archivo</h2></header><div class="relleno">
-      <label class="casilla"><input type="radio" name="formato" value="xlsx" checked><span>Excel (.xlsx)<br><span class="suave pequeno">Otro despacho puede importarlo en {{ nombre_app }}.</span></span></label>
-      <label class="casilla"><input type="radio" name="formato" value="csv"><span>CSV (.csv)<br><span class="suave pequeno">También se puede importar, y lo abren otros programas.</span></span></label>
-      <label class="casilla"><input type="radio" name="formato" value="txt"><span>Texto (.txt)<br><span class="suave pequeno">Una ficha detrás de otra, para leer o imprimir.</span></span></label>
-      <p class="suave pequeno">Son datos personales: compártelos solo si tienes base legal para hacerlo y borra el archivo cuando ya no haga falta.</p>
-      <div><button class="boton fuerte-b">Descargar</button></div></div></section>
-    {% if anteriores %}<section class="bloque"><header><h2>Últimas exportaciones</h2></header><ul class="filas">{% for e in anteriores %}<li><div>{{ e.usuario|default:"Usuario eliminado" }}, {{ e.clientes }} cliente{{ e.clientes|pluralize }} en .{{ e.formato }}<br><span class="suave pequeno">{{ e.creado|date:"j \d\e F, H:i" }}. {{ e.datos }}</span></div></li>{% endfor %}</ul></section>{% endif %}
+    <section class="bloque"><header><h2>{% translate "Archivo" %}</h2></header><div class="relleno">
+      <label class="casilla"><input type="radio" name="formato" value="xlsx" checked><span>{% translate "Excel (.xlsx)" %}<br><span class="suave pequeno">{% blocktranslate %}Otro despacho puede importarlo en {{ nombre_app }}.{% endblocktranslate %}</span></span></label>
+      <label class="casilla"><input type="radio" name="formato" value="csv"><span>{% translate "CSV (.csv)" %}<br><span class="suave pequeno">{% translate "También se puede importar, y lo abren otros programas." %}</span></span></label>
+      <label class="casilla"><input type="radio" name="formato" value="txt"><span>{% translate "Texto (.txt)" %}<br><span class="suave pequeno">{% translate "Una ficha detrás de otra, para leer o imprimir." %}</span></span></label>
+      <p class="suave pequeno">{% translate "Son datos personales: compártelos solo si tienes base legal para hacerlo y borra el archivo cuando ya no haga falta." %}</p>
+      <div><button class="boton fuerte-b">{% translate "Descargar" %}</button></div></div></section>
+    {% if anteriores %}<section class="bloque"><header><h2>{% translate "Últimas exportaciones" %}</h2></header><ul class="filas">{% for e in anteriores %}<li><div>{% blocktranslate count n=e.clientes with usuario=e.usuario|default:_("Usuario eliminado") formato=e.formato %}{{ usuario }}, {{ n }} cliente en .{{ formato }}{% plural %}{{ usuario }}, {{ n }} clientes en .{{ formato }}{% endblocktranslate %}<br><span class="suave pequeno">{{ e.creado|date:_("j \d\e F, H:i") }}. {{ e.datos|traducir_lista }}</span></div></li>{% endfor %}</ul></section>{% endif %}
   </div>
-</form>{% else %}<p class="vacio">Aún no hay clientes que exportar.</p>{% endif %}
+</form>{% else %}<p class="vacio">{% translate "Aún no hay clientes que exportar." %}</p>{% endif %}
 {% endblock %}

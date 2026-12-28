@@ -1,10 +1,10 @@
-{% extends "crm/base.html" %}{% load crm %}
-{% block titulo %}Editar plazo{% endblock %}
+{% extends "crm/base.html" %}{% load i18n %}{% load crm %}
+{% block titulo %}{% translate "Editar plazo" %}{% endblock %}
 {% block contenido %}
-<div class="titular"><div><p class="num"><a href="{{ plazo.expediente.get_absolute_url }}?ver=plazos">{{ plazo.expediente.numero }}, {{ plazo.expediente.titulo }}</a></p><h1>Editar plazo</h1></div></div>
+<div class="titular"><div><p class="num"><a href="{{ plazo.expediente.get_absolute_url }}?ver=plazos">{{ plazo.expediente.numero }}, {{ plazo.expediente.titulo }}</a></p><h1>{% translate "Editar plazo" %}</h1></div></div>
 <form method="post" class="bloque relleno" novalidate>{% csrf_token %}<input type="hidden" name="volver" value="{{ volver }}">
   <div class="formulario">{% campo formulario.titulo "ancho" %}{% campo formulario.vence %}{% campo formulario.hora %}</div>
-  {% if plazo.notificado %}<p class="suave pequeno">Esta fecha se calculó a partir de la notificación. Si la cambias, quedará anotado quién lo hizo y cuál era la anterior.</p>{% endif %}
-  <div class="acciones"><button class="boton fuerte-b">Guardar</button><a class="boton" href="{% if volver == 'expediente' %}{{ plazo.expediente.get_absolute_url }}?ver=plazos{% else %}{% url 'plazos' %}{% endif %}">Cancelar</a></div>
+  {% if plazo.notificado %}<p class="suave pequeno">{% translate "Esta fecha se calculó a partir de la notificación. Si la cambias, quedará anotado quién lo hizo y cuál era la anterior." %}</p>{% endif %}
+  <div class="acciones"><button class="boton fuerte-b">{% translate "Guardar" %}</button><a class="boton" href="{% if volver == 'expediente' %}{{ plazo.expediente.get_absolute_url }}?ver=plazos{% else %}{% url 'plazos' %}{% endif %}">{% translate "Cancelar" %}</a></div>
 </form>
 {% endblock %}

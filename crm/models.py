@@ -7,19 +7,23 @@ Todo cuelga de un Despacho. Las vistas nunca consultan un modelo directamente: u
 import uuid
 from datetime import timedelta
 
+from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.contrib.postgres.indexes import GinIndex, OpClass
 from django.db import models, transaction
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
+from django.utils.translation import ngettext
 
+from .services.idiomas import en_espanol, mostrar
 from .services.nif import limpiar_nif
 from .services.texto import normalizar
 
 
 class Despacho(models.Model):
     nombre = models.CharField(max_length=150)
-    es_demo = models.BooleanField("datos de demostración", default=False)
+    es_demo = models.BooleanField(_("datos de demostración"), default=False)
     creado = models.DateTimeField(auto_now_add=True)
 
     @classmethod
@@ -33,14 +37,15 @@ class Despacho(models.Model):
 
 class Usuario(AbstractUser):
     class Rol(models.TextChoices):
-        ADMIN = "admin", "Administrador"
-        ABOGADO = "abogado", "Abogado"
+        ADMIN = "admin", _("Administrador")
+        ABOGADO = "abogado", _("Abogado")
 
     despacho = models.ForeignKey(
         Despacho, on_delete=models.CASCADE, null=True, blank=True, related_name="usuarios"
     )
-    rol = models.CharField(max_length=10, choices=Rol.choices, default=Rol.ABOGADO)
-    puede_editar_plazos = models.BooleanField("puede cambiar y borrar plazos", default=True, db_default=True)
+    rol = models.CharField(_("rol"), max_length=10, choices=Rol.choices, default=Rol.ABOGADO)
+    puede_editar_plazos = models.BooleanField(_("puede cambiar y borrar plazos"), default=True, db_default=True)
+    idioma = models.CharField(_("idioma"), max_length=5, choices=settings.LANGUAGES, default="es", db_default="es")
 
     @property
     def es_admin(self):
@@ -62,8 +67,8 @@ class Festivo(models.Model):
     """Festivo autonómico o local del despacho."""
 
     despacho = models.ForeignKey(Despacho, on_delete=models.CASCADE, related_name="festivos")
-    fecha = models.DateField()
-    nombre = models.CharField(max_length=80)
+    fecha = models.DateField(_("fecha"))
+    nombre = models.CharField(_("nombre"), max_length=80)
 
     class Meta:
         ordering = ["fecha"]
@@ -170,25 +175,25 @@ def actualizar_busqueda(fichas, *relaciones):
 
 class Cliente(Ficha):
     class Tipo(models.TextChoices):
-        PERSONA = "persona", "Persona física"
-        EMPRESA = "empresa", "Empresa"
+        PERSONA = "persona", _("Persona física")
+        EMPRESA = "empresa", _("Empresa")
 
     class Estado(models.TextChoices):
-        ACTIVO = "activo", "Activo"
-        POTENCIAL = "potencial", "Potencial"
-        INACTIVO = "inactivo", "Inactivo"
+        ACTIVO = "activo", _("Activo")
+        POTENCIAL = "potencial", _("Potencial")
+        INACTIVO = "inactivo", _("Inactivo")
 
-    tipo = models.CharField(max_length=10, choices=Tipo.choices, default=Tipo.PERSONA)
-    nombre = models.CharField("nombre o razón social", max_length=150)
-    apellidos = models.CharField(max_length=150, blank=True)
-    nif = models.CharField("NIF, NIE o CIF", max_length=15, blank=True)
-    email = models.EmailField("correo", blank=True)
-    telefono = models.CharField("teléfono", max_length=30, blank=True)
-    direccion = models.CharField("dirección", max_length=200, blank=True)
-    ciudad = models.CharField(max_length=80, blank=True)
-    estado = models.CharField(max_length=10, choices=Estado.choices, default=Estado.ACTIVO)
-    rgpd_firmado = models.BooleanField("ha firmado el consentimiento RGPD", default=False)
-    notas = models.TextField(blank=True)
+    tipo = models.CharField(_("tipo"), max_length=10, choices=Tipo.choices, default=Tipo.PERSONA)
+    nombre = models.CharField(_("nombre o razón social"), max_length=150)
+    apellidos = models.CharField(_("apellidos"), max_length=150, blank=True)
+    nif = models.CharField(_("NIF, NIE o CIF"), max_length=15, blank=True)
+    email = models.EmailField(_("correo"), blank=True)
+    telefono = models.CharField(_("teléfono"), max_length=30, blank=True)
+    direccion = models.CharField(_("dirección"), max_length=200, blank=True)
+    ciudad = models.CharField(_("ciudad"), max_length=80, blank=True)
+    estado = models.CharField(_("estado"), max_length=10, choices=Estado.choices, default=Estado.ACTIVO)
+    rgpd_firmado = models.BooleanField(_("ha firmado el consentimiento RGPD"), default=False)
+    notas = models.TextField(_("notas"), blank=True)
 
     class Meta:
         ordering = ["nombre", "apellidos"]
@@ -227,43 +232,44 @@ class Cliente(Ficha):
 
 class Expediente(Ficha):
     class Estado(models.TextChoices):
-        ABIERTO = "abierto", "Abierto"
-        TRAMITE = "tramite", "En trámite"
-        SUSPENDIDO = "suspendido", "Suspendido"
-        CERRADO = "cerrado", "Cerrado"
+        ABIERTO = "abierto", _("Abierto")
+        TRAMITE = "tramite", _("En trámite")
+        SUSPENDIDO = "suspendido", _("Suspendido")
+        CERRADO = "cerrado", _("Cerrado")
 
     class Jurisdiccion(models.TextChoices):
-        CIVIL = "civil", "Civil"
-        FAMILIA = "familia", "Familia"
-        MERCANTIL = "mercantil", "Mercantil"
-        SOCIAL = "social", "Social"
-        PENAL = "penal", "Penal"
-        CONTENCIOSO = "contencioso", "Contencioso-administrativo"
-        ADMINISTRATIVA = "administrativa", "Vía administrativa"
-        EXTRAJUDICIAL = "extrajudicial", "Extrajudicial"
+        CIVIL = "civil", _("Civil")
+        FAMILIA = "familia", _("Familia")
+        MERCANTIL = "mercantil", _("Mercantil")
+        SOCIAL = "social", _("Social")
+        PENAL = "penal", _("Penal")
+        CONTENCIOSO = "contencioso", _("Contencioso-administrativo")
+        ADMINISTRATIVA = "administrativa", _("Vía administrativa")
+        EXTRAJUDICIAL = "extrajudicial", _("Extrajudicial")
 
     EN_CURSO = [Estado.ABIERTO, Estado.TRAMITE, Estado.SUSPENDIDO]
 
-    cliente = models.ForeignKey(Cliente, on_delete=models.RESTRICT, related_name="expedientes")
-    numero = models.CharField("número", max_length=30, blank=True)
-    titulo = models.CharField("título del asunto", max_length=200)
+    cliente = models.ForeignKey(Cliente, on_delete=models.RESTRICT, related_name="expedientes", verbose_name=_("cliente"))
+    numero = models.CharField(_("número"), max_length=30, blank=True)
+    titulo = models.CharField(_("título del asunto"), max_length=200)
     jurisdiccion = models.CharField(
-        "jurisdicción", max_length=20, choices=Jurisdiccion.choices, default=Jurisdiccion.CIVIL
+        _("jurisdicción"), max_length=20, choices=Jurisdiccion.choices, default=Jurisdiccion.CIVIL
     )
-    estado = models.CharField(max_length=12, choices=Estado.choices, default=Estado.ABIERTO)
-    organo = models.CharField("órgano judicial o administrativo", max_length=200, blank=True)
-    autos = models.CharField("número de autos", max_length=60, blank=True)
-    parte_contraria = models.CharField(max_length=200, blank=True)
-    letrado_contrario = models.CharField(max_length=150, blank=True)
+    estado = models.CharField(_("estado"), max_length=12, choices=Estado.choices, default=Estado.ABIERTO)
+    organo = models.CharField(_("órgano judicial o administrativo"), max_length=200, blank=True)
+    autos = models.CharField(_("número de autos"), max_length=60, blank=True)
+    parte_contraria = models.CharField(_("parte contraria"), max_length=200, blank=True)
+    letrado_contrario = models.CharField(_("letrado contrario"), max_length=150, blank=True)
     responsable = models.ForeignKey(
-        Usuario, on_delete=models.SET_NULL, null=True, blank=True, related_name="expedientes"
+        Usuario, on_delete=models.SET_NULL, null=True, blank=True, related_name="expedientes",
+        verbose_name=_("responsable"),
     )
-    fecha_apertura = models.DateField("fecha de apertura", default=timezone.localdate)
-    descripcion = models.TextField("descripción y antecedentes", blank=True)
+    fecha_apertura = models.DateField(_("fecha de apertura"), default=timezone.localdate)
+    descripcion = models.TextField(_("descripción y antecedentes"), blank=True)
     resumen_ia = models.TextField(blank=True, editable=False)
     resumen_ia_en = models.DateTimeField(null=True, blank=True, editable=False)
     resumen_ia_huella = models.CharField(max_length=64, blank=True, default="", db_default="", editable=False)
-    correo_ia = models.JSONField("borrador de correo al cliente", null=True, blank=True, editable=False)
+    correo_ia = models.JSONField(_("borrador de correo al cliente"), null=True, blank=True, editable=False)
 
     objects = ExpedientesManager()
 
@@ -325,25 +331,43 @@ class Actuacion(models.Model):
     """Una línea de la cronología del expediente."""
 
     class Tipo(models.TextChoices):
-        NOTA = "nota", "Nota"
-        LLAMADA = "llamada", "Llamada"
-        REUNION = "reunion", "Reunión"
-        ESCRITO = "escrito", "Escrito presentado"
-        NOTIFICACION = "notificacion", "Notificación"
-        RESOLUCION = "resolucion", "Resolución"
-        VISTA = "vista", "Vista o juicio"
-        CORREO = "correo", "Correo"
+        NOTA = "nota", _("Nota")
+        LLAMADA = "llamada", _("Llamada")
+        REUNION = "reunion", _("Reunión")
+        ESCRITO = "escrito", _("Escrito presentado")
+        NOTIFICACION = "notificacion", _("Notificación")
+        RESOLUCION = "resolucion", _("Resolución")
+        VISTA = "vista", _("Vista o juicio")
+        CORREO = "correo", _("Correo")
 
     expediente = models.ForeignKey(Expediente, on_delete=models.CASCADE, related_name="actuaciones")
-    tipo = models.CharField(max_length=15, choices=Tipo.choices, default=Tipo.NOTA)
-    titulo = models.CharField("título", max_length=200)
-    detalle = models.TextField(blank=True)
-    fecha = models.DateField(default=timezone.localdate)
+    tipo = models.CharField(_("tipo"), max_length=15, choices=Tipo.choices, default=Tipo.NOTA)
+    titulo = models.CharField(_("título"), max_length=200)
+    detalle = models.TextField(_("detalle"), blank=True)
+    mensaje = models.JSONField(null=True, blank=True, editable=False)  # Título y detalle traducibles, si la crea la aplicación.
+    fecha = models.DateField(_("fecha"), default=timezone.localdate)
     autor = models.ForeignKey(Usuario, on_delete=models.SET_NULL, null=True)
     creado = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["-fecha", "-id"]
+
+    @classmethod
+    @en_espanol
+    def anotar(cls, expediente, autor, titulo, detalle="", tipo=Tipo.NOTA):
+        """Línea que escribe la aplicación. `titulo` y `detalle` son textos `guardable`."""
+        return cls.objects.create(
+            expediente=expediente, autor=autor, tipo=tipo, titulo=mostrar(titulo)[:200], detalle=mostrar(detalle),
+            mensaje={"titulo": titulo, "detalle": detalle},
+        )
+
+    @property
+    def titulo_visible(self):
+        return mostrar(self.mensaje["titulo"]) if self.mensaje else self.titulo
+
+    @property
+    def detalle_visible(self):
+        return mostrar(self.mensaje["detalle"]) if self.mensaje else self.detalle
 
     def __str__(self):
         return self.titulo
@@ -357,21 +381,22 @@ def ruta_archivo(documento, nombre_original):
 
 class Documento(Ficha):
     class Categoria(models.TextChoices):
-        ESCRITO = "escrito", "Escrito"
-        RESOLUCION = "resolucion", "Resolución"
-        NOTIFICACION = "notificacion", "Notificación"
-        PRUEBA = "prueba", "Prueba"
-        CONTRATO = "contrato", "Contrato"
-        IDENTIDAD = "identidad", "Identidad y poderes"
-        FACTURA = "factura", "Factura"
-        OTRO = "otro", "Otro"
+        ESCRITO = "escrito", _("Escrito")
+        RESOLUCION = "resolucion", _("Resolución")
+        NOTIFICACION = "notificacion", _("Notificación")
+        PRUEBA = "prueba", _("Prueba")
+        CONTRATO = "contrato", _("Contrato")
+        IDENTIDAD = "identidad", _("Identidad y poderes")
+        FACTURA = "factura", _("Factura")
+        OTRO = "otro", _("Otro")
 
     cliente = models.ForeignKey(Cliente, on_delete=models.RESTRICT, related_name="documentos")
     expediente = models.ForeignKey(
-        Expediente, on_delete=models.RESTRICT, null=True, blank=True, related_name="documentos"
+        Expediente, on_delete=models.RESTRICT, null=True, blank=True, related_name="documentos",
+        verbose_name=_("expediente"),
     )
-    nombre = models.CharField(max_length=200)
-    categoria = models.CharField("categoría", max_length=15, choices=Categoria.choices, default=Categoria.OTRO)
+    nombre = models.CharField(_("nombre"), max_length=200)
+    categoria = models.CharField(_("categoría"), max_length=15, choices=Categoria.choices, default=Categoria.OTRO)
     archivo = models.FileField(upload_to=ruta_archivo, max_length=200)
     extension = models.CharField(max_length=5)
     tamano = models.PositiveIntegerField()
@@ -434,16 +459,16 @@ class PlazoQuerySet(models.QuerySet):
 
 
 class Plazo(models.Model):
-    expediente = models.ForeignKey(Expediente, on_delete=models.CASCADE, related_name="plazos")
-    titulo = models.CharField("trámite", max_length=200)
-    vence = models.DateField()
-    hora = models.TimeField(null=True, blank=True)  # Solo en juicios, vistas y citas.
-    notificado = models.DateField("fecha de notificación", null=True, blank=True)
+    expediente = models.ForeignKey(Expediente, on_delete=models.CASCADE, related_name="plazos", verbose_name=_("expediente"))
+    titulo = models.CharField(_("trámite"), max_length=200)
+    vence = models.DateField(_("vence"))
+    hora = models.TimeField(_("hora"), null=True, blank=True)  # Solo en juicios, vistas y citas.
+    notificado = models.DateField(_("fecha de notificación"), null=True, blank=True)
     explicacion = models.JSONField(default=list, blank=True)
     documento = models.ForeignKey(
         Documento, on_delete=models.SET_NULL, null=True, blank=True, related_name="plazos"
     )
-    cita = models.TextField("frase del documento", blank=True)
+    cita = models.TextField(_("frase del documento"), blank=True)
     creado_por = models.ForeignKey(Usuario, on_delete=models.SET_NULL, null=True)
     cumplido_en = models.DateTimeField(null=True, blank=True)
     creado = models.DateTimeField(auto_now_add=True)
@@ -469,10 +494,10 @@ class Plazo(models.Model):
     def cuanto_queda(self):
         dias = self.dias_restantes
         if self.cumplido_en:
-            return "Cumplido"
+            return _("Cumplido")
         if dias < 0:
-            return f"Venció hace {-dias} día{'s' if dias != -1 else ''}"
-        return {0: "Vence hoy", 1: "Vence mañana"}.get(dias, f"En {dias} días")
+            return ngettext("Venció hace %(dias)s día", "Venció hace %(dias)s días", -dias) % {"dias": -dias}
+        return {0: _("Vence hoy"), 1: _("Vence mañana")}.get(dias) or _("En %(dias)s días") % {"dias": dias}
 
     def __str__(self):
         return f"{self.titulo} ({self.vence:%d/%m/%Y})"
@@ -491,23 +516,24 @@ class Aviso(models.Model):
     """Lo que enseña la campanita. Solo se crea para la persona responsable del expediente."""
 
     class Tipo(models.TextChoices):
-        ASIGNADO = "asignado", "Asignación"
-        CAMBIO = "cambio", "Cambio"
-        DOCUMENTO = "documento", "Documento nuevo"
-        PLAZO = "plazo", "Plazo nuevo o cambiado"
-        VENCE = "vence", "Vencimiento"
+        ASIGNADO = "asignado", _("Asignación")
+        CAMBIO = "cambio", _("Cambio")
+        DOCUMENTO = "documento", _("Documento nuevo")
+        PLAZO = "plazo", _("Plazo nuevo o cambiado")
+        VENCE = "vence", _("Vencimiento")
 
     usuario = models.ForeignKey(Usuario, on_delete=models.CASCADE, related_name="avisos")
     autor = models.ForeignKey(Usuario, on_delete=models.SET_NULL, null=True, related_name="+")
     tipo = models.CharField(max_length=10, choices=Tipo.choices)
     texto = models.CharField(max_length=300)
-    hecho = models.CharField("lo que se cuenta por correo", max_length=200, blank=True, default="", db_default="")
+    mensaje = models.JSONField(null=True, blank=True)  # Lo mismo, traducible: autor, hecho y detalle.
+    hecho = models.CharField(_("lo que se cuenta por correo"), max_length=200, blank=True, default="", db_default="")
     expediente = models.ForeignKey(Expediente, on_delete=models.CASCADE, null=True, blank=True)
-    destino = models.CharField("parte del expediente que abre", max_length=40, blank=True)
+    destino = models.CharField(_("parte del expediente que abre"), max_length=40, blank=True)
     plazo = models.ForeignKey(Plazo, on_delete=models.CASCADE, null=True, blank=True)
     creado = models.DateTimeField(auto_now_add=True)
     leido_en = models.DateTimeField(null=True, blank=True)
-    enviado_en = models.DateTimeField("enviado por correo", null=True, blank=True)
+    enviado_en = models.DateTimeField(_("enviado por correo"), null=True, blank=True)
 
     objects = AvisoQuerySet.as_manager()
 
@@ -518,6 +544,10 @@ class Aviso(models.Model):
             # La tarea diaria puede repetirse sin avisar dos veces del mismo plazo.
             models.UniqueConstraint(fields=["usuario", "plazo"], name="aviso_plazo_unico")
         ]
+
+    @property
+    def visible(self):
+        return mostrar(self.mensaje) if self.mensaje else self.texto
 
     def __str__(self):
         return self.texto

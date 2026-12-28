@@ -3,11 +3,14 @@ from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_noop
 from django.views.decorators.http import require_POST
 
 from ..forms import CalculadoraForm, PlazoEditarForm, PlazoForm
 from ..models import Actuacion, Aviso, Expediente, Plazo
 from ..services import avisos
+from ..services.idiomas import guardable
 from .comun import Filtro, acceso, leer_fecha, paginar
 
 
@@ -42,7 +45,7 @@ def lista(request):
 def crear(request):
     formulario = PlazoForm(request.POST, usuario=request.user)
     if not formulario.is_valid():
-        messages.error(request, "No se ha guardado el plazo. Elige un expediente, un trámite y una fecha.")
+        messages.error(request, _("No se ha guardado el plazo. Elige un expediente, un trámite y una fecha."))
         return redirect("plazos")
     plazo = formulario.save(commit=False)
     plazo.creado_por = request.user
@@ -54,10 +57,11 @@ def crear(request):
             plazo.explicacion = resultado.explicacion()
     plazo.save()
     avisos.cambio(
-        request, plazo.expediente, f"ha añadido un plazo que vence el {plazo.vence:%d/%m/%Y}", f": «{plazo.titulo}»",
+        request, plazo.expediente, guardable(gettext_noop("ha añadido un plazo que vence el %(vence)s"), vence=f"{plazo.vence:%d/%m/%Y}"),
+        plazo.titulo,
         "?ver=plazos", Aviso.Tipo.PLAZO,
     )
-    messages.success(request, f"Plazo guardado: vence el {plazo.vence:%d/%m/%Y}.")
+    messages.success(request, _("Plazo guardado: vence el %(vence)s.") % {"vence": f"{plazo.vence:%d/%m/%Y}"})
     return redirect(f"{plazo.expediente.get_absolute_url()}?ver=plazos")
 
 
@@ -76,20 +80,24 @@ def editar(request, pk):
     if request.method == "POST" and formulario.is_valid():
         if formulario.has_changed():
             if "vence" in formulario.changed_data:
-                cambio = f"{request.user} cambió la fecha a mano: antes vencía el {antes:%d/%m/%Y}."
+                fechas = {"vence": f"{plazo.vence:%d/%m/%Y}", "antes": f"{antes:%d/%m/%Y}"}
+                cambio = guardable(
+                    gettext_noop("%(persona)s cambió la fecha a mano: antes vencía el %(antes)s."),
+                    persona=str(request.user), antes=fechas["antes"],
+                )
                 plazo.explicacion = [cambio, *plazo.explicacion]
-                Actuacion.objects.create(
-                    expediente=plazo.expediente, autor=request.user, titulo=f"Plazo cambiado: {plazo.titulo}"[:200],
-                    detalle=f"Vence el {plazo.vence:%d/%m/%Y}. Antes vencía el {antes:%d/%m/%Y}.",
+                Actuacion.anotar(
+                    plazo.expediente, request.user, guardable(gettext_noop("Plazo cambiado: %(tramite)s"), tramite=plazo.titulo),
+                    guardable(gettext_noop("Vence el %(vence)s. Antes vencía el %(antes)s."), **fechas),
                 )
                 # Con otra fecha hay que volver a avisar cuando se acerque.
                 Aviso.objects.filter(plazo=plazo).delete()
             formulario.save()
             avisos.cambio(
-                request, plazo.expediente, f"ha cambiado un plazo, que vence el {plazo.vence:%d/%m/%Y}", f": «{plazo.titulo}»",
+                request, plazo.expediente, guardable(gettext_noop("ha cambiado un plazo, que vence el %(vence)s"), vence=f"{plazo.vence:%d/%m/%Y}"), plazo.titulo,
                 "?ver=plazos", Aviso.Tipo.PLAZO,
             )
-        messages.success(request, "Plazo actualizado.")
+        messages.success(request, _("Plazo actualizado."))
         if volver == "expediente":
             return redirect(f"{plazo.expediente.get_absolute_url()}?ver=plazos")
         return redirect("plazos")
@@ -103,14 +111,14 @@ def cambiar(request, pk):
     if request.POST.get("accion") == "borrar":
         _exigir_edicion(request.user)
         plazo.delete()
-        hecho = "ha borrado"
-        messages.success(request, "Plazo borrado.")
+        hecho = gettext_noop("ha borrado un plazo")
+        messages.success(request, _("Plazo borrado."))
     else:
         plazo.cumplido_en = None if plazo.cumplido_en else timezone.now()
         plazo.save(update_fields=["cumplido_en"])
-        hecho = "ha marcado como hecho" if plazo.cumplido_en else "ha reabierto"
-        messages.success(request, "Plazo cumplido." if plazo.cumplido_en else "El plazo vuelve a estar pendiente.")
-    avisos.cambio(request, plazo.expediente, f"{hecho} un plazo", f": «{plazo.titulo}»", "?ver=plazos")
+        hecho = gettext_noop("ha marcado como hecho un plazo") if plazo.cumplido_en else gettext_noop("ha reabierto un plazo")
+        messages.success(request, _("Plazo cumplido.") if plazo.cumplido_en else _("El plazo vuelve a estar pendiente."))
+    avisos.cambio(request, plazo.expediente, guardable(hecho), plazo.titulo, "?ver=plazos")
     if request.POST.get("volver") == "expediente":
         return redirect(f"{plazo.expediente.get_absolute_url()}?ver=plazos")
     de = Filtro(request).parametro

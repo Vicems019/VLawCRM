@@ -1,48 +1,48 @@
-{% load static crm %}<!doctype html>
-<html lang="es">
+{% load i18n %}{% load static crm %}<!doctype html>
+{% get_current_language as LANGUAGE_CODE %}<html lang="{{ LANGUAGE_CODE }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>{% block titulo %}Inicio{% endblock %} · {{ nombre_app }}</title>
+  <title>{% block titulo %}{% translate "Inicio" %}{% endblock %} · {{ nombre_app }}</title>
   <link rel="icon" href="{% static 'crm/icono.svg' %}">
   <link rel="stylesheet" href="{% static 'crm/estilos.css' %}">
   <script src="{% static 'crm/app.js' %}" defer></script>
 </head>
 <body>
 {% block cuerpo %}
-<a class="saltar" href="#contenido">Saltar al contenido</a>
+<a class="saltar" href="#contenido">{% translate "Saltar al contenido" %}</a>
 <header class="barra">
   <a class="marca" href="{% url 'panel' %}">{{ nombre_app|slice:":-3" }}<span>{{ nombre_app|slice:"-3:" }}</span></a>
   {% with seccion=request.path %}
   <div class="menu-caja">
   <button class="flecha" type="button" data-mover="-1" tabindex="-1" aria-hidden="true" hidden></button>
-  <nav class="menu" aria-label="Principal">
-    <a href="{% url 'panel' %}" {% if seccion == '/' %}aria-current="page"{% endif %}>Agenda</a>
-    <a href="{% url 'clientes' %}" {% if '/clientes/' in seccion %}aria-current="page"{% endif %}>Clientes</a>
-    <a href="{% url 'expedientes' %}" {% if '/expedientes/' in seccion %}aria-current="page"{% endif %}>Expedientes</a>
-    <a href="{% url 'documentos' %}" {% if '/documentos/' in seccion %}aria-current="page"{% endif %}>Documentos</a>
-    <a href="{% url 'plazos' %}" {% if '/plazos/' in seccion %}aria-current="page"{% endif %}>Plazos{% if plazos_vencidos %} <span class="cuenta" title="Plazos vencidos">{{ plazos_vencidos }}<span class="oculto"> vencidos</span></span>{% endif %}</a>
+  <nav class="menu" aria-label="{% translate "Principal" %}">
+    <a href="{% url 'panel' %}" {% if seccion == '/' %}aria-current="page"{% endif %}>{% translate "Agenda" %}</a>
+    <a href="{% url 'clientes' %}" {% if '/clientes/' in seccion %}aria-current="page"{% endif %}>{% translate "Clientes" %}</a>
+    <a href="{% url 'expedientes' %}" {% if '/expedientes/' in seccion %}aria-current="page"{% endif %}>{% translate "Expedientes" %}</a>
+    <a href="{% url 'documentos' %}" {% if '/documentos/' in seccion %}aria-current="page"{% endif %}>{% translate "Documentos" %}</a>
+    <a href="{% url 'plazos' %}" {% if '/plazos/' in seccion %}aria-current="page"{% endif %}>{% translate "Plazos" %}{% if plazos_vencidos %} <span class="cuenta" title="{% translate "Plazos vencidos" %}">{{ plazos_vencidos }}<span class="oculto"> {% translate "vencidos" %}</span></span>{% endif %}</a>
   </nav>
   <button class="flecha" type="button" data-mover="1" tabindex="-1" aria-hidden="true" hidden></button>
   </div>
   {% endwith %}
   <form class="buscador" action="{% url 'buscar' %}" role="search">
-    <label class="oculto" for="buscador">Buscar en todo el despacho</label>
-    <input id="buscador" type="search" name="q" value="{% if request.resolver_match.url_name == 'buscar' %}{{ consulta }}{% endif %}" placeholder="Buscar cliente, autos o una frase">
-    <button aria-label="Buscar" title="Buscar">{% icono "buscar" %}</button>
+    <label class="oculto" for="buscador">{% translate "Buscar en todo el despacho" %}</label>
+    <input id="buscador" type="search" name="q" value="{% if request.resolver_match.url_name == 'buscar' %}{{ consulta }}{% endif %}" placeholder="{% translate "Buscar cliente, autos o una frase" %}">
+    <button aria-label="{% translate "Buscar" %}" title="{% translate "Buscar" %}">{% icono "buscar" %}</button>
   </form>
   {% with pendientes=avisos_sin_leer|add:avisos_por_confirmar %}<details class="persona campana" data-cargar="{% url 'avisos' %}?corto">
-    <summary aria-label="Avisos: {{ pendientes }} pendiente{{ pendientes|pluralize }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17.5h14l-1.6-2.4V10a5.4 5.4 0 0 0-10.8 0v5.1z"/><path d="M10 20.5h4"/></svg>{% if pendientes %}<span class="cuenta{% if avisos_por_confirmar %} alerta{% endif %}">{% if pendientes > 99 %}99+{% else %}{{ pendientes }}{% endif %}</span>{% endif %}</summary>
-    <div><p><a href="{% url 'avisos' %}">Ver todos los avisos</a></p></div>
+    <summary aria-label="{% blocktranslate count n=pendientes %}Avisos: {{ n }} pendiente{% plural %}Avisos: {{ n }} pendientes{% endblocktranslate %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17.5h14l-1.6-2.4V10a5.4 5.4 0 0 0-10.8 0v5.1z"/><path d="M10 20.5h4"/></svg>{% if pendientes %}<span class="cuenta{% if avisos_por_confirmar %} alerta{% endif %}">{% if pendientes > 99 %}99+{% else %}{{ pendientes }}{% endif %}</span>{% endif %}</summary>
+    <div><p><a href="{% url 'avisos' %}">{% translate "Ver todos los avisos" %}</a></p></div>
   </details>{% endwith %}
   <details class="persona">
     <summary>{{ user.nombre_visible }}</summary>
     <div>
       <p>{{ user.despacho }}<br><span class="suave">{{ user.get_rol_display }}</span></p>
-      {% if user.es_admin %}<a href="{% url 'importar' %}">Importar datos</a>{% endif %}
-      <a href="{% url 'ajustes' %}">Ajustes</a>
-      <form method="post" action="{% url 'salir' %}">{% csrf_token %}<button class="enlace">Salir</button></form>
+      {% if user.es_admin %}<a href="{% url 'importar' %}">{% translate "Importar datos" %}</a>{% endif %}
+      <a href="{% url 'ajustes' %}">{% translate "Ajustes" %}</a>
+      <form method="post" action="{% url 'salir' %}">{% csrf_token %}<button class="enlace">{% translate "Salir" %}</button></form>
     </div>
   </details>
 </header>
@@ -53,7 +53,7 @@
 <dialog class="confirmar" id="confirmar" aria-labelledby="confirmar-texto">
   <form method="dialog" class="apilado">
     <p id="confirmar-texto"></p>
-    <div class="acciones"><button class="boton peligro" value="si">Eliminar</button><button class="boton" value="no" autofocus>Cancelar</button></div>
+    <div class="acciones"><button class="boton peligro" value="si">{% translate "Eliminar" %}</button><button class="boton" value="no" autofocus>{% translate "Cancelar" %}</button></div>
   </form>
 </dialog>
 {% endblock %}

@@ -1,6 +1,7 @@
 from django.urls import reverse
 
 from crm.models import Actuacion, Aviso, Plazo
+from crm.services.idiomas import mostrar
 
 from .base import CasoCRM
 
@@ -20,7 +21,7 @@ class EditarPlazos(CasoCRM):
         self.guardar(titulo="Contestar la demanda", vence="2027-01-20", hora="10:30")
         self.plazo.refresh_from_db()
         self.assertEqual((self.plazo.titulo, f"{self.plazo.vence} {self.plazo.hora:%H:%M}"), ("Contestar la demanda", "2027-01-20 10:30"))
-        self.assertIn("antes vencía el 15/01/2027", self.plazo.explicacion[0])
+        self.assertIn("antes vencía el 15/01/2027", mostrar(self.plazo.explicacion[0]))
         self.assertIn("20/01/2027", Actuacion.objects.get().detalle)
         self.assertEqual([a.tipo for a in Aviso.objects.filter(usuario=self.admin)], ["plazo"])
 

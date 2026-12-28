@@ -1,21 +1,21 @@
-{% extends "crm/base.html" %}{% load static crm %}
-{% block titulo %}Entrar{% endblock %}
+{% extends "crm/base.html" %}{% load i18n %}{% load static crm %}
+{% block titulo %}{% translate "Entrar" %}{% endblock %}
 {% block cuerpo %}
 <main class="entrada">
   <div class="bloque">
     <span class="marca">{{ nombre_app|slice:":-3" }}<span>{{ nombre_app|slice:"-3:" }}</span></span>
-    <h1>Entra en tu despacho</h1>
-    {% if incorrecta %}<p class="aviso error" role="alert">El usuario o la contraseña no son correctos.{% if not bloqueado %} Te queda{{ quedan|pluralize:",n" }} {{ quedan }} intento{{ quedan|pluralize }}.{% endif %}</p>{% endif %}
-    {% if bloqueado %}<p class="aviso warning" role="alert">{% if falta_captcha %}La comprobación ha caducado o no se ha completado. Márcala otra vez.{% else %}Ha habido {{ max_fallos }} intentos fallidos con este usuario. Puedes esperar hasta las {{ disponible|date:"H:i" }}{% if disponible.date != hoy %} del {{ disponible|date:"j \d\e F" }}{% endif %}, o marcar «No soy un robot» y probar ahora.{% endif %}</p>{% endif %}
+    <h1>{% translate "Entra en tu despacho" %}</h1>
+    {% if incorrecta %}<p class="aviso error" role="alert">{% translate "El usuario o la contraseña no son correctos." %}{% if not bloqueado %} {% blocktranslate count n=quedan %}Te queda {{ n }} intento.{% plural %}Te quedan {{ n }} intentos.{% endblocktranslate %}{% endif %}</p>{% endif %}
+    {% if bloqueado %}<p class="aviso warning" role="alert">{% if falta_captcha %}{% translate "La comprobación ha caducado o no se ha completado. Márcala otra vez." %}{% else %}{% blocktranslate with disponible=disponible|date:"H:i" %}Ha habido {{ max_fallos }} intentos fallidos con este usuario. Puedes esperar hasta las {{ disponible }}{% endblocktranslate %}{% if disponible.date != hoy %} {% blocktranslate with disponible=disponible|date:_("j \d\e F") %}del {{ disponible }}{% endblocktranslate %}{% endif %}{% translate ", o marcar «No soy un robot» y probar ahora." %}{% endif %}</p>{% endif %}
     <form method="post" class="formulario una">
       {% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
-      <div class="campo"><label for="id_username">Usuario</label><input id="id_username" name="username" autocomplete="username" autocapitalize="none" required autofocus value="{{ form.username.value|default:'' }}"></div>
-      <div class="campo"><label for="id_password">Contraseña</label><input id="id_password" name="password" type="password" autocomplete="current-password" required></div>
-      {% if bloqueado %}<altcha-widget name="altcha" language="es-es" challenge="{{ captcha }}"></altcha-widget><noscript><p class="suave">Para usar la comprobación, activa JavaScript.</p></noscript>{% endif %}
-      <button class="boton fuerte-b">Entrar</button>
+      <div class="campo"><label for="id_username">{% translate "Usuario" %}</label><input id="id_username" name="username" autocomplete="username" autocapitalize="none" required autofocus value="{{ form.username.value|default:'' }}"></div>
+      <div class="campo"><label for="id_password">{% translate "Contraseña" %}</label><input id="id_password" name="password" type="password" autocomplete="current-password" required></div>
+      {% if bloqueado %}<altcha-widget name="altcha" language="{% if LANGUAGE_CODE == 'es' %}es-es{% else %}{{ LANGUAGE_CODE }}{% endif %}" challenge="{{ captcha }}"></altcha-widget><noscript><p class="suave">{% translate "Para usar la comprobación, activa JavaScript." %}</p></noscript>{% endif %}
+      <button class="boton fuerte-b">{% translate "Entrar" %}</button>
     </form>
-    <p class="suave pequeno">¿No recuerdas la contraseña? Pídele una nueva al administrador de tu despacho.</p>
+    <p class="suave pequeno">{% translate "¿No recuerdas la contraseña? Pídele una nueva al administrador de tu despacho." %}</p>
   </div>
 </main>
-{% if bloqueado %}<script src="{% static 'crm/altcha/altcha.min.js' %}" type="module"></script><script src="{% static 'crm/altcha/es-es.js' %}" type="module"></script>{% endif %}
+{% if bloqueado %}<script src="{% static 'crm/altcha/altcha.min.js' %}" type="module"></script>{% if LANGUAGE_CODE == 'es' %}<script src="{% static 'crm/altcha/es-es.js' %}" type="module"></script>{% endif %}{% endif %}
 {% endblock %}

@@ -11,9 +11,12 @@ from django.core.mail import EmailMessage
 from django.db import transaction
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_noop, override
 
 from ..models import Aviso, Expediente, Plazo
 from . import correo
+from .idiomas import ORIGEN, guardable, mostrar
 
 DIAS_ANTES = 3  # Lo mismo que marca como urgente la agenda.
 SIN_MOVIMIENTO = timedelta(days=3)
@@ -24,10 +27,13 @@ Tipo = Aviso.Tipo
 def _crear(usuario, autor, tipo, hecho, detalle="", expediente=None, destino=""):
     """`hecho` también viaja por correo, así que no debe llevar datos del cliente. `detalle` se queda en la campanita."""
     if usuario and usuario != autor and usuario.is_active:
-        return Aviso.objects.create(
-            usuario=usuario, autor=autor, tipo=tipo, hecho=hecho[:200], texto=f"{autor} {hecho}{detalle}"[:300],
-            expediente=expediente, destino=destino,
-        )
+        detalle = guardable(gettext_noop(": «%(que)s»"), que=detalle) if detalle else ""
+        mensaje = guardable("%(autor)s %(hecho)s%(detalle)s", autor=str(autor), hecho=hecho, detalle=detalle)
+        with override(ORIGEN):
+            return Aviso.objects.create(
+                usuario=usuario, autor=autor, tipo=tipo, mensaje=mensaje, hecho=mostrar(hecho)[:200],
+                texto=mostrar(mensaje)[:300], expediente=expediente, destino=destino,
+            )
 
 
 def _enviar(request, *avisos):
@@ -46,10 +52,14 @@ def cambio(request, expediente, hecho, detalle="", destino="", tipo=Tipo.CAMBIO)
 def asignacion(request, expediente, anterior=None):
     """Avisa a quien recibe el expediente y a quien lo llevaba."""
     autor, nuevo = request.user, expediente.responsable
+    pasado = (
+        guardable(gettext_noop("ha pasado este expediente a %(persona)s"), persona=str(nuevo)) if nuevo
+        else guardable(gettext_noop("ha dejado este expediente sin responsable"))
+    )
     _enviar(
         request,
-        _crear(anterior, autor, Tipo.CAMBIO, f"ha pasado este expediente a {nuevo or 'nadie por ahora'}", "", expediente),
-        _crear(nuevo, autor, Tipo.ASIGNADO, "te ha asignado este expediente", "", expediente),
+        _crear(anterior, autor, Tipo.CAMBIO, pasado, "", expediente),
+        _crear(nuevo, autor, Tipo.ASIGNADO, guardable(gettext_noop("te ha asignado este expediente")), "", expediente),
     )
 
 
@@ -59,18 +69,19 @@ def cambio_de_cliente(request, cliente, campos):
         cliente.expedientes.filter(eliminado_en__isnull=True, estado__in=Expediente.EN_CURSO, responsable__isnull=False)
         .select_related("responsable").order_by("responsable", "-id").distinct("responsable")
     )
-    _enviar(request, *[
-        _crear(e.responsable, request.user, Tipo.CAMBIO, f"ha cambiado los datos del cliente ({campos})", "", e)
-        for e in expedientes
-    ])
+    hecho = guardable(gettext_noop("ha cambiado los datos del cliente (%(campos)s)"), campos=campos)
+    _enviar(request, *[_crear(e.responsable, request.user, Tipo.CAMBIO, hecho, "", e) for e in expedientes])
 
 
 def papelera(request, expedientes, recuperados=False):
     """Sin enlace al expediente mientras esté en la papelera: no se puede abrir."""
-    hecho = "ha recuperado de" if recuperados else "ha enviado a"
+    hecho = (
+        gettext_noop("ha recuperado de la papelera el expediente %(numero)s") if recuperados
+        else gettext_noop("ha enviado a la papelera el expediente %(numero)s")
+    )
     _enviar(request, *[
         _crear(
-            e.responsable, request.user, Tipo.CAMBIO, f"{hecho} la papelera el expediente {e.numero}", f", «{e.titulo}»",
+            e.responsable, request.user, Tipo.CAMBIO, guardable(hecho, numero=e.numero), e.titulo,
             e if recuperados else None,
         ) for e in expedientes
     ])
@@ -88,20 +99,33 @@ def revisar_vencimientos():
         parado = ahora - max(plazo.expediente.actualizado, plazo.creado)
         if parado < SIN_MOVIMIENTO and plazo.dias_restantes > 1:
             continue
-        cuando = {0: "vence hoy", 1: "vence mañana"}.get(plazo.dias_restantes, f"vence en {plazo.dias_restantes} días")
-        detalle = f". Sin cambios desde hace {parado.days} días" if parado >= SIN_MOVIMIENTO else ""
+        cuando = guardable({
+            0: gettext_noop("vence hoy y sigue pendiente"), 1: gettext_noop("vence mañana y sigue pendiente"),
+        }.get(plazo.dias_restantes, gettext_noop("vence en %(dias)s días y sigue pendiente")), dias=plazo.dias_restantes)
+        sin_cambios = guardable(gettext_noop(". Sin cambios desde hace %(dias)s días"), dias=parado.days)
+        mensaje = guardable(
+            gettext_noop("«%(tramite)s» %(cuando)s%(detalle)s"), tramite=plazo.titulo, cuando=cuando,
+            detalle=sin_cambios if parado >= SIN_MOVIMIENTO else "",
+        )
         nuevos.append(Aviso(
             usuario_id=plazo.expediente.responsable_id, tipo=Tipo.VENCE, plazo=plazo, expediente=plazo.expediente,
-            destino="?ver=plazos", texto=f"«{plazo.titulo[:200]}» {cuando} y sigue pendiente{detalle}",
+            destino="?ver=plazos", mensaje=mensaje, texto=mostrar(mensaje)[:300],
         ))
     Aviso.objects.bulk_create(nuevos, ignore_conflicts=True)
 
 
+def _saludo(persona):
+    return _("Hola, %(nombre)s:") % {"nombre": persona.first_name or persona}
+
+
+def _despedida(enlace):
+    return _("Para dejar de recibir estos correos, quita tu dirección en Ajustes:") + "\n" + enlace(reverse("ajustes"))
+
+
 def probar_correo(persona, enlace):
     correo.enviar(EmailMessage(
-        f"Correo de prueba de {settings.NOMBRE_APP}",
-        f"Hola, {persona.first_name or persona}:\n\nLos avisos por correo funcionan. Te llegarán a esta dirección.\n"
-        f"Para dejar de recibirlos, quita tu dirección en Ajustes:\n{enlace(reverse('ajustes'))}",
+        _("Correo de prueba de %(aplicacion)s") % {"aplicacion": settings.NOMBRE_APP},
+        "\n\n".join([_saludo(persona), _("Los avisos por correo funcionan. Te llegarán a esta dirección."), _despedida(enlace)]),
         settings.CORREO_REMITENTE, [persona.email],
     ))
 
@@ -115,19 +139,20 @@ def enlaces(request):
 
 def _frase(aviso):
     """Quién, qué y en qué expediente, sin datos del cliente ni títulos: el correo viaja fuera del despacho."""
-    autor = aviso.autor or "Alguien del despacho"
+    hecho = mostrar(aviso.mensaje["datos"].get("hecho")) if aviso.mensaje else aviso.hecho
+    datos = {"autor": aviso.autor or _("Alguien del despacho"), "hecho": hecho or _("ha hecho cambios")}
     if not aviso.expediente:
-        return f"{autor} {aviso.hecho}"
-    numero = aviso.expediente.numero
+        return "%(autor)s %(hecho)s" % datos
+    datos["numero"] = aviso.expediente.numero
     if aviso.tipo == Tipo.ASIGNADO:
-        return f"{autor} te ha asignado el expediente {numero}"
+        return _("%(autor)s te ha asignado el expediente %(numero)s") % datos
     if aviso.tipo == Tipo.VENCE:
-        return f"Se acerca un plazo del expediente {numero}"
-    return f"Expediente {numero}: {autor} {aviso.hecho or 'ha hecho cambios'}"
+        return _("Se acerca un plazo del expediente %(numero)s") % datos
+    return _("Expediente %(numero)s: %(autor)s %(hecho)s") % datos
 
 
 def _linea(aviso, enlace):
-    vence = f": vence el {aviso.plazo.vence:%d/%m/%Y}" if aviso.plazo else ""
+    vence = _(": vence el %(dia)s") % {"dia": f"{aviso.plazo.vence:%d/%m/%Y}"} if aviso.plazo else ""
     return f"- {_frase(aviso)}{vence}.\n  {enlace(reverse('aviso', args=[aviso.pk]))}"
 
 
@@ -148,11 +173,11 @@ def enviar_pendientes(enlace, usuario=None):
         for aviso in avisos.select_for_update(of=("self",), skip_locked=True).select_related("usuario", "autor", "expediente", "plazo"):
             por_persona[aviso.usuario].append(aviso)
         for persona, suyos in por_persona.items():
-            asunto = _frase(suyos[0]) if len(suyos) == 1 else f"Tienes {len(suyos)} avisos en {settings.NOMBRE_APP}"
-            cuerpo = "\n\n".join([
-                f"Hola, {persona.first_name or persona}:", *[_linea(a, enlace) for a in suyos],
-                f"Para dejar de recibir estos correos, quita tu dirección en Ajustes:\n{enlace(reverse('ajustes'))}",
-            ])
+            with override(persona.idioma):  # El de quien lo recibe, no el de quien ha hecho el cambio.
+                asunto = _frase(suyos[0]) if len(suyos) == 1 else _("Tienes %(cuantos)s avisos en %(aplicacion)s") % {
+                    "cuantos": len(suyos), "aplicacion": settings.NOMBRE_APP,
+                }
+                cuerpo = "\n\n".join([_saludo(persona), *[_linea(a, enlace) for a in suyos], _despedida(enlace)])
             try:
                 correo.enviar(EmailMessage(asunto, cuerpo, settings.CORREO_REMITENTE, [persona.email]))
             except correo.ErrorCorreo:  # Ya queda en el registro; se repetirá con la tarea diaria.

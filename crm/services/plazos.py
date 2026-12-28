@@ -19,6 +19,10 @@ from collections import Counter
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
+from django.utils.translation import gettext_noop
+
+from .idiomas import guardable
+
 HABILES, NATURALES, MESES = "habiles", "naturales", "meses"
 MAX_CANTIDAD = {HABILES: 365, NATURALES: 730, MESES: 60}
 FESTIVOS_NACIONALES = {
@@ -56,14 +60,17 @@ class Resultado:
     prorrogado: bool = False
 
     def explicacion(self):
-        lineas = [f"El cómputo empieza el {self.empieza:%d/%m/%Y}, el día siguiente a la notificación."]
+        """Líneas `guardable`: se conservan con el plazo y cada persona las lee en su idioma."""
+        lineas = [guardable(
+            gettext_noop("El cómputo empieza el %(dia)s, el día siguiente a la notificación."), dia=f"{self.empieza:%d/%m/%Y}"
+        )]
         if self.saltados:
-            detalle = ", ".join(f"{motivo} ({dias})" for motivo, dias in self.saltados)
-            lineas.append(f"Días que no cuentan: {detalle}.")
+            detalle = [guardable("%(motivo)s (%(dias)s)", motivo=guardable(m), dias=dias) for m, dias in self.saltados]
+            lineas.append(guardable(gettext_noop("Días que no cuentan: %(detalle)s."), detalle=detalle))
         if self.prorrogado:
-            lineas.append("El último día era inhábil, así que pasa al siguiente día hábil.")
+            lineas.append(guardable(gettext_noop("El último día era inhábil, así que pasa al siguiente día hábil.")))
         if self.gracia:
-            lineas.append(f"Día de gracia: hasta las 15:00 del {self.gracia:%d/%m/%Y}.")
+            lineas.append(guardable(gettext_noop("Día de gracia: hasta las 15:00 del %(dia)s."), dia=f"{self.gracia:%d/%m/%Y}"))
         return lineas
 
 
@@ -71,18 +78,18 @@ def motivo_inhabil(dia, *, administrativo=False, urgente=False, festivos=None):
     """Por qué un día no cuenta, o None si es hábil."""
     festivos = festivos or {}
     if dia.weekday() >= 5:
-        return "sábados y domingos"
+        return gettext_noop("sábados y domingos")
     if not administrativo and not urgente:
         if dia.month == 8:
-            return "agosto"
+            return gettext_noop("agosto")
         if (dia.month == 12 and dia.day >= 24) or (dia.month == 1 and dia.day <= 6):
-            return "del 24 de diciembre al 6 de enero"
+            return gettext_noop("del 24 de diciembre al 6 de enero")
     if (dia.month, dia.day) in FESTIVOS_NACIONALES:
-        return "festivos nacionales"
+        return gettext_noop("festivos nacionales")
     if dia == domingo_de_pascua(dia.year) - timedelta(days=2):
-        return "festivos nacionales"
+        return gettext_noop("festivos nacionales")
     if dia in festivos:
-        return "festivos del despacho"
+        return gettext_noop("festivos del despacho")
     return None
 
 

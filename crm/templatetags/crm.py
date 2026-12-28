@@ -1,9 +1,13 @@
 from django import template
+from django.utils.formats import date_format
 from django.utils.http import urlencode
+from django.utils.translation import get_language, gettext
 
+from crm.services import idiomas
 from crm.views.comun import FILAS
 
 register = template.Library()
+register.filter("mostrar", idiomas.mostrar)
 
 
 @register.inclusion_tag("crm/piezas/campo.html")
@@ -22,7 +26,21 @@ def tamano(bytes_):
     """1536 → «2 KB», 2097152 → «2,0 MB»."""
     if bytes_ < 1024 * 1024:
         return f"{max(1, round(bytes_ / 1024))} KB"
-    return f"{bytes_ / 1024 / 1024:.1f} MB".replace(".", ",")
+    megas = f"{bytes_ / 1024 / 1024:.1f} MB"
+    return megas.replace(".", ",") if get_language() == "es" else megas
+
+
+@register.filter
+def dia_corto(fecha, formato):
+    """«28 dic» en español, donde los meses van en minúscula, y «28 Dec» en inglés."""
+    texto = date_format(fecha, formato)
+    return texto.lower() if get_language() == "es" else texto
+
+
+@register.filter
+def traducir_lista(texto):
+    """Lista de nombres guardada en español y separada por comas."""
+    return ", ".join(gettext(nombre) for nombre in texto.split(", "))
 
 
 @register.simple_tag(takes_context=True)

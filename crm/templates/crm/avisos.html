@@ -1,6 +1,6 @@
-{% extends "crm/base.html" %}
-{% block titulo %}Avisos{% endblock %}
+{% extends "crm/base.html" %}{% load i18n %}
+{% block titulo %}{% translate "Avisos" %}{% endblock %}
 {% block contenido %}
-<div class="titular"><div><h1>Avisos</h1><p>Solo de los expedientes de los que eres responsable.</p></div>{% if sin_leer %}<form method="post" action="{% url 'avisos_leer' %}">{% csrf_token %}<button class="boton">Marcar todo como leído</button></form>{% endif %}</div>
-<section class="bloque" aria-label="Lista de avisos">{% include "crm/piezas/avisos.html" %}{% include "crm/piezas/paginas.html" %}</section>
+<div class="titular"><div><h1>{% translate "Avisos" %}</h1><p>{% translate "Solo de los expedientes de los que eres responsable." %}</p></div>{% if sin_leer %}<form method="post" action="{% url 'avisos_leer' %}">{% csrf_token %}<button class="boton">{% translate "Marcar todo como leído" %}</button></form>{% endif %}</div>
+<section class="bloque" aria-label="{% translate "Lista de avisos" %}">{% include "crm/piezas/avisos.html" %}{% include "crm/piezas/paginas.html" %}</section>
 {% endblock %}

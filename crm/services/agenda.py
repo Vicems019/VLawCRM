@@ -2,6 +2,8 @@
 
 from datetime import timedelta
 
+from django.utils.translation import gettext as _
+
 from .plazos import motivo_inhabil
 
 SEMANAS = 4
@@ -25,7 +27,7 @@ def construir(hoy, pendientes, por_confirmar, festivos, *, inicio=None, elegido=
     for documento in por_confirmar:  # Aún no tienen fecha: se muestran hoy, los primeros.
         if documento.expediente:
             por_dia.setdefault(hoy, []).append({
-                "titulo": "Plazo por confirmar", "clase": "duda", "expediente": documento.expediente,
+                "titulo": _("Plazo por confirmar"), "clase": "duda", "expediente": documento.expediente,
                 "documento": documento,
             })
     for plazo in pendientes.filter(vence__range=(inicio, fin)):

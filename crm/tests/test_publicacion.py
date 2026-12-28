@@ -3,7 +3,10 @@ from django.db import connection
 from django.test import TestCase
 from django.urls import reverse
 
-from crm.management.commands.preparar_publicacion import cerrar_api_publica, preparar_plataforma
+from crm.management.commands.preparar_publicacion import (
+    cerrar_api_publica,
+    preparar_plataforma,
+)
 from crm.models import Despacho, Usuario
 
 from .base import CasoCRM

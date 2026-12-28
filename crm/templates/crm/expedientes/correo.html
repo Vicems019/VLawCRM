@@ -1,17 +1,17 @@
-{% extends "crm/base.html" %}{% load crm %}
-{% block titulo %}Enviar correo{% endblock %}
+{% extends "crm/base.html" %}{% load i18n %}{% load crm %}
+{% block titulo %}{% translate "Enviar correo" %}{% endblock %}
 {% block contenido %}
-<div class="titular"><div><p class="num"><a href="{{ expediente.get_absolute_url }}">{{ expediente.numero }}, {{ expediente.titulo }}</a></p><h1>Enviar correo</h1>
-  <p>Para {{ expediente.cliente }}{% if expediente.cliente.email %}, {{ expediente.cliente.email }}{% else %}. No tiene correo en su ficha{% endif %}. <a {% if expediente.cliente.email %}class="accion" aria-label="Editar la ficha del cliente" title="Editar la ficha del cliente" {% endif %}href="{% url 'cliente_editar' expediente.cliente.pk %}">{% if expediente.cliente.email %}{% icono "editar" %}{% else %}Añadirlo{% endif %}</a></p></div></div>
+<div class="titular"><div><p class="num"><a href="{{ expediente.get_absolute_url }}">{{ expediente.numero }}, {{ expediente.titulo }}</a></p><h1>{% translate "Enviar correo" %}</h1>
+  <p>{% blocktranslate with cliente=expediente.cliente %}Para {{ cliente }}{% endblocktranslate %}{% if expediente.cliente.email %}, {{ expediente.cliente.email }}{% else %}{% translate ". No tiene correo en su ficha" %}{% endif %}. <a {% if expediente.cliente.email %}class="accion" aria-label="{% translate "Editar la ficha del cliente" %}" title="{% translate "Editar la ficha del cliente" %}" {% endif %}href="{% url 'cliente_editar' expediente.cliente.pk %}">{% if expediente.cliente.email %}{% icono "editar" %}{% else %}{% translate "Añadirlo" %}{% endif %}</a></p></div></div>
 <form method="post" class="bloque relleno correo">{% csrf_token %}
-  {% if por_revisar %}<p class="aviso warning">Faltan datos: busca las marcas [REVISAR] y complétalas.</p>{% endif %}
-  {% if fechas_dudosas %}<p class="aviso warning">Comprueba {{ fechas_dudosas|join:", " }}. No aparece entre los datos del expediente.</p>{% endif %}
+  {% if por_revisar %}<p class="aviso warning">{% translate "Faltan datos: busca las marcas [REVISAR] y complétalas." %}</p>{% endif %}
+  {% if fechas_dudosas %}<p class="aviso warning">{% blocktranslate with fechas_dudosas=fechas_dudosas|join:", " %}Comprueba {{ fechas_dudosas }}. No aparece entre los datos del expediente.{% endblocktranslate %}</p>{% endif %}
   <div class="formulario una">{% campo formulario.asunto %}{% campo formulario.cuerpo %}</div>
   <div class="acciones">
-    {% if ia_disponible %}<button class="boton" name="accion" value="redactar" formnovalidate data-espera="Redactando…">Redactar con IA</button>{% endif %}
-    {% if se_puede_recuperar %}<button class="enlace" name="accion" value="recuperar" formnovalidate>Volver a lo que escribí</button>{% endif %}
-    <span class="al-final"><button class="boton" name="accion" value="guardar" formnovalidate>Guardar borrador</button><button class="boton fuerte-b" name="accion" value="enviar" data-espera="Enviando…" data-confirmar="¿Enviar este correo a {{ expediente.cliente.email|default:expediente.cliente }}? No se puede deshacer." data-boton="Enviar">Enviar</button></span>
+    {% if ia_disponible %}<button class="boton" name="accion" value="redactar" formnovalidate data-espera="{% translate "Redactando…" %}">{% translate "Redactar con IA" %}</button>{% endif %}
+    {% if se_puede_recuperar %}<button class="enlace" name="accion" value="recuperar" formnovalidate>{% translate "Volver a lo que escribí" %}</button>{% endif %}
+    <span class="al-final"><button class="boton" name="accion" value="guardar" formnovalidate>{% translate "Guardar borrador" %}</button><button class="boton fuerte-b" name="accion" value="enviar" data-espera="{% translate "Enviando…" %}" data-confirmar="{% blocktranslate with email=expediente.cliente.email|default:expediente.cliente %}¿Enviar este correo a {{ email }}? No se puede deshacer.{% endblocktranslate %}" data-boton="{% translate "Enviar" %}">{% translate "Enviar" %}</button></span>
   </div>
-  <p class="suave pequeno">{% if ia_disponible %}La IA parte de lo que hayas escrito; si lo dejas vacío, cuenta las últimas novedades. Recibe tu texto, el nombre del cliente, las últimas actuaciones, las fechas pendientes y los resúmenes de los documentos. No recibe su NIF, su teléfono ni los antecedentes. {% endif %}{% if not correo_activo %}El envío de correos no está activado en este servidor. {% elif user.email %}Si el cliente responde, te llegará a {{ user.email }}. {% else %}Para recibir la respuesta del cliente, añade tu correo en <a href="{% url 'ajustes' %}">Ajustes</a>. {% endif %}Al enviarlo queda anotado en la cronología.</p>
+  <p class="suave pequeno">{% if ia_disponible %}{% translate "La IA parte de lo que hayas escrito; si lo dejas vacío, cuenta las últimas novedades. Recibe tu texto, el nombre del cliente, las últimas actuaciones, las fechas pendientes y los resúmenes de los documentos. No recibe su NIF, su teléfono ni los antecedentes." %} {% endif %}{% if not correo_activo %}{% translate "El envío de correos no está activado en este servidor." %} {% elif user.email %}{% blocktranslate with email=user.email %}Si el cliente responde, te llegará a {{ email }}.{% endblocktranslate %} {% else %}{% translate "Para recibir la respuesta del cliente, añade tu correo en" %} <a href="{% url 'ajustes' %}">{% translate "Ajustes" %}</a>. {% endif %}{% translate "Al enviarlo queda anotado en la cronología." %}</p>
 </form>
 {% endblock %}

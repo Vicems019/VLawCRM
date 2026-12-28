@@ -3,6 +3,7 @@
 import csv
 import io
 
+from django.utils.translation import gettext as _
 from openpyxl import Workbook
 
 from .importacion import ETIQUETAS
@@ -20,7 +21,7 @@ FORMATOS = {
 def exportar(clientes, datos, formato):
     """Devuelve el contenido del archivo."""
     campos = [*FIJOS, *(c for c in OPCIONALES if c in datos)]
-    titulos = [ETIQUETAS[c] for c in campos]
+    titulos = [str(ETIQUETAS[c]) for c in campos]
     filas = [[getattr(cliente, c) for c in campos] for cliente in clientes]
     return {"xlsx": _xlsx, "csv": _csv, "txt": _txt}[formato](titulos, filas)
 
@@ -28,7 +29,7 @@ def exportar(clientes, datos, formato):
 def _xlsx(titulos, filas):
     libro = Workbook()
     hoja = libro.active
-    hoja.title = "Clientes"
+    hoja.title = _("Clientes")
     for fila in [titulos, *filas]:
         hoja.append(fila)
     for celda in (c for fila in hoja.iter_rows() for c in fila if c.data_type == "f"):

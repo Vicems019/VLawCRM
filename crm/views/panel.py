@@ -4,16 +4,22 @@ from django.db import connection
 from django.http import JsonResponse
 from django.shortcuts import render
 from django.utils import timezone
+from django.utils.formats import date_format
+from django.utils.translation import gettext as _
 
 from ..models import Cliente, Documento, Expediente, Plazo
 from ..services import agenda
-from ..services.texto import fragmento
 from ..services.plazos import motivo_inhabil
+from ..services.texto import fragmento
 from .comun import Filtro, acceso, leer_fecha
 
 MAX_POR_CONFIRMAR = 50
-# La inicial se ve siempre; el resto del nombre, solo en pantallas anchas.
-DIAS_SEMANA = [("L", "unes"), ("M", "artes"), ("M", "iércoles"), ("J", "ueves"), ("V", "iernes"), ("S", "ábado"), ("D", "omingo")]
+
+
+def dias_semana(lunes):
+    """La inicial se ve siempre; el resto del nombre, solo en pantallas anchas."""
+    nombres = [date_format(lunes + timedelta(days=n), "l").capitalize() for n in range(7)]
+    return [(nombre[0], nombre[1:]) for nombre in nombres]
 
 
 @acceso
@@ -28,6 +34,7 @@ def panel(request):
         .select_related("expediente__cliente", "cliente")[:MAX_POR_CONFIRMAR]
     )
     elegido = leer_fecha(request.GET.get("dia"))
+    motivo = motivo_inhabil(elegido, festivos=festivos) if elegido else None
     return render(request, "crm/panel.html", {
         "hoy": hoy,
         "filtro": filtro,
@@ -36,10 +43,10 @@ def panel(request):
             hoy, pendientes, por_confirmar, festivos, elegido=elegido,
             inicio=leer_fecha(request.GET.get("desde")),
         ),
-        "dias_semana": DIAS_SEMANA,
+        "dias_semana": dias_semana(agenda.lunes_de(hoy)),
         "elegido": elegido,
         "del_dia": pendientes.filter(vence=elegido) if elegido else [],
-        "motivo_dia": motivo_inhabil(elegido, festivos=festivos) if elegido else None,
+        "motivo_dia": motivo and _(motivo),
         "aviso": agenda.aviso(hoy, festivos),
         "siguientes": pendientes.filter(vence__lte=hoy + timedelta(days=30))[:8],
         "por_confirmar": por_confirmar[:3],

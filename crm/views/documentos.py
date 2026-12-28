@@ -4,12 +4,15 @@ from django.db import transaction
 from django.http import FileResponse, Http404, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_noop, ngettext
 from django.views.decorators.http import require_POST
 
 from ..forms import CalculadoraForm, DocumentoForm, SubidaForm
 from ..models import Actuacion, Aviso, Cliente, Documento, Expediente, Plazo
 from ..services import avisos, ia, papelera
 from ..services.archivos import ErrorArchivo, crear_documento
+from ..services.idiomas import guardable
 from ..services.texto import fragmento, resaltar
 from .comun import acceso, leer_fecha, paginar
 
@@ -65,18 +68,21 @@ def subir(request):
             guardados.append(documento)
             if repetido:
                 messages.warning(
-                    request, f"«{documento.nombre}» es idéntico a «{repetido.nombre}», que ya estaba guardado."
+                    request, _("«%(nombre)s» es idéntico a «%(nombre2)s», que ya estaba guardado.") % {"nombre": documento.nombre, "nombre2": repetido.nombre}
                 )
         if guardados:
             cuantos = len(guardados)
             if expediente:
-                hecho = "ha añadido un documento" if cuantos == 1 else f"ha añadido {cuantos} documentos"
+                hecho = guardable(
+                    gettext_noop("ha añadido un documento") if cuantos == 1 else gettext_noop("ha añadido %(cuantos)s documentos"),
+                    cuantos=cuantos,
+                )
                 avisos.cambio(
-                    request, expediente, hecho, f": «{guardados[0].nombre}»" if cuantos == 1 else "",
+                    request, expediente, hecho, guardados[0].nombre if cuantos == 1 else "",
                     f"?doc={guardados[0].pk}", Aviso.Tipo.DOCUMENTO,
                 )
             messages.success(
-                request, "Documento guardado." if cuantos == 1 else f"{cuantos} documentos guardados."
+                request, _("Documento guardado.") if cuantos == 1 else _("%(cuantos)s documentos guardados.") % {"cuantos": cuantos}
             )
             if cuantos == 1:
                 return redirect(guardados[0])
@@ -105,7 +111,7 @@ def lectura(request, documento, frases=()):
             if calculo.is_valid():
                 propuesta["resultado"] = calculo.calcular(request.user.despacho)
             else:
-                propuesta["error"] = "Revisa la fecha o el plazo: no se puede calcular."
+                propuesta["error"] = _("Revisa la fecha o el plazo: no se puede calcular.")
         propuestas.append(propuesta)
     return {
         "propuestas": propuestas,
@@ -136,8 +142,8 @@ def ficha(request, pk):
         formulario.save()
         if formulario.changed_data:
             for expediente in {anterior, documento.expediente} - {None}:  # Si cambia de sitio, a los dos.
-                avisos.cambio(request, expediente, "ha cambiado la ficha de un documento", f": «{documento.nombre}»")
-        messages.success(request, "Cambios guardados.")
+                avisos.cambio(request, expediente, guardable(gettext_noop("ha cambiado la ficha de un documento")), documento.nombre)
+        messages.success(request, _("Cambios guardados."))
         return redirect(documento)
 
     return render(request, "crm/documentos/ficha.html", {
@@ -182,13 +188,15 @@ def analizar(request, pk):
     documento.save()
     if documento.expediente:
         avisos.cambio(
-            request, documento.expediente, "ha leído un documento con IA", f": «{documento.nombre}»", f"?doc={documento.pk}"
+            request, documento.expediente, guardable(gettext_noop("ha leído un documento con IA")), documento.nombre, f"?doc={documento.pk}"
         )
     cuantos = len(documento.plazos_por_confirmar)
-    encontrado = {0: "", 1: " Hay un plazo: decide si lo añades a la agenda."}.get(
-        cuantos, f" Hay {cuantos} plazos: decide cuáles añades a la agenda."
-    )
-    messages.success(request, f"Documento leído. Revisa los datos antes de usarlos.{encontrado}")
+    texto = _("Documento leído. Revisa los datos antes de usarlos.")
+    if cuantos:
+        texto += " " + ngettext(
+            "Hay un plazo: decide si lo añades a la agenda.", "Hay %(cuantos)s plazos: decide cuáles añades a la agenda.", cuantos
+        ) % {"cuantos": cuantos}
+    messages.success(request, texto)
     return _volver(request, documento)
 
 
@@ -200,7 +208,7 @@ def resolver_plazo(request, pk, indice):
         documento = get_object_or_404(Documento.objects.de(request.user).select_for_update(), pk=pk)
         plazos = (documento.analisis or {}).get("plazos", [])
         if indice >= len(plazos) or plazos[indice]["estado"] != "propuesto":
-            messages.warning(request, "Ese plazo ya estaba revisado.")
+            messages.warning(request, _("Ese plazo ya estaba revisado."))
             return _volver(request, documento)
         propuesto = plazos[indice]
         if request.POST.get("accion") == "descartar":
@@ -208,13 +216,13 @@ def resolver_plazo(request, pk, indice):
             documento.save()
             if documento.expediente:
                 avisos.cambio(
-                    request, documento.expediente, "ha descartado un plazo propuesto por la IA",
-                    f": «{propuesto['tramite']}»", f"?doc={documento.pk}",
+                    request, documento.expediente, guardable(gettext_noop("ha descartado un plazo propuesto por la IA")),
+                    propuesto["tramite"], f"?doc={documento.pk}",
                 )
-            messages.success(request, "Plazo descartado.")
+            messages.success(request, _("Plazo descartado."))
             return _volver(request, documento)
         if not documento.expediente:
-            messages.error(request, "Antes de guardar un plazo, asigna el documento a un expediente.")
+            messages.error(request, _("Antes de guardar un plazo, asigna el documento a un expediente."))
             return _volver(request, documento)
         # Se recalcula aquí: nunca se confía en la fecha que llegue del navegador.
         calculo = CalculadoraForm({
@@ -223,7 +231,7 @@ def resolver_plazo(request, pk, indice):
             "via": "administrativa" if documento.expediente.es_administrativo else "judicial",
         })
         if not calculo.is_valid():
-            messages.error(request, "Indica una fecha de notificación válida.")
+            messages.error(request, _("Indica una fecha de notificación válida."))
             return _volver(request, documento)
         resultado = calculo.calcular(request.user.despacho)
         Plazo.objects.create(
@@ -233,16 +241,17 @@ def resolver_plazo(request, pk, indice):
         )
         propuesto["estado"] = "guardado"
         documento.save()
-        Actuacion.objects.create(
-            expediente=documento.expediente, autor=request.user, tipo=Actuacion.Tipo.NOTIFICACION,
-            titulo=f"Plazo confirmado: {propuesto['tramite']}"[:200],
-            detalle=f"Vence el {resultado.vence:%d/%m/%Y}. Sale del documento «{documento.nombre}».",
+        vence = f"{resultado.vence:%d/%m/%Y}"
+        Actuacion.anotar(
+            documento.expediente, request.user, guardable(gettext_noop("Plazo confirmado: %(tramite)s"), tramite=propuesto["tramite"]),
+            guardable(gettext_noop("Vence el %(vence)s. Sale del documento «%(nombre)s»."), vence=vence, nombre=documento.nombre),
+            Actuacion.Tipo.NOTIFICACION,
         )
         avisos.cambio(
-            request, documento.expediente, f"ha añadido un plazo que vence el {resultado.vence:%d/%m/%Y}",
-            f": «{propuesto['tramite']}»", "?ver=plazos", Aviso.Tipo.PLAZO,
+            request, documento.expediente, guardable(gettext_noop("ha añadido un plazo que vence el %(vence)s"), vence=vence),
+            propuesto["tramite"], "?ver=plazos", Aviso.Tipo.PLAZO,
         )
-    messages.success(request, f"Añadido a la agenda: vence el {resultado.vence:%d/%m/%Y}.")
+    messages.success(request, _("Añadido a la agenda: vence el %(vence)s.") % {"vence": vence})
     return _volver(request, documento)
 
 
@@ -251,8 +260,8 @@ def resolver_plazo(request, pk, indice):
 def eliminar(request, pk):
     documento = get_object_or_404(Documento.objects.de(request.user), pk=pk)
     papelera.eliminar(documento)
-    messages.success(request, f"«{documento.nombre}» está en la papelera.")
+    messages.success(request, _("«%(nombre)s» está en la papelera.") % {"nombre": documento.nombre})
     if documento.expediente:
-        avisos.cambio(request, documento.expediente, "ha enviado un documento a la papelera", f": «{documento.nombre}»")
+        avisos.cambio(request, documento.expediente, guardable(gettext_noop("ha enviado un documento a la papelera")), documento.nombre)
         return redirect(documento.expediente)
     return redirect(documento.cliente)

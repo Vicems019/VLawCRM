@@ -1,0 +1,2217 @@
+# Traducción al inglés. El texto de origen es el español.
+msgid ""
+msgstr ""
+"Project-Id-Version: VLawCRM\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-28 22:56+0100\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Este NIF no es válido. Revisa los números y la letra."
+msgstr "This NIF is not valid. Check the numbers and the letter."
+
+#, python-format
+msgid "Ya hay un cliente con este NIF: %(otro)s."
+msgstr "There is already a client with this NIF: %(otro)s."
+
+msgid "Elige un cliente"
+msgstr "Choose a client"
+
+msgid "Sin asignar"
+msgstr "Unassigned"
+
+msgid "¿Qué quieres saber?"
+msgstr "What do you want to know?"
+
+msgid "Ej.: ¿Qué cantidad se reclama y por qué?"
+msgstr "E.g. What amount is being claimed, and why?"
+
+msgid "Asunto"
+msgstr "Subject"
+
+msgid "Mensaje"
+msgstr "Message"
+
+msgid "Elige al menos un archivo."
+msgstr "Choose at least one file."
+
+msgid "Categoría"
+msgstr "Category"
+
+msgid "Dónde se guarda"
+msgstr "Where to save it"
+
+msgid "Elige un expediente o un cliente"
+msgstr "Choose a case or a client"
+
+msgid "Expedientes"
+msgstr "Cases"
+
+msgid "Clientes, sin expediente"
+msgstr "Clients, without a case"
+
+msgid "Sin expediente"
+msgstr "No case"
+
+msgid "Para juicios, vistas o citas."
+msgstr "For trials, hearings or appointments."
+
+msgid "Elige un expediente"
+msgstr "Choose a case"
+
+msgid "Fecha de notificación"
+msgstr "Notification date"
+
+msgid "Plazo"
+msgstr "Time limit"
+
+msgid "Unidad"
+msgstr "Unit"
+
+msgid "Días hábiles"
+msgstr "Working days"
+
+msgid "Días naturales"
+msgstr "Calendar days"
+
+msgid "Meses"
+msgstr "Months"
+
+msgid "Vía"
+msgstr "Type of proceedings"
+
+msgid "Judicial"
+msgstr "Court"
+
+msgid "Administrativa"
+msgstr "Administrative"
+
+msgid "Actuación urgente"
+msgstr "Urgent proceedings"
+
+msgid "Agosto y Navidad cuentan. Por ejemplo, despidos o derechos fundamentales."
+msgstr "August and Christmas count. For example, dismissals or fundamental rights."
+
+#, python-format
+msgid "El máximo es %(maximo)s."
+msgstr "The maximum is %(maximo)s."
+
+msgid "Revisa el año de la notificación."
+msgstr "Check the year of the notification."
+
+msgid "Correo"
+msgstr "Email"
+
+msgid "Contraseña inicial"
+msgstr "Initial password"
+
+msgid "Nombre"
+msgstr "Name"
+
+msgid "Apellidos"
+msgstr "Surname"
+
+msgid "Usuario para entrar"
+msgstr "Username"
+
+msgid "Correo para avisos"
+msgstr "Email for notices"
+
+msgid "Archivo"
+msgstr "File"
+
+msgid "datos de demostración"
+msgstr "demo data"
+
+msgid "Administrador"
+msgstr "Administrator"
+
+msgid "Abogado"
+msgstr "Lawyer"
+
+msgid "rol"
+msgstr "role"
+
+msgid "puede cambiar y borrar plazos"
+msgstr "can change and delete deadlines"
+
+msgid "idioma"
+msgstr "language"
+
+msgid "fecha"
+msgstr "date"
+
+msgid "nombre"
+msgstr "name"
+
+msgid "Persona física"
+msgstr "Individual"
+
+msgid "Empresa"
+msgstr "Company"
+
+msgid "Activo"
+msgstr "Active"
+
+msgid "Potencial"
+msgstr "Prospective"
+
+msgid "Inactivo"
+msgstr "Inactive"
+
+msgid "tipo"
+msgstr "type"
+
+msgid "nombre o razón social"
+msgstr "name or company name"
+
+msgid "apellidos"
+msgstr "surname"
+
+msgid "NIF, NIE o CIF"
+msgstr "NIF, NIE or CIF"
+
+msgid "correo"
+msgstr "email"
+
+msgid "teléfono"
+msgstr "phone"
+
+msgid "dirección"
+msgstr "address"
+
+msgid "ciudad"
+msgstr "city"
+
+msgid "estado"
+msgstr "status"
+
+msgid "ha firmado el consentimiento RGPD"
+msgstr "has signed the GDPR consent"
+
+msgid "notas"
+msgstr "notes"
+
+msgid "Abierto"
+msgstr "Open"
+
+msgid "En trámite"
+msgstr "In progress"
+
+msgid "Suspendido"
+msgstr "On hold"
+
+msgid "Cerrado"
+msgstr "Closed"
+
+msgid "Civil"
+msgstr "Civil"
+
+msgid "Familia"
+msgstr "Family"
+
+msgid "Mercantil"
+msgstr "Commercial"
+
+msgid "Social"
+msgstr "Employment"
+
+msgid "Penal"
+msgstr "Criminal"
+
+msgid "Contencioso-administrativo"
+msgstr "Administrative courts"
+
+msgid "Vía administrativa"
+msgstr "Administrative procedure"
+
+msgid "Extrajudicial"
+msgstr "Out of court"
+
+msgid "cliente"
+msgstr "client"
+
+msgid "número"
+msgstr "number"
+
+msgid "título del asunto"
+msgstr "case title"
+
+msgid "jurisdicción"
+msgstr "jurisdiction"
+
+msgid "órgano judicial o administrativo"
+msgstr "court or administrative body"
+
+msgid "número de autos"
+msgstr "court file number"
+
+msgid "parte contraria"
+msgstr "opposing party"
+
+msgid "letrado contrario"
+msgstr "opposing counsel"
+
+msgid "responsable"
+msgstr "person in charge"
+
+msgid "fecha de apertura"
+msgstr "opening date"
+
+msgid "descripción y antecedentes"
+msgstr "description and background"
+
+msgid "borrador de correo al cliente"
+msgstr "draft email to the client"
+
+msgid "Nota"
+msgstr "Note"
+
+msgid "Llamada"
+msgstr "Call"
+
+msgid "Reunión"
+msgstr "Meeting"
+
+msgid "Escrito presentado"
+msgstr "Document filed"
+
+msgid "Notificación"
+msgstr "Notification"
+
+msgid "Resolución"
+msgstr "Decision"
+
+msgid "Vista o juicio"
+msgstr "Hearing or trial"
+
+msgid "título"
+msgstr "title"
+
+msgid "detalle"
+msgstr "detail"
+
+msgid "Escrito"
+msgstr "Court document"
+
+msgid "Prueba"
+msgstr "Evidence"
+
+msgid "Contrato"
+msgstr "Contract"
+
+msgid "Identidad y poderes"
+msgstr "ID and powers of attorney"
+
+msgid "Factura"
+msgstr "Invoice"
+
+msgid "Otro"
+msgstr "Other"
+
+msgid "expediente"
+msgstr "case"
+
+msgid "categoría"
+msgstr "category"
+
+msgid "trámite"
+msgstr "step"
+
+msgid "vence"
+msgstr "due date"
+
+msgid "hora"
+msgstr "time"
+
+msgid "fecha de notificación"
+msgstr "notification date"
+
+msgid "frase del documento"
+msgstr "sentence from the document"
+
+msgid "Cumplido"
+msgstr "Done"
+
+#, python-format
+msgid "Venció hace %(dias)s día"
+msgid_plural "Venció hace %(dias)s días"
+msgstr[0] "%(dias)s day overdue"
+msgstr[1] "%(dias)s days overdue"
+
+msgid "Vence hoy"
+msgstr "Due today"
+
+msgid "Vence mañana"
+msgstr "Due tomorrow"
+
+#, python-format
+msgid "En %(dias)s días"
+msgstr "In %(dias)s days"
+
+msgid "Asignación"
+msgstr "Assignment"
+
+msgid "Cambio"
+msgstr "Change"
+
+msgid "Documento nuevo"
+msgstr "New document"
+
+msgid "Plazo nuevo o cambiado"
+msgstr "New or changed deadline"
+
+msgid "Vencimiento"
+msgstr "Due date"
+
+msgid "lo que se cuenta por correo"
+msgstr "what the email says"
+
+msgid "parte del expediente que abre"
+msgstr "part of the case it opens"
+
+msgid "enviado por correo"
+msgstr "sent by email"
+
+msgid "Plazo por confirmar"
+msgstr "Deadline to confirm"
+
+#, python-format
+msgid "«%(name)s»: solo se admiten PDF, Word (.docx), texto e imágenes."
+msgstr "“%(name)s”: only PDF, Word (.docx), text and image files are accepted."
+
+#, python-format
+msgid "«%(name)s» supera el máximo de %(max_subida_mb)s MB por archivo."
+msgstr "“%(name)s” is over the limit of %(max_subida_mb)s MB per file."
+
+#, python-format
+msgid "«%(name)s» está vacío."
+msgstr "“%(name)s” is empty."
+
+#, python-format
+msgid "«%(name)s» no es un archivo .%(extension)s válido. Puede estar dañado."
+msgstr "“%(name)s” is not a valid .%(extension)s file. It may be damaged."
+
+#, python-format
+msgid ": «%(que)s»"
+msgstr ": “%(que)s”"
+
+#, python-format
+msgid "ha pasado este expediente a %(persona)s"
+msgstr "reassigned this case to %(persona)s"
+
+msgid "ha dejado este expediente sin responsable"
+msgstr "left this case with nobody in charge"
+
+msgid "te ha asignado este expediente"
+msgstr "assigned this case to you"
+
+#, python-format
+msgid "ha cambiado los datos del cliente (%(campos)s)"
+msgstr "changed the client's details (%(campos)s)"
+
+#, python-format
+msgid "ha recuperado de la papelera el expediente %(numero)s"
+msgstr "restored case %(numero)s from the bin"
+
+#, python-format
+msgid "ha enviado a la papelera el expediente %(numero)s"
+msgstr "moved case %(numero)s to the bin"
+
+msgid "vence hoy y sigue pendiente"
+msgstr "is due today and still pending"
+
+msgid "vence mañana y sigue pendiente"
+msgstr "is due tomorrow and still pending"
+
+#, python-format
+msgid "vence en %(dias)s días y sigue pendiente"
+msgstr "is due in %(dias)s days and still pending"
+
+#, python-format
+msgid ". Sin cambios desde hace %(dias)s días"
+msgstr ". No changes for %(dias)s days"
+
+#, python-format
+msgid "«%(tramite)s» %(cuando)s%(detalle)s"
+msgstr "“%(tramite)s” %(cuando)s%(detalle)s"
+
+#, python-format
+msgid "Hola, %(nombre)s:"
+msgstr "Hello %(nombre)s,"
+
+msgid "Para dejar de recibir estos correos, quita tu dirección en Ajustes:"
+msgstr "To stop receiving these emails, remove your address in Settings:"
+
+#, python-format
+msgid "Correo de prueba de %(aplicacion)s"
+msgstr "Test email from %(aplicacion)s"
+
+msgid "Los avisos por correo funcionan. Te llegarán a esta dirección."
+msgstr "Email notices are working. You will receive them at this address."
+
+msgid "Alguien del despacho"
+msgstr "Someone in your firm"
+
+msgid "ha hecho cambios"
+msgstr "made changes"
+
+#, python-format
+msgid "%(autor)s te ha asignado el expediente %(numero)s"
+msgstr "%(autor)s assigned you case %(numero)s"
+
+#, python-format
+msgid "Se acerca un plazo del expediente %(numero)s"
+msgstr "A deadline is coming up in case %(numero)s"
+
+#, python-format
+msgid "Expediente %(numero)s: %(autor)s %(hecho)s"
+msgstr "Case %(numero)s: %(autor)s %(hecho)s"
+
+#, python-format
+msgid ": vence el %(dia)s"
+msgstr ": due on %(dia)s"
+
+#, python-format
+msgid "Tienes %(cuantos)s avisos en %(aplicacion)s"
+msgstr "You have %(cuantos)s notices in %(aplicacion)s"
+
+#, python-format
+msgid "El correo no está bien configurado. Avisa a quien administra la aplicación (referencia %(codigo)s)."
+msgstr "Email is not set up correctly. Tell whoever manages the application (reference %(codigo)s)."
+
+msgid "El servidor de correo no acepta esa dirección de destino."
+msgstr "The mail server does not accept that recipient address."
+
+#, python-format
+msgid "No se ha podido conectar con el servidor de correo. Vuelve a intentarlo (referencia %(codigo)s)."
+msgstr "We could not connect to the mail server. Try again (reference %(codigo)s)."
+
+msgid "El envío de correos no está activado en el servidor. El borrador queda guardado."
+msgstr "Sending email is not enabled on the server. The draft has been saved."
+
+#, python-format
+msgid "%(cliente)s no tiene correo en su ficha. Añádelo y vuelve a enviarlo."
+msgstr "%(cliente)s has no email address on file. Add one and send it again."
+
+#, python-format
+msgid "%(email)s es una dirección inventada y no recibe correo. Para probar el envío, pon una tuya en la ficha del cliente."
+msgstr "%(email)s is a made-up address and cannot receive email. To test sending, put one of your own in the client's details."
+
+#, python-format
+msgid "Antes completa o quita las marcas %(por_revisar)s."
+msgstr "First complete or remove the %(por_revisar)s marks."
+
+#, python-format
+msgid "El despacho ha llegado al límite de %(limite)s correos en 24 horas."
+msgstr "The firm has reached its limit of %(limite)s emails in 24 hours."
+
+#, python-format
+msgid "Correo enviado: %(asunto)s"
+msgstr "Email sent: %(asunto)s"
+
+#, python-format
+msgid ""
+"Para %(email)s\n"
+"\n"
+"%(cuerpo)s"
+msgstr "To %(email)s\n\n%(cuerpo)s"
+
+msgid "ha añadido una anotación"
+msgstr "added a note"
+
+msgid "Clientes"
+msgstr "Clients"
+
+msgid "La IA no está activada. Avisa a quien administra la aplicación."
+msgstr "AI is not enabled. Tell whoever manages the application."
+
+msgid "El despacho ha llegado al límite de consultas de IA de las últimas 24 horas."
+msgstr "The firm has reached its limit of AI requests for the last 24 hours."
+
+msgid "La IA ha devuelto una respuesta incompleta. Vuelve a intentarlo."
+msgstr "The AI returned an incomplete answer. Try again."
+
+#, python-format
+msgid "La IA no está disponible. Avisa a quien administra la aplicación (referencia %(codigo)s)."
+msgstr "AI is not available. Tell whoever manages the application (reference %(codigo)s)."
+
+msgid "La IA está recibiendo demasiadas consultas. Espera un minuto y repite."
+msgstr "The AI is receiving too many requests. Wait a minute and try again."
+
+msgid "La IA ha tardado demasiado en responder. Vuelve a intentarlo."
+msgstr "The AI took too long to answer. Try again."
+
+msgid "No hemos podido conectar con la IA. Vuelve a intentarlo en un momento."
+msgstr "We could not connect to the AI. Try again in a moment."
+
+#, python-format
+msgid "La IA no está disponible ahora. No se ha cambiado nada (referencia %(codigo)s)."
+msgstr "AI is not available right now. Nothing has been changed (reference %(codigo)s)."
+
+#, python-format
+msgid "La consulta a la IA ha fallado. No se ha cambiado nada (referencia %(codigo)s)."
+msgstr "The AI request failed. Nothing has been changed (reference %(codigo)s)."
+
+msgid "La IA no ha querido procesar este contenido. Revísalo a mano."
+msgstr "The AI declined to process this content. Review it by hand."
+
+msgid "El documento es demasiado largo para analizarlo de una vez."
+msgstr "The document is too long to analyse in one go."
+
+msgid "No hemos podido leer el texto de este archivo."
+msgstr "We could not read the text of this file."
+
+msgid "La IA no ha devuelto ningún texto. Vuelve a intentarlo."
+msgstr "The AI did not return any text. Try again."
+
+msgid "NIF"
+msgstr "NIF"
+
+msgid "Teléfono"
+msgstr "Phone"
+
+msgid "Dirección"
+msgstr "Address"
+
+msgid "Ciudad"
+msgstr "City"
+
+msgid "N.º de expediente"
+msgstr "Case number"
+
+msgid "Jurisdicción"
+msgstr "Jurisdiction"
+
+msgid "Órgano"
+msgstr "Court"
+
+msgid "Autos"
+msgstr "Court file number"
+
+msgid "Parte contraria"
+msgstr "Opposing party"
+
+msgid "Fecha de apertura"
+msgstr "Opening date"
+
+msgid "No hemos podido abrir el Excel. Comprueba que no esté dañado."
+msgstr "We could not open the Excel file. Check that it is not damaged."
+
+msgid "No hemos podido leer el CSV. Guárdalo de nuevo desde Excel."
+msgstr "We could not read the CSV file. Save it again from Excel."
+
+msgid "El archivo no tiene datos. La primera fila debe llevar los títulos de columna."
+msgstr "The file has no data. The first row must contain the column titles."
+
+#, python-format
+msgid "El archivo supera las %(max_filas)s filas. Divídelo en varios."
+msgstr "The file has more than %(max_filas)s rows. Split it into several files."
+
+msgid "No encontramos la columna del cliente. Llámala «Nombre» o «Cliente»."
+msgstr "We cannot find the client column. Call it “Name” or “Client”."
+
+msgid "Falta el nombre del cliente."
+msgstr "The client's name is missing."
+
+#, python-format
+msgid "El campo «%(campo)s» es demasiado largo."
+msgstr "The “%(campo)s” field is too long."
+
+msgid "El NIF no es válido: revísalo. Se importará sin él."
+msgstr "The NIF is not valid: check it. The client will be imported without it."
+
+msgid "El correo no es válido. Se importará sin él."
+msgstr "The email is not valid. The client will be imported without it."
+
+#, python-format
+msgid "Mismo NIF que %(nif)s, que ya está en el despacho."
+msgstr "Same NIF as %(nif)s, who is already in the firm."
+
+#, python-format
+msgid "Mismo cliente que la fila %(fila)s."
+msgstr "Same client as row %(fila)s."
+
+msgid "Ya hay un cliente con ese nombre. Decide si es la misma persona."
+msgstr "There is already a client with that name. Decide whether it is the same person."
+
+#, python-format
+msgid "Mismo nombre que la fila %(fila)s. Decide si es la misma persona."
+msgstr "Same name as row %(fila)s. Decide whether it is the same person."
+
+#, python-format
+msgid "El expediente %(numero)s ya existe: no se volverá a crear."
+msgstr "Case %(numero)s already exists: it will not be created again."
+
+#, python-format
+msgid "No reconocemos la jurisdicción «%(jurisdiccion)s»: quedará como Civil."
+msgstr "We do not recognise the jurisdiction “%(jurisdiccion)s”: it will be set to Civil."
+
+msgid "No entendemos la fecha de apertura: quedará la de hoy."
+msgstr "We do not understand the opening date: today's date will be used."
+
+msgid "Esta importación ya se había confirmado."
+msgstr "This import had already been confirmed."
+
+#, python-format
+msgid "El cliente de la fila %(indice)s se ha dado de alta mientras revisabas. No se ha importado nada: vuelve a subir el archivo."
+msgstr "The client in row %(indice)s was added while you were reviewing. Nothing has been imported: upload the file again."
+
+#, python-format
+msgid "El expediente %(numero)s se ha creado mientras revisabas. No se ha importado nada: vuelve a subir el archivo."
+msgstr "Case %(numero)s was created while you were reviewing. Nothing has been imported: upload the file again."
+
+msgid "Ya hay otro cliente activo con el mismo NIF."
+msgstr "There is already another active client with the same NIF."
+
+msgid "Recupera antes a su cliente, que también está en la papelera."
+msgstr "Restore its client first, which is also in the bin."
+
+msgid "Recupera antes su expediente, que también está en la papelera."
+msgstr "Restore its case first, which is also in the bin."
+
+#, python-format
+msgid "El cómputo empieza el %(dia)s, el día siguiente a la notificación."
+msgstr "The count starts on %(dia)s, the day after the notification."
+
+#, python-format
+msgid "Días que no cuentan: %(detalle)s."
+msgstr "Days that do not count: %(detalle)s."
+
+msgid "El último día era inhábil, así que pasa al siguiente día hábil."
+msgstr "The last day was a non-working day, so it moves to the next working day."
+
+#, python-format
+msgid "Día de gracia: hasta las 15:00 del %(dia)s."
+msgstr "Grace period: until 15:00 on %(dia)s."
+
+msgid "sábados y domingos"
+msgstr "Saturdays and Sundays"
+
+msgid "agosto"
+msgstr "August"
+
+msgid "del 24 de diciembre al 6 de enero"
+msgstr "24 December to 6 January"
+
+msgid "festivos nacionales"
+msgstr "national holidays"
+
+msgid "festivos del despacho"
+msgstr "the firm's local holidays"
+
+msgid "No hemos entendido la petición"
+msgstr "We did not understand the request"
+
+msgid "Vuelve al inicio e inténtalo otra vez."
+msgstr "Go back to the start and try again."
+
+msgid "Volver al inicio"
+msgstr "Back to the start"
+
+#, python-format
+msgid "No tienes acceso · %(nombre_app)s"
+msgstr "No access · %(nombre_app)s"
+
+msgid "No tienes acceso"
+msgstr "You do not have access"
+
+msgid "Esta parte es solo para administradores del despacho."
+msgstr "This section is only for the firm's administrators."
+
+#, python-format
+msgid "La página ha caducado · %(nombre_app)s"
+msgstr "The page has expired · %(nombre_app)s"
+
+msgid "La página ha caducado"
+msgstr "The page has expired"
+
+msgid "Puede que hayas entrado o salido en otra pestaña, o que la página llevara mucho tiempo abierta. Vuelve atrás, recarga la página y repítelo."
+msgstr "You may have signed in or out in another tab, or the page may have been open for a long time. Go back, reload the page and try again."
+
+#, python-format
+msgid "No lo encontramos · %(nombre_app)s"
+msgstr "Not found · %(nombre_app)s"
+
+msgid "No lo encontramos"
+msgstr "We cannot find it"
+
+msgid "Puede que se haya movido, que esté en la papelera o que no pertenezca a tu despacho."
+msgstr "It may have been moved, be in the bin or not belong to your firm."
+
+msgid "Error"
+msgstr "Error"
+
+msgid "Algo ha fallado"
+msgstr "Something went wrong"
+
+msgid "No se ha guardado el último cambio. Vuelve atrás y repítelo. Si sigue fallando, avisa a quien administra la aplicación y dile qué estabas haciendo."
+msgstr "Your last change was not saved. Go back and try again. If it keeps failing, tell whoever manages the application what you were doing."
+
+msgid "Referencia:"
+msgstr "Reference:"
+
+msgid "Ajustes"
+msgstr "Settings"
+
+msgid "Festivos del despacho"
+msgstr "The firm's local holidays"
+
+msgid "j \\d\\e F \\d\\e Y"
+msgstr "j F Y"
+
+msgid "Borrar festivo"
+msgstr "Delete holiday"
+
+msgid "Los festivos nacionales ya cuentan. Añade aquí los de tu comunidad y tu municipio."
+msgstr "National holidays already count. Add those of your region and town here."
+
+msgid "Añadir festivo"
+msgstr "Add holiday"
+
+msgid "Idioma"
+msgstr "Language"
+
+msgid "Cambia los textos de la aplicación y tus correos de aviso. Tus datos y documentos no se traducen."
+msgstr "Changes the text of the application and your notice emails. Your data and documents are not translated."
+
+msgid "Guardar"
+msgstr "Save"
+
+msgid "Avisos por correo"
+msgstr "Email notices"
+
+msgid "Te escribimos cuando te asignan un expediente, cuando otra persona cambia algo en uno tuyo y cuando se acerca una fecha."
+msgstr "We write to you when a case is assigned to you, when someone else changes something in one of yours, and when a date is coming up."
+
+msgid "El envío todavía no está activado: por ahora los avisos salen solo en la campanita."
+msgstr "Sending is not enabled yet: for now notices only appear under the bell."
+
+msgid "El correo lleva el número del expediente, nunca el nombre del cliente. Deja la casilla vacía para no recibir ninguno."
+msgstr "The email includes the case number, never the client's name. Leave the box empty to receive none."
+
+msgid "Este usuario es compartido: al restaurar la demostración se borra la dirección."
+msgstr "This user is shared: restoring the demo deletes the address."
+
+msgid "Enviar correo de prueba"
+msgstr "Send test email"
+
+msgid "Demostración"
+msgstr "Demo"
+
+msgid "Prueba lo que quieras. Este botón deja los datos ficticios como al principio."
+msgstr "Try anything you like. This button puts the fictional data back as it was at the start."
+
+msgid "Se borrarán todos los cambios hechos en la demostración, también los archivos subidos."
+msgstr "All changes made in the demo will be deleted, including uploaded files."
+
+msgid "Restaurar"
+msgstr "Restore"
+
+msgid "Restaurando…"
+msgstr "Restoring…"
+
+msgid "Restaurar la demostración"
+msgstr "Restore the demo"
+
+msgid "No hay más ajustes para tu usuario."
+msgstr "There are no more settings for your user."
+
+msgid "Cambiar mi contraseña"
+msgstr "Change my password"
+
+msgid "Cambiar contraseña"
+msgstr "Change password"
+
+msgid "General"
+msgstr "General"
+
+msgid "Usuarios"
+msgstr "Users"
+
+msgid "Papelera"
+msgstr "Bin"
+
+msgid "j \\d\\e F, H:i"
+msgstr "j F, H:i"
+
+#, python-format
+msgid "Eliminado el %(eliminado_en)s"
+msgstr "Deleted on %(eliminado_en)s"
+
+msgid "Recuperar"
+msgstr "Restore"
+
+msgid "Nada en la papelera."
+msgstr "The bin is empty."
+
+msgid "Personas del despacho"
+msgstr "People in the firm"
+
+msgid "· No puede cambiar plazos"
+msgstr "· Cannot change deadlines"
+
+msgid "Sin acceso"
+msgstr "No access"
+
+msgid "Quitar edición de plazos"
+msgstr "Remove deadline editing"
+
+msgid "Permitir editar plazos"
+msgstr "Allow deadline editing"
+
+msgid "Quitar acceso"
+msgstr "Remove access"
+
+msgid "Devolver acceso"
+msgstr "Restore access"
+
+msgid "Añadir persona"
+msgstr "Add person"
+
+msgid "Un administrador también importa datos, gestiona usuarios y recupera lo eliminado."
+msgstr "An administrator can also import data, manage users and restore deleted items."
+
+msgid "Añadir"
+msgstr "Add"
+
+msgid "Avisos"
+msgstr "Notices"
+
+msgid "Solo de los expedientes de los que eres responsable."
+msgstr "Only for the cases you are in charge of."
+
+msgid "Marcar todo como leído"
+msgstr "Mark all as read"
+
+msgid "Lista de avisos"
+msgstr "List of notices"
+
+msgid "Inicio"
+msgstr "Home"
+
+msgid "Saltar al contenido"
+msgstr "Skip to content"
+
+msgid "Principal"
+msgstr "Main"
+
+msgid "Agenda"
+msgstr "Calendar"
+
+msgid "Documentos"
+msgstr "Documents"
+
+msgid "Plazos"
+msgstr "Deadlines"
+
+msgid "Plazos vencidos"
+msgstr "Overdue deadlines"
+
+msgid "vencidos"
+msgstr "overdue"
+
+msgid "Buscar en todo el despacho"
+msgstr "Search the whole firm"
+
+msgid "Buscar cliente, autos o una frase"
+msgstr "Search for a client, court file or phrase"
+
+msgid "Buscar"
+msgstr "Search"
+
+#, python-format
+msgid "Avisos: %(n)s pendiente"
+msgid_plural "Avisos: %(n)s pendientes"
+msgstr[0] "Notices: %(n)s unread"
+msgstr[1] "Notices: %(n)s unread"
+
+msgid "Ver todos los avisos"
+msgstr "See all notices"
+
+msgid "Importar datos"
+msgstr "Import data"
+
+msgid "Salir"
+msgstr "Sign out"
+
+msgid "Eliminar"
+msgstr "Delete"
+
+msgid "Cancelar"
+msgstr "Cancel"
+
+msgid "Escribe lo que recuerdes"
+msgstr "Type whatever you remember"
+
+msgid "Sirve un nombre, un teléfono, un número de autos o una frase que aparezca en un documento."
+msgstr "A name, a phone number, a court file number or a phrase from a document will do."
+
+#, python-format
+msgid "Nada coincide con «%(consulta)s»"
+msgstr "Nothing matches “%(consulta)s”"
+
+msgid "Prueba con menos palabras o con otro dato, como el teléfono o el número de autos."
+msgstr "Try fewer words or another detail, such as the phone number or the court file number."
+
+#, python-format
+msgid "Resultados para «%(consulta)s»"
+msgstr "Results for “%(consulta)s”"
+
+msgid "Exportar clientes"
+msgstr "Export clients"
+
+msgid "Elige a quién y qué datos. Llévate solo lo que vayas a necesitar."
+msgstr "Choose who and which details. Take only what you are going to need."
+
+msgid "MARCADOS de TOTAL marcados"
+msgstr "MARCADOS of TOTAL selected"
+
+msgid "Buscar en esta lista"
+msgstr "Search this list"
+
+msgid "Marcar los encontrados"
+msgstr "Select the matches"
+
+msgid "Marcar todo"
+msgstr "Select all"
+
+msgid "en esta página"
+msgstr "on this page"
+
+msgid "Datos"
+msgstr "Details"
+
+msgid "El nombre va siempre. Las notas, los expedientes y los documentos no se exportan."
+msgstr "The name is always included. Notes, cases and documents are not exported."
+
+msgid "Excel (.xlsx)"
+msgstr "Excel (.xlsx)"
+
+#, python-format
+msgid "Otro despacho puede importarlo en %(nombre_app)s."
+msgstr "Another firm can import it into %(nombre_app)s."
+
+msgid "CSV (.csv)"
+msgstr "CSV (.csv)"
+
+msgid "También se puede importar, y lo abren otros programas."
+msgstr "It can also be imported, and other programs can open it."
+
+msgid "Texto (.txt)"
+msgstr "Text (.txt)"
+
+msgid "Una ficha detrás de otra, para leer o imprimir."
+msgstr "One record after another, to read or print."
+
+msgid "Son datos personales: compártelos solo si tienes base legal para hacerlo y borra el archivo cuando ya no haga falta."
+msgstr "This is personal data: share it only if you have a legal basis for doing so, and delete the file when it is no longer needed."
+
+msgid "Descargar"
+msgstr "Download"
+
+msgid "Últimas exportaciones"
+msgstr "Latest exports"
+
+msgid "Usuario eliminado"
+msgstr "Deleted user"
+
+#, python-format
+msgid "%(usuario)s, %(n)s cliente en .%(formato)s"
+msgid_plural "%(usuario)s, %(n)s clientes en .%(formato)s"
+msgstr[0] "%(usuario)s, %(n)s client in .%(formato)s"
+msgstr[1] "%(usuario)s, %(n)s clients in .%(formato)s"
+
+msgid "Aún no hay clientes que exportar."
+msgstr "There are no clients to export yet."
+
+msgid "RGPD firmado"
+msgstr "GDPR signed"
+
+msgid "RGPD pendiente"
+msgstr "GDPR pending"
+
+msgid "Subir documento"
+msgstr "Upload document"
+
+msgid "Abrir expediente"
+msgstr "Open a case"
+
+msgid "j \\d\\e F"
+msgstr "j F"
+
+#, python-format
+msgid "Próximo plazo: %(titulo)s, %(vence)s"
+msgstr "Next deadline: %(titulo)s, %(vence)s"
+
+msgid "Este cliente no tiene expedientes."
+msgstr "This client has no cases."
+
+msgid "Aún no hay documentos de este cliente."
+msgstr "There are no documents for this client yet."
+
+msgid "Editar cliente"
+msgstr "Edit client"
+
+#, python-format
+msgid "¿Mandar a %(cliente)s a la papelera? También irán sus expedientes y documentos. Un administrador podrá recuperarlo todo."
+msgstr "Move %(cliente)s to the bin? Their cases and documents will go too. An administrator will be able to restore everything."
+
+msgid "Eliminar cliente"
+msgstr "Delete client"
+
+msgid "Sin teléfono"
+msgstr "No phone"
+
+msgid "Sin correo"
+msgstr "No email"
+
+msgid "Sin NIF"
+msgstr "No NIF"
+
+msgid "Sin dirección"
+msgstr "No address"
+
+msgid "Notas"
+msgstr "Notes"
+
+msgid "Nuevo cliente"
+msgstr "New client"
+
+#, python-format
+msgid "Editar a %(cliente)s"
+msgstr "Edit %(cliente)s"
+
+msgid "Solo es obligatorio el nombre. Lo demás puedes completarlo más tarde."
+msgstr "Only the name is required. You can fill in the rest later."
+
+msgid "Dar de alta"
+msgstr "Add client"
+
+msgid "Importar desde Excel"
+msgstr "Import from Excel"
+
+msgid "Exportar"
+msgstr "Export"
+
+msgid "Buscar clientes"
+msgstr "Search clients"
+
+msgid "Nombre, NIF, teléfono o correo"
+msgstr "Name, NIF, phone or email"
+
+msgid "Estado"
+msgstr "Status"
+
+msgid "Todos los estados"
+msgstr "All statuses"
+
+msgid "Quitar filtros"
+msgstr "Clear filters"
+
+msgid "Cliente"
+msgstr "Client"
+
+msgid "Expedientes en curso"
+msgstr "Cases in progress"
+
+msgid "Ningún cliente coincide con esos filtros."
+msgstr "No client matches those filters."
+
+msgid "Aún no hay clientes. Da de alta al primero o tráelos desde un Excel."
+msgstr "There are no clients yet. Add the first one or bring them in from an Excel file."
+
+#, python-format
+msgid "%(get_categoria_display)s · %(extension)s, %(tamano)s · Subido el %(creado)s"
+msgstr "%(get_categoria_display)s · %(extension)s, %(tamano)s · Uploaded on %(creado)s"
+
+#, python-format
+msgid "por %(subido_por)s"
+msgstr "by %(subido_por)s"
+
+msgid "Abrir en otra pestaña"
+msgstr "Open in another tab"
+
+#, python-format
+msgid "¿Mandar «%(nombre)s» a la papelera? Un administrador podrá recuperarlo."
+msgstr "Move “%(nombre)s” to the bin? An administrator will be able to restore it."
+
+msgid "Eliminar documento"
+msgstr "Delete document"
+
+msgid "Nombre y lugar"
+msgstr "Name and location"
+
+msgid "Buscar documentos"
+msgstr "Search documents"
+
+msgid "Nombre del documento o palabras de su contenido"
+msgstr "Document name or words from its content"
+
+msgid "Todas las categorías"
+msgstr "All categories"
+
+msgid "Ningún documento coincide con esos filtros."
+msgstr "No document matches those filters."
+
+msgid "Aún no hay documentos."
+msgstr "There are no documents yet."
+
+msgid "Subir documentos"
+msgstr "Upload documents"
+
+#, python-format
+msgid "PDF, Word, texto o imagen. Hasta %(max_subida_mb)s MB en total cada vez."
+msgstr "PDF, Word, text or image. Up to %(max_subida_mb)s MB in total each time."
+
+msgid "Archivos"
+msgstr "Files"
+
+#, python-format
+msgid "Entre todos superan el máximo de %(max_subida_mb)s MB. Súbelos en varias veces."
+msgstr "Together they are over the limit of %(max_subida_mb)s MB. Upload them in several goes."
+
+msgid "Subiendo…"
+msgstr "Uploading…"
+
+msgid "Subir"
+msgstr "Upload"
+
+msgid "Enviar correo"
+msgstr "Send email"
+
+#, python-format
+msgid "Para %(cliente)s"
+msgstr "To %(cliente)s"
+
+msgid ". No tiene correo en su ficha"
+msgstr ". There is no email address on file"
+
+msgid "Editar la ficha del cliente"
+msgstr "Edit the client's details"
+
+msgid "Añadirlo"
+msgstr "Add it"
+
+msgid "Faltan datos: busca las marcas [REVISAR] y complétalas."
+msgstr "Some details are missing: look for the [REVISAR] marks and complete them."
+
+#, python-format
+msgid "Comprueba %(fechas_dudosas)s. No aparece entre los datos del expediente."
+msgstr "Check %(fechas_dudosas)s. It does not appear in the case details."
+
+msgid "Redactando…"
+msgstr "Writing…"
+
+msgid "Redactar con IA"
+msgstr "Write with AI"
+
+msgid "Volver a lo que escribí"
+msgstr "Go back to what I wrote"
+
+msgid "Guardar borrador"
+msgstr "Save draft"
+
+msgid "Enviando…"
+msgstr "Sending…"
+
+#, python-format
+msgid "¿Enviar este correo a %(email)s? No se puede deshacer."
+msgstr "Send this email to %(email)s? This cannot be undone."
+
+msgid "Enviar"
+msgstr "Send"
+
+msgid "La IA parte de lo que hayas escrito; si lo dejas vacío, cuenta las últimas novedades. Recibe tu texto, el nombre del cliente, las últimas actuaciones, las fechas pendientes y los resúmenes de los documentos. No recibe su NIF, su teléfono ni los antecedentes."
+msgstr "The AI starts from what you have written; if you leave it empty, it reports the latest news. It receives your text, the client's name, the latest entries, the pending dates and the document summaries. It does not receive their NIF, phone number or background."
+
+msgid "El envío de correos no está activado en este servidor."
+msgstr "Sending email is not enabled on this server."
+
+#, python-format
+msgid "Si el cliente responde, te llegará a %(email)s."
+msgstr "If the client replies, it will reach you at %(email)s."
+
+msgid "Para recibir la respuesta del cliente, añade tu correo en"
+msgstr "To receive the client's reply, add your email in"
+
+msgid "Al enviarlo queda anotado en la cronología."
+msgstr "Once sent, it is recorded in the timeline."
+
+#, python-format
+msgid "contra %(parte_contraria)s"
+msgstr "against %(parte_contraria)s"
+
+#, python-format
+msgid ", autos %(autos)s"
+msgstr ", court file %(autos)s"
+
+msgid "Cambiar estado"
+msgstr "Change status"
+
+msgid "Lo último"
+msgstr "Latest"
+
+msgid "Sin actuaciones"
+msgstr "No entries"
+
+msgid "Lo próximo"
+msgstr "Coming up"
+
+msgid "Sin plazos pendientes"
+msgstr "No pending deadlines"
+
+msgid "Leyendo el expediente…"
+msgstr "Reading the case…"
+
+msgid "Actualizar resumen"
+msgstr "Update summary"
+
+msgid "Resumir con IA"
+msgstr "Summarise with AI"
+
+#, python-format
+msgid "Escrito por la IA el %(resumen_ia_en)s."
+msgstr "Written by the AI on %(resumen_ia_en)s."
+
+msgid "Se conserva hasta que cambie algo en el expediente."
+msgstr "It is kept until something in the case changes."
+
+msgid "Desde entonces ha cambiado algo en el expediente."
+msgstr "Something in the case has changed since then."
+
+msgid "Compruébalo antes de usarlo."
+msgstr "Check it before using it."
+
+msgid "Apartados del expediente"
+msgstr "Case sections"
+
+msgid "Cronología y documentos"
+msgstr "Timeline and documents"
+
+#, python-format
+msgid "Plazos (%(plazos)s)"
+msgstr "Deadlines (%(plazos)s)"
+
+msgid "Preguntar con IA"
+msgstr "Ask with AI"
+
+msgid "Datos del asunto"
+msgstr "Case details"
+
+msgid "Del último al primero"
+msgstr "Newest first"
+
+msgid "Añadir documento"
+msgstr "Add document"
+
+msgid "Anotar"
+msgstr "Add note"
+
+msgid ". Plazo por confirmar"
+msgstr ". Deadline to confirm"
+
+#, python-format
+msgid "¿Borrar «%(titulo)s» de la cronología? No se puede recuperar."
+msgstr "Delete “%(titulo)s” from the timeline? It cannot be recovered."
+
+msgid "Borrar"
+msgstr "Delete"
+
+#, python-format
+msgid "Borrar %(titulo)s"
+msgstr "Delete %(titulo)s"
+
+msgid "Anota aquí cada llamada, escrito o resolución. Así cualquiera del despacho sabrá en qué punto está."
+msgstr "Record every call, document or decision here. That way anyone in the firm will know where things stand."
+
+msgid "Ficha del documento"
+msgstr "Document details"
+
+msgid "Este expediente aún no tiene documentos."
+msgstr "This case has no documents yet."
+
+msgid "Añadir plazo"
+msgstr "Add deadline"
+
+msgid "Este expediente no tiene plazos."
+msgstr "This case has no deadlines."
+
+msgid "Editar expediente"
+msgstr "Edit case"
+
+#, python-format
+msgid "¿Mandar el expediente %(numero)s a la papelera? También irán sus documentos. Un administrador podrá recuperarlo."
+msgstr "Move case %(numero)s to the bin? Its documents will go too. An administrator will be able to restore it."
+
+msgid "Eliminar expediente"
+msgstr "Delete case"
+
+msgid "Responsable"
+msgstr "Person in charge"
+
+msgid "Sin dato"
+msgstr "Not provided"
+
+msgid "Letrado contrario"
+msgstr "Opposing counsel"
+
+msgid "Apertura"
+msgstr "Opened"
+
+msgid "Antecedentes"
+msgstr "Background"
+
+#, python-format
+msgid "Editar %(numero)s"
+msgstr "Edit %(numero)s"
+
+msgid "Con el título y el cliente es suficiente. El número se asigna solo."
+msgstr "The title and the client are enough. The number is assigned automatically."
+
+msgid "Un expediente pertenece siempre a un cliente. Empieza por darlo de alta."
+msgstr "A case always belongs to a client. Start by adding one."
+
+msgid "Buscar expedientes"
+msgstr "Search cases"
+
+msgid "Asunto, cliente, número, autos o contrario"
+msgstr "Subject, client, number, court file or opposing party"
+
+msgid "Todas las jurisdicciones"
+msgstr "All jurisdictions"
+
+msgid "Número"
+msgstr "Number"
+
+msgid "Órgano y autos"
+msgstr "Court and file number"
+
+msgid "Ningún expediente coincide con esos filtros."
+msgstr "No case matches those filters."
+
+msgid "Preguntar al expediente"
+msgstr "Ask about the case"
+
+msgid "Buscando en el expediente…"
+msgstr "Searching the case…"
+
+msgid "Preguntar"
+msgstr "Ask"
+
+msgid "Responde solo con lo que hay en la ficha y los documentos, y te enseña la frase. Cada pregunta va por separado: no recuerda la anterior. Al preguntar se envía contenido del expediente al proveedor de IA."
+msgstr "It answers only from the case details and documents, and shows you the sentence. Each question is separate: it does not remember the previous one. When you ask, content from the case is sent to the AI provider."
+
+msgid "¿Borrar esta pregunta y su respuesta?"
+msgstr "Delete this question and its answer?"
+
+#, python-format
+msgid "Borrar la pregunta %(texto)s"
+msgstr "Delete the question %(texto)s"
+
+msgid "Ficha del expediente"
+msgstr "Case record"
+
+msgid "Comprueba la frase: no la hemos localizado"
+msgstr "Check the sentence: we have not found it"
+
+msgid "La IA no ha indicado de dónde sale. Compruébalo antes de usarlo."
+msgstr "The AI did not say where this comes from. Check it before using it."
+
+msgid "No consta en lo que se ha podido leer."
+msgstr "Not stated in what could be read."
+
+msgid "No consta en el expediente."
+msgstr "Not stated in the case."
+
+msgid "El expediente es largo y solo se han leído las partes más relacionadas con tu pregunta."
+msgstr "The case is long and only the parts most related to your question were read."
+
+msgid "Prueba con las palabras que usaría el documento."
+msgstr "Try the words the document would use."
+
+#, python-format
+msgid "Sin leer, por ser escaneos o fotos: %(sin_texto)s. Ábrelos y pulsa «Leer con IA» para incluir su resumen."
+msgstr "Not read, because they are scans or photos: %(sin_texto)s. Open them and press “Read with AI” to include their summary."
+
+#, python-format
+msgid "%(usuario)s, %(creado)s. Escrito por la IA: compruébalo antes de usarlo."
+msgstr "%(usuario)s, %(creado)s. Written by the AI: check it before using it."
+
+msgid "La IA no está activada."
+msgstr "AI is not enabled."
+
+msgid "Revisar importación"
+msgstr "Review import"
+
+msgid "Importación terminada"
+msgstr "Import finished"
+
+msgid "j \\d\\e F \\d\\e Y, H:i"
+msgstr "j F Y, H:i"
+
+msgid "Importar otro archivo"
+msgstr "Import another file"
+
+msgid "Ver clientes"
+msgstr "See clients"
+
+msgid "Filas del archivo"
+msgstr "Rows in the file"
+
+msgid "Clientes nuevos"
+msgstr "New clients"
+
+msgid "Expedientes nuevos"
+msgstr "New cases"
+
+msgid "Filas unidas a un cliente que ya existía"
+msgstr "Rows linked to an existing client"
+
+msgid "Filas omitidas por ti"
+msgstr "Rows you skipped"
+
+msgid "Filas con errores, sin importar"
+msgstr "Rows with errors, not imported"
+
+msgid "Revisa antes de importar"
+msgstr "Review before importing"
+
+#, python-format
+msgid "%(nombre_archivo)s. Todavía no se ha guardado nada."
+msgstr "%(nombre_archivo)s. Nothing has been saved yet."
+
+#, python-format
+msgid "%(filas)s filas:"
+msgstr "%(filas)s rows:"
+
+msgid "de clientes nuevos,"
+msgstr "with new clients,"
+
+msgid "de clientes repetidos,"
+msgstr "with repeated clients,"
+
+msgid "por decidir y"
+msgstr "to decide and"
+
+msgid "con errores. Se abrirán"
+msgstr "with errors. This will open"
+
+msgid "expedientes."
+msgstr "cases."
+
+#, python-format
+msgid "Columnas reconocidas: %(reconocidas)s. Las demás no se importan."
+msgstr "Columns recognised: %(reconocidas)s. The others are not imported."
+
+msgid "Fila"
+msgstr "Row"
+
+msgid "Expediente"
+msgstr "Case"
+
+msgid "Revisión"
+msgstr "Review"
+
+msgid "Qué hacemos"
+msgstr "What to do"
+
+msgid "Nuevo"
+msgstr "New"
+
+msgid "Posible duplicado"
+msgstr "Possible duplicate"
+
+msgid "Ya existe"
+msgstr "Already exists"
+
+msgid "No se importa"
+msgstr "Not imported"
+
+#, python-format
+msgid "Fila %(fila)s"
+msgstr "Row %(fila)s"
+
+msgid "Usar el existente"
+msgstr "Use the existing one"
+
+msgid "Crear cliente nuevo"
+msgstr "Create a new client"
+
+msgid "No importar"
+msgstr "Do not import"
+
+msgid "Importando…"
+msgstr "Importing…"
+
+msgid "Importar"
+msgstr "Import"
+
+msgid "Trae tus clientes y expedientes desde Excel o CSV. Verás qué va a pasar antes de guardar nada."
+msgstr "Bring your clients and cases from Excel or CSV. You will see what is going to happen before anything is saved."
+
+msgid "Revisando…"
+msgstr "Reviewing…"
+
+msgid "Revisar archivo"
+msgstr "Review file"
+
+msgid "Descargar plantilla"
+msgstr "Download template"
+
+msgid "Cómo preparar el archivo"
+msgstr "How to prepare the file"
+
+msgid "La primera fila lleva los títulos y cada fila siguiente, un cliente. La única columna obligatoria es «Nombre» o «Cliente»."
+msgstr "The first row contains the titles and each row after it, one client. The only required column is “Name” or “Client”."
+
+msgid "Si añades la columna «Asunto», también se abre su expediente. Un cliente con varios asuntos ocupa varias filas."
+msgstr "If you add the “Subject” column, their case is opened too. A client with several cases takes up several rows."
+
+msgid "Reconocemos los títulos habituales, como DNI, móvil, juzgado o contrario."
+msgstr "We recognise the usual titles, such as ID number, mobile, court or opposing party."
+
+msgid "Importaciones anteriores"
+msgstr "Previous imports"
+
+#, python-format
+msgid "%(confirmada_en)s · %(clientes)s clientes y %(expedientes)s expedientes nuevos"
+msgstr "%(confirmada_en)s · %(clientes)s new clients and %(expedientes)s new cases"
+
+msgid "l j \\d\\e F"
+msgstr "l j F"
+
+#, python-format
+msgid "Hoy es el último día hábil en los juzgados antes de la pausa. Los plazos no corren hasta el %(vuelta)s."
+msgstr "Today is the last working day in the courts before the break. Time limits do not run until %(vuelta)s."
+
+#, python-format
+msgid "Los plazos judiciales no corren hasta el %(vuelta)s."
+msgstr "Court time limits do not run until %(vuelta)s."
+
+msgid "Calendario de plazos"
+msgstr "Deadline calendar"
+
+#, python-format
+msgid "%(inicio)s a %(fin)s"
+msgstr "%(inicio)s to %(fin)s"
+
+msgid "Cambiar de semanas"
+msgstr "Change weeks"
+
+msgid "Anterior"
+msgstr "Previous"
+
+msgid "Hoy"
+msgstr "Today"
+
+msgid "Siguiente"
+msgstr "Next"
+
+#, python-format
+msgid "%(n)s plazo"
+msgid_plural "%(n)s plazos"
+msgstr[0] "%(n)s deadline"
+msgstr[1] "%(n)s deadlines"
+
+msgid "Sin responsable"
+msgstr "Nobody in charge"
+
+#, python-format
+msgid "+%(ocultas)s más"
+msgstr "+%(ocultas)s more"
+
+msgid "Vencido"
+msgstr "Overdue"
+
+msgid "Tres días o menos"
+msgstr "Three days or less"
+
+msgid "Más adelante"
+msgstr "Later"
+
+msgid "Encontrado por la IA, sin confirmar"
+msgstr "Found by the AI, not confirmed"
+
+msgid "No cuenta para plazos judiciales"
+msgstr "Does not count for court deadlines"
+
+#, python-format
+msgid "%(n)s vencido de antes"
+msgid_plural "%(n)s vencidos de antes"
+msgstr[0] "%(n)s overdue from earlier"
+msgstr[1] "%(n)s overdue from earlier"
+
+#, python-format
+msgid "%(n)s plazo pendiente de expedientes sin responsable."
+msgid_plural "%(n)s plazos pendientes de expedientes sin responsable."
+msgstr[0] "%(n)s pending deadline in cases with nobody in charge."
+msgstr[1] "%(n)s pending deadlines in cases with nobody in charge."
+
+msgid "Ver cuáles"
+msgstr "See which"
+
+msgid "Ver lo siguiente"
+msgstr "See what is next"
+
+#, python-format
+msgid "Este día no cuenta para plazos judiciales: %(motivo_dia)s."
+msgstr "This day does not count for court deadlines: %(motivo_dia)s."
+
+msgid "No vence nada este día."
+msgstr "Nothing is due on this day."
+
+msgid "Hoy no vence nada, pero hay un plazo por confirmar."
+msgstr "Nothing is due today, but there is a deadline to confirm."
+
+msgid "Lo siguiente"
+msgstr "Coming up"
+
+msgid "Todos los plazos"
+msgstr "All deadlines"
+
+msgid "No vence nada en los próximos 30 días."
+msgstr "Nothing is due in the next 30 days."
+
+msgid "Falta tu visto bueno"
+msgstr "Waiting for your approval"
+
+msgid "Revisar el plazo"
+msgstr "Review the deadline"
+
+msgid "Con movimiento reciente"
+msgstr "Recent activity"
+
+msgid "Todavía no hay expedientes."
+msgstr "There are no cases yet."
+
+msgid "Dar de alta al primer cliente"
+msgstr "Add the first client"
+
+#, python-format
+msgid "Plazo sin confirmar en «%(nombre)s»"
+msgstr "Unconfirmed deadline in “%(nombre)s”"
+
+msgid "Sin leer:"
+msgstr "Unread:"
+
+msgid "No tienes avisos. Aquí verás lo que otros cambien en tus expedientes."
+msgstr "You have no notices. Here you will see what others change in your cases."
+
+msgid "(opcional)"
+msgstr "(optional)"
+
+msgid "Filas por página"
+msgstr "Rows per page"
+
+msgid "Abrir el PDF"
+msgstr "Open the PDF"
+
+msgid "No podemos mostrar este archivo. Descárgalo para verlo."
+msgstr "We cannot display this file. Download it to see it."
+
+msgid "Ver el texto"
+msgstr "See the text"
+
+msgid "Texto extraído del archivo."
+msgstr "Text extracted from the file."
+
+msgid "Ver el original"
+msgstr "See the original"
+
+msgid "Solo se muestra el texto."
+msgstr "Only the text is shown."
+
+msgid "Plazos encontrados"
+msgstr "Deadlines found"
+
+msgid "días hábiles"
+msgstr "working days"
+
+msgid "días naturales"
+msgstr "calendar days"
+
+msgid "meses"
+msgstr "months"
+
+msgid "Comprueba la frase: no la hemos podido localizar"
+msgstr "Check the sentence: we could not find it"
+
+msgid "En la agenda"
+msgstr "In the calendar"
+
+msgid "Ver el plazo"
+msgstr "See the deadline"
+
+msgid "No se ha añadido a la agenda."
+msgstr "It was not added to the calendar."
+
+msgid "Vence el"
+msgstr "Due on"
+
+msgid "l, j \\d\\e F \\d\\e Y"
+msgstr "l, j F Y"
+
+msgid "Cómo se ha calculado"
+msgstr "How it was calculated"
+
+msgid "¿Lo añadimos a la agenda?"
+msgstr "Add it to the calendar?"
+
+msgid "Sí, añadir"
+msgstr "Yes, add it"
+
+msgid "No"
+msgstr "No"
+
+msgid "Para añadirlo a la agenda, asigna antes el documento a un expediente en «Nombre y lugar»."
+msgstr "To add it to the calendar, first assign the document to a case in “Name and location”."
+
+msgid "Indica abajo cuándo se notificó y calcularemos el vencimiento."
+msgstr "Enter below when it was notified and we will calculate the due date."
+
+msgid "¿Cuándo se notificó?"
+msgstr "When was it notified?"
+
+msgid "Hemos puesto la fecha del documento. Si llegó otro día, cámbiala: el vencimiento depende de ella."
+msgstr "We have used the date of the document. If it arrived on another day, change it: the due date depends on it."
+
+msgid "Volver a calcular"
+msgstr "Calculate again"
+
+msgid "Calcular vencimiento"
+msgstr "Calculate due date"
+
+msgid "Lectura con IA"
+msgstr "AI reading"
+
+msgid "La nueva lectura sustituirá a la actual, también los plazos por confirmar."
+msgstr "The new reading will replace the current one, including the deadlines to confirm."
+
+msgid "Leer de nuevo"
+msgstr "Read again"
+
+msgid "Leyendo…"
+msgstr "Reading…"
+
+msgid "Leer con IA"
+msgstr "Read with AI"
+
+msgid "Ejemplo de la demostración"
+msgstr "Demo example"
+
+msgid "Personas"
+msgstr "People"
+
+msgid "Este análisis viene preparado con los datos ficticios."
+msgstr "This analysis was prepared in advance with the fictional data."
+
+#, python-format
+msgid "Leído por la IA el %(analizado_en)s. Compruébalo antes de usarlo."
+msgstr "Read by the AI on %(analizado_en)s. Check it before using it."
+
+msgid "La IA lo clasifica, lo resume y busca los plazos que fija. Para leerlo, el contenido se envía al proveedor de IA."
+msgstr "The AI classifies it, summarises it and looks for the deadlines it sets. To read it, the content is sent to the AI provider."
+
+msgid "La lectura con IA no está activada en este servidor."
+msgstr "AI reading is not enabled on this server."
+
+msgid "Páginas"
+msgstr "Pages"
+
+#, python-format
+msgid "Página %(number)s de %(num_pages)s"
+msgstr "Page %(number)s of %(num_pages)s"
+
+msgid "De quién son los plazos"
+msgstr "Whose deadlines"
+
+msgid "Mis plazos"
+msgstr "My deadlines"
+
+msgid "Todo el despacho"
+msgstr "Whole firm"
+
+msgid "Ver"
+msgstr "View"
+
+msgid "Ver el documento"
+msgstr "See the document"
+
+msgid "Reabrir"
+msgstr "Reopen"
+
+msgid "Hecho"
+msgstr "Done"
+
+#, python-format
+msgid "Editar %(titulo)s"
+msgstr "Edit %(titulo)s"
+
+msgid "Editar"
+msgstr "Edit"
+
+#, python-format
+msgid "¿Borrar el plazo «%(titulo)s»? No se puede recuperar."
+msgstr "Delete the deadline “%(titulo)s”? It cannot be recovered."
+
+msgid "Editar plazo"
+msgstr "Edit deadline"
+
+msgid "Esta fecha se calculó a partir de la notificación. Si la cambias, quedará anotado quién lo hizo y cuál era la anterior."
+msgstr "This date was calculated from the notification. If you change it, a record is kept of who did it and what the previous date was."
+
+msgid "Cumplidos"
+msgstr "Completed"
+
+msgid "Pendientes"
+msgstr "Pending"
+
+msgid "Ver pendientes"
+msgstr "See pending"
+
+msgid "Ver cumplidos"
+msgstr "See completed"
+
+msgid "No hay plazos cumplidos."
+msgstr "There are no completed deadlines."
+
+msgid "No hay plazos pendientes."
+msgstr "There are no pending deadlines."
+
+msgid "Calculadora"
+msgstr "Calculator"
+
+msgid "Calcular"
+msgstr "Calculate"
+
+msgid "Es una ayuda: revisa siempre la resolución. Los festivos autonómicos y locales cuentan solo si están en Ajustes."
+msgstr "This is an aid: always check the decision itself. Regional and local holidays count only if they are in Settings."
+
+msgid "Guardar un plazo"
+msgstr "Save a deadline"
+
+msgid "Entrar"
+msgstr "Sign in"
+
+msgid "Entra en tu despacho"
+msgstr "Sign in to your firm"
+
+msgid "El usuario o la contraseña no son correctos."
+msgstr "The username or password is incorrect."
+
+#, python-format
+msgid "Te queda %(n)s intento."
+msgid_plural "Te quedan %(n)s intentos."
+msgstr[0] "You have %(n)s attempt left."
+msgstr[1] "You have %(n)s attempts left."
+
+msgid "La comprobación ha caducado o no se ha completado. Márcala otra vez."
+msgstr "The check has expired or was not completed. Tick it again."
+
+#, python-format
+msgid "Ha habido %(max_fallos)s intentos fallidos con este usuario. Puedes esperar hasta las %(disponible)s"
+msgstr "There have been %(max_fallos)s failed attempts with this user. You can wait until %(disponible)s"
+
+#, python-format
+msgid "del %(disponible)s"
+msgstr "on %(disponible)s"
+
+msgid ", o marcar «No soy un robot» y probar ahora."
+msgstr ", or tick “I'm not a robot” and try now."
+
+msgid "Usuario"
+msgstr "Username"
+
+msgid "Contraseña"
+msgstr "Password"
+
+msgid "Para usar la comprobación, activa JavaScript."
+msgstr "To use the check, turn on JavaScript."
+
+msgid "¿No recuerdas la contraseña? Pídele una nueva al administrador de tu despacho."
+msgstr "Forgotten your password? Ask your firm's administrator for a new one."
+
+msgid "El envío de correos no está activado en el servidor."
+msgstr "Sending email is not enabled on the server."
+
+msgid "Escribe primero la dirección donde quieres recibir la prueba."
+msgstr "First enter the address where you want to receive the test."
+
+msgid "Espera un minuto antes de enviar otra prueba."
+msgstr "Wait a minute before sending another test."
+
+#, python-format
+msgid "Correo de prueba enviado a %(email)s. Si no lo ves, mira en spam."
+msgstr "Test email sent to %(email)s. If you cannot see it, look in spam."
+
+msgid "Correo guardado."
+msgstr "Email saved."
+
+msgid "Ya no recibirás avisos por correo."
+msgstr "You will no longer receive notices by email."
+
+msgid "Ese correo no parece válido. No se ha guardado."
+msgstr "That email does not look valid. It has not been saved."
+
+msgid "Idioma cambiado."
+msgstr "Language changed."
+
+msgid "En la demostración no se puede cambiar la contraseña compartida."
+msgstr "The shared password cannot be changed in the demo."
+
+msgid "Contraseña cambiada."
+msgstr "Password changed."
+
+msgid "Festivo quitado."
+msgstr "Holiday removed."
+
+msgid "Festivo añadido. Contará en los próximos cálculos."
+msgstr "Holiday added. It will count in future calculations."
+
+msgid "Ese día ya estaba en la lista."
+msgstr "That day was already on the list."
+
+msgid "Indica la fecha y el nombre del festivo."
+msgstr "Enter the date and the name of the holiday."
+
+#, python-format
+msgid "%(nuevo)s ya puede entrar con el usuario «%(username)s»."
+msgstr "%(nuevo)s can now sign in with the username “%(username)s”."
+
+#, python-format
+msgid "%(usuario)s ya puede cambiar y borrar plazos."
+msgstr "%(usuario)s can now change and delete deadlines."
+
+#, python-format
+msgid "%(usuario)s ya no puede cambiar ni borrar plazos."
+msgstr "%(usuario)s can no longer change or delete deadlines."
+
+msgid "No puedes quitarte a ti mismo el acceso."
+msgstr "You cannot remove your own access."
+
+msgid "Los usuarios de la demostración no se pueden desactivar."
+msgstr "Demo users cannot be deactivated."
+
+#, python-format
+msgid "%(usuario)s puede volver a entrar."
+msgstr "%(usuario)s can sign in again."
+
+#, python-format
+msgid "%(usuario)s ya no puede entrar."
+msgstr "%(usuario)s can no longer sign in."
+
+msgid "ha recuperado un documento de la papelera"
+msgstr "restored a document from the bin"
+
+#, python-format
+msgid "%(ficha)s vuelve a estar en su sitio."
+msgstr "%(ficha)s is back in place."
+
+msgid "Este despacho no es de demostración."
+msgstr "This is not a demo firm."
+
+msgid "La demostración vuelve a estar como al principio."
+msgstr "The demo is back to how it was at the start."
+
+msgid "Cambios guardados."
+msgstr "Changes saved."
+
+#, python-format
+msgid "%(guardado)s ya está dado de alta."
+msgstr "%(guardado)s has been added."
+
+msgid "Marca al menos un cliente y elige el tipo de archivo."
+msgstr "Select at least one client and choose the file type."
+
+#, python-format
+msgid "%(cliente)s está en la papelera, con sus expedientes y documentos."
+msgstr "%(cliente)s is in the bin, with their cases and documents."
+
+#, python-format
+msgid "«%(nombre)s» es idéntico a «%(nombre2)s», que ya estaba guardado."
+msgstr "“%(nombre)s” is identical to “%(nombre2)s”, which was already saved."
+
+msgid "ha añadido un documento"
+msgstr "added a document"
+
+#, python-format
+msgid "ha añadido %(cuantos)s documentos"
+msgstr "added %(cuantos)s documents"
+
+msgid "Documento guardado."
+msgstr "Document saved."
+
+#, python-format
+msgid "%(cuantos)s documentos guardados."
+msgstr "%(cuantos)s documents saved."
+
+msgid "Revisa la fecha o el plazo: no se puede calcular."
+msgstr "Check the date or the time limit: it cannot be calculated."
+
+msgid "ha cambiado la ficha de un documento"
+msgstr "changed a document's details"
+
+msgid "ha leído un documento con IA"
+msgstr "read a document with AI"
+
+msgid "Documento leído. Revisa los datos antes de usarlos."
+msgstr "Document read. Review the details before using them."
+
+#, python-format
+msgid "Hay un plazo: decide si lo añades a la agenda."
+msgid_plural "Hay %(cuantos)s plazos: decide cuáles añades a la agenda."
+msgstr[0] "There is a deadline: decide whether to add it to the calendar."
+msgstr[1] "There are %(cuantos)s deadlines: decide which to add to the calendar."
+
+msgid "Ese plazo ya estaba revisado."
+msgstr "That deadline had already been reviewed."
+
+msgid "ha descartado un plazo propuesto por la IA"
+msgstr "dismissed a deadline suggested by the AI"
+
+msgid "Plazo descartado."
+msgstr "Deadline dismissed."
+
+msgid "Antes de guardar un plazo, asigna el documento a un expediente."
+msgstr "Before saving a deadline, assign the document to a case."
+
+msgid "Indica una fecha de notificación válida."
+msgstr "Enter a valid notification date."
+
+#, python-format
+msgid "Plazo confirmado: %(tramite)s"
+msgstr "Deadline confirmed: %(tramite)s"
+
+#, python-format
+msgid "Vence el %(vence)s. Sale del documento «%(nombre)s»."
+msgstr "Due on %(vence)s. Taken from the document “%(nombre)s”."
+
+#, python-format
+msgid "ha añadido un plazo que vence el %(vence)s"
+msgstr "added a deadline due on %(vence)s"
+
+#, python-format
+msgid "Añadido a la agenda: vence el %(vence)s."
+msgstr "Added to the calendar: due on %(vence)s."
+
+#, python-format
+msgid "«%(nombre)s» está en la papelera."
+msgstr "“%(nombre)s” is in the bin."
+
+msgid "ha enviado un documento a la papelera"
+msgstr "moved a document to the bin"
+
+msgid "Actuación anotada."
+msgstr "Entry added."
+
+#, python-format
+msgid "ha cambiado los datos del asunto (%(campos)s)"
+msgstr "changed the case details (%(campos)s)"
+
+#, python-format
+msgid "Expediente %(numero)s abierto."
+msgstr "Case %(numero)s opened."
+
+#, python-format
+msgid "El expediente pasa a «%(estado)s»"
+msgstr "The case is now “%(estado)s”"
+
+#, python-format
+msgid "ha cambiado el estado a «%(estado)s»"
+msgstr "changed the status to “%(estado)s”"
+
+msgid "Estado actualizado."
+msgstr "Status updated."
+
+msgid "El resumen ya está al día: no ha cambiado nada en el expediente."
+msgstr "The summary is already up to date: nothing has changed in the case."
+
+msgid "Resumen actualizado."
+msgstr "Summary updated."
+
+msgid "Escribe una pregunta de 300 caracteres como máximo."
+msgstr "Write a question of 300 characters at most."
+
+msgid "Ya tenías esta respuesta y nada ha cambiado, así que no se ha gastado otra consulta."
+msgstr "You already had this answer and nothing has changed, so no other request was used."
+
+msgid "Texto redactado. Revísalo antes de enviarlo."
+msgstr "Text written. Review it before sending."
+
+#, python-format
+msgid "Correo enviado a %(email)s."
+msgstr "Email sent to %(email)s."
+
+msgid "Borrador guardado."
+msgstr "Draft saved."
+
+msgid "ha enviado un correo al cliente"
+msgstr "sent an email to the client"
+
+#, python-format
+msgid "El expediente %(numero)s está en la papelera, con sus documentos."
+msgstr "Case %(numero)s is in the bin, with its documents."
+
+msgid "ha borrado una anotación"
+msgstr "deleted a note"
+
+msgid "Actuación borrada."
+msgstr "Entry deleted."
+
+msgid "Sube un archivo .xlsx o .csv."
+msgstr "Upload an .xlsx or .csv file."
+
+#, python-format
+msgid "El archivo supera los %(max_subida_mb)s MB."
+msgstr "The file is over %(max_subida_mb)s MB."
+
+msgid "Importación terminada."
+msgstr "Import finished."
+
+msgid "No se ha guardado el plazo. Elige un expediente, un trámite y una fecha."
+msgstr "The deadline was not saved. Choose a case, a step and a date."
+
+#, python-format
+msgid "Plazo guardado: vence el %(vence)s."
+msgstr "Deadline saved: due on %(vence)s."
+
+#, python-format
+msgid "%(persona)s cambió la fecha a mano: antes vencía el %(antes)s."
+msgstr "%(persona)s changed the date by hand: it was previously due on %(antes)s."
+
+#, python-format
+msgid "Plazo cambiado: %(tramite)s"
+msgstr "Deadline changed: %(tramite)s"
+
+#, python-format
+msgid "Vence el %(vence)s. Antes vencía el %(antes)s."
+msgstr "Due on %(vence)s. It was previously due on %(antes)s."
+
+#, python-format
+msgid "ha cambiado un plazo, que vence el %(vence)s"
+msgstr "changed a deadline, now due on %(vence)s"
+
+msgid "Plazo actualizado."
+msgstr "Deadline updated."
+
+msgid "ha borrado un plazo"
+msgstr "deleted a deadline"
+
+msgid "Plazo borrado."
+msgstr "Deadline deleted."
+
+msgid "ha marcado como hecho un plazo"
+msgstr "marked a deadline as done"
+
+msgid "ha reabierto un plazo"
+msgstr "reopened a deadline"
+
+msgid "Plazo cumplido."
+msgstr "Deadline completed."
+
+msgid "El plazo vuelve a estar pendiente."
+msgstr "The deadline is pending again."

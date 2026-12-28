@@ -1,6 +1,6 @@
-{% load crm %}{% if pagina.paginator.num_pages > 1 %}
-<nav class="paginas" aria-label="Páginas">
-  <span>{% if pagina.has_previous %}<a href="{% con_pagina pagina.previous_page_number %}">Anterior</a>{% endif %}</span>
-  <span class="suave">Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
-  <span>{% if pagina.has_next %}<a href="{% con_pagina pagina.next_page_number %}">Siguiente</a>{% endif %}</span>
+{% load i18n %}{% load crm %}{% if pagina.paginator.num_pages > 1 %}
+<nav class="paginas" aria-label="{% translate "Páginas" %}">
+  <span>{% if pagina.has_previous %}<a href="{% con_pagina pagina.previous_page_number %}">{% translate "Anterior" %}</a>{% endif %}</span>
+  <span class="suave">{% blocktranslate with number=pagina.number num_pages=pagina.paginator.num_pages %}Página {{ number }} de {{ num_pages }}{% endblocktranslate %}</span>
+  <span>{% if pagina.has_next %}<a href="{% con_pagina pagina.next_page_number %}">{% translate "Siguiente" %}</a>{% endif %}</span>
 </nav>{% endif %}

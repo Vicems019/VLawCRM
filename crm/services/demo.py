@@ -9,15 +9,28 @@ from datetime import time, timedelta
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import transaction
 from django.utils import timezone
+from django.utils.translation import gettext_noop
 from docx import Document as Word
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import cm
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer
 
-from ..models import Actuacion, Aviso, Cliente, Despacho, Documento, Expediente, Exportacion, Importacion, Plazo, Usuario
+from ..models import (
+    Actuacion,
+    Aviso,
+    Cliente,
+    Despacho,
+    Documento,
+    Expediente,
+    Exportacion,
+    Importacion,
+    Plazo,
+    Usuario,
+)
 from .archivos import crear_documento
 from .ia import marcar_plazos
+from .idiomas import guardable, mostrar
 
 NOMBRE = "Alameda Abogados (demostración)"
 # Dos despachos separados: sirven para comprobar que ninguno ve nada del otro.
@@ -88,7 +101,7 @@ def vaciar(despacho):
     Aviso.objects.filter(usuario__despacho=despacho).delete()
     Exportacion.objects.filter(despacho=despacho).delete()
     # Quien prueba los avisos deja aquí su dirección.
-    despacho.usuarios.update(email="", puede_editar_plazos=True)
+    despacho.usuarios.update(email="", puede_editar_plazos=True, idioma="es")
     # Los archivos se borran solo si la base de datos ha confirmado los cambios.
     transaction.on_commit(lambda: [almacen.delete(a) for a in archivos])
 
@@ -339,17 +352,23 @@ def cargar_datos(despacho):
     plazo(despido, "Juicio", 34, hora=time(10, 15))
     plazo(despido, "Presentar la demanda por despido", -30, cumplido=True)
 
-    def avisar(a, texto, en, horas, destino="", tipo=Aviso.Tipo.CAMBIO, leido=False):
+    asignado = guardable(gettext_noop("te ha asignado este expediente"))
+    anotado = guardable(gettext_noop("ha añadido una anotación"))
+
+    def avisar(a, autor, hecho, en, horas, detalle="", tipo=Aviso.Tipo.CAMBIO, leido=False):
+        detalle = guardable(gettext_noop(": «%(que)s»"), que=detalle) if detalle else ""
+        mensaje = guardable("%(autor)s %(hecho)s%(detalle)s", autor=str(autor), hecho=hecho, detalle=detalle)
         cuando = timezone.now() - timedelta(hours=horas)
         aviso = Aviso.objects.create(
-            usuario=a, tipo=tipo, texto=texto, expediente=en, destino=destino, leido_en=cuando if leido else None
+            usuario=a, autor=autor, tipo=tipo, mensaje=mensaje, texto=mostrar(mensaje), expediente=en,
+            leido_en=cuando if leido else None,
         )
         Aviso.objects.filter(pk=aviso.pk).update(creado=cuando, enviado_en=cuando)  # Son ejemplos: no salen por correo.
 
-    avisar(lucia, "Daniel Robles te ha asignado este expediente", extranjeria, 210, tipo=Aviso.Tipo.ASIGNADO, leido=True)
-    avisar(lucia, "Daniel Robles ha anotado «Oferta del hotel»", impago, 20)
-    avisar(daniel, "Lucía Alameda te ha asignado este expediente", licencia, 480, tipo=Aviso.Tipo.ASIGNADO, leido=True)
-    avisar(daniel, "Lucía Alameda ha anotado «Marcos pregunta por la fecha»", divorcio, 26)
+    avisar(lucia, daniel, asignado, extranjeria, 210, tipo=Aviso.Tipo.ASIGNADO, leido=True)
+    avisar(lucia, daniel, anotado, impago, 20, "Oferta del hotel")
+    avisar(daniel, lucia, asignado, licencia, 480, tipo=Aviso.Tipo.ASIGNADO, leido=True)
+    avisar(daniel, lucia, anotado, divorcio, 26, "Marcos pregunta por la fecha")
 
     # El orden de «movimiento reciente» debe parecerse al de un despacho real.
     for minutos, reciente in enumerate((despido, impago, licencia, extranjeria, divorcio, antiguo)):

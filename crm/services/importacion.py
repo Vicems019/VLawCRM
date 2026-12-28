@@ -8,10 +8,13 @@ import csv
 import io
 from datetime import date, datetime
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.db import transaction
 from django.utils import timezone
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy, override
 from openpyxl import load_workbook
 
 from ..models import Cliente, Expediente, Importacion
@@ -22,27 +25,40 @@ MAX_FILAS = 1000
 
 # Nombres de columna que reconocemos, ya normalizados.
 COLUMNAS = {
-    "nombre": ["nombre", "cliente", "razon social", "nombre o razon social", "nombre cliente", "nombre completo"],
-    "apellidos": ["apellidos", "apellido"],
-    "nif": ["nif", "dni", "cif", "nie", "nif/cif", "dni/nif", "dni/cif", "nif, nie o cif", "documento"],
+    "nombre": ["nombre", "cliente", "razon social", "nombre o razon social", "nombre cliente", "nombre completo",
+        "name", "client", "company name", "full name"],
+    "apellidos": ["apellidos", "apellido",
+        "surname", "last name"],
+    "nif": ["nif", "dni", "cif", "nie", "nif/cif", "dni/nif", "dni/cif", "nif, nie o cif", "documento",
+        "tax id", "id number"],
     "email": ["email", "correo", "e-mail", "correo electronico", "mail"],
-    "telefono": ["telefono", "movil", "tlf", "tel", "telefono movil"],
-    "direccion": ["direccion", "domicilio"],
-    "ciudad": ["ciudad", "poblacion", "localidad", "municipio"],
+    "telefono": ["telefono", "movil", "tlf", "tel", "telefono movil",
+        "phone", "mobile"],
+    "direccion": ["direccion", "domicilio",
+        "address"],
+    "ciudad": ["ciudad", "poblacion", "localidad", "municipio",
+        "city", "town"],
     "numero": ["numero", "expediente", "n expediente", "no expediente", "numero expediente", "num expediente",
-               "numero de expediente", "referencia", "ref"],
-    "titulo": ["asunto", "titulo", "titulo del asunto", "nombre del asunto"],
-    "jurisdiccion": ["jurisdiccion", "orden", "materia", "area"],
-    "organo": ["organo", "juzgado", "organo judicial", "tribunal"],
-    "autos": ["autos", "numero de autos", "n autos", "no autos", "procedimiento"],
-    "parte_contraria": ["parte contraria", "contrario", "contraria"],
-    "fecha_apertura": ["fecha de apertura", "fecha apertura", "apertura", "fecha alta", "fecha"],
+               "numero de expediente", "referencia", "ref",
+        "case number", "case no", "reference"],
+    "titulo": ["asunto", "titulo", "titulo del asunto", "nombre del asunto",
+        "matter", "subject"],
+    "jurisdiccion": ["jurisdiccion", "orden", "materia", "area",
+        "area of law", "jurisdiction"],
+    "organo": ["organo", "juzgado", "organo judicial", "tribunal",
+        "court"],
+    "autos": ["autos", "numero de autos", "n autos", "no autos", "procedimiento",
+        "court file number", "court file no", "docket number"],
+    "parte_contraria": ["parte contraria", "contrario", "contraria",
+        "opposing party"],
+    "fecha_apertura": ["fecha de apertura", "fecha apertura", "apertura", "fecha alta", "fecha",
+        "opening date", "opened", "date"],
 }
 ETIQUETAS = {
-    "nombre": "Nombre", "apellidos": "Apellidos", "nif": "NIF", "email": "Correo", "telefono": "Teléfono",
-    "direccion": "Dirección", "ciudad": "Ciudad", "numero": "N.º de expediente", "titulo": "Asunto",
-    "jurisdiccion": "Jurisdicción", "organo": "Órgano", "autos": "Autos",
-    "parte_contraria": "Parte contraria", "fecha_apertura": "Fecha de apertura",
+    "nombre": gettext_lazy("Nombre"), "apellidos": gettext_lazy("Apellidos"), "nif": gettext_lazy("NIF"), "email": gettext_lazy("Correo"), "telefono": gettext_lazy("Teléfono"),
+    "direccion": gettext_lazy("Dirección"), "ciudad": gettext_lazy("Ciudad"), "numero": gettext_lazy("N.º de expediente"), "titulo": gettext_lazy("Asunto"),
+    "jurisdiccion": gettext_lazy("Jurisdicción"), "organo": gettext_lazy("Órgano"), "autos": gettext_lazy("Autos"),
+    "parte_contraria": gettext_lazy("Parte contraria"), "fecha_apertura": gettext_lazy("Fecha de apertura"),
 }
 
 
@@ -56,7 +72,7 @@ def _leer_filas(contenido, extension):
             comprobar_tamano(contenido)
             hoja = load_workbook(io.BytesIO(contenido), read_only=True, data_only=True).worksheets[0]
         except Exception as error:
-            raise ErrorImportacion("No hemos podido abrir el Excel. Comprueba que no esté dañado.") from error
+            raise ErrorImportacion(_("No hemos podido abrir el Excel. Comprueba que no esté dañado.")) from error
         filas = hoja.iter_rows(values_only=True, max_row=MAX_FILAS + 2, max_col=60)
         return [[_celda(c) for c in fila] for fila in filas]
     try:
@@ -69,7 +85,7 @@ def _leer_filas(contenido, extension):
     try:
         return [[c.strip() for c in fila] for fila in csv.reader(io.StringIO(texto), delimiter=separador)]
     except csv.Error as error:
-        raise ErrorImportacion("No hemos podido leer el CSV. Guárdalo de nuevo desde Excel.") from error
+        raise ErrorImportacion(_("No hemos podido leer el CSV. Guárdalo de nuevo desde Excel.")) from error
 
 
 def _celda(valor):
@@ -106,9 +122,11 @@ def _jurisdiccion(texto):
     plano = normalizar(texto)
     if plano in ("laboral", "social"):
         return Expediente.Jurisdiccion.SOCIAL
-    for valor, etiqueta in Expediente.Jurisdiccion.choices:
-        if plano and (plano == valor or normalizar(etiqueta).startswith(plano)):
-            return valor
+    for idioma, _nombre in settings.LANGUAGES:  # El archivo puede estar en otro idioma que la pantalla.
+        with override(idioma):
+            for valor, etiqueta in Expediente.Jurisdiccion.choices:
+                if plano and (plano == valor or normalizar(etiqueta).startswith(plano)):
+                    return valor
     return None
 
 
@@ -116,12 +134,12 @@ def preparar(contenido, extension, despacho):
     """Devuelve (columnas reconocidas, filas clasificadas) sin guardar nada."""
     crudas = [f for f in _leer_filas(contenido, extension) if any(f)]
     if len(crudas) < 2:
-        raise ErrorImportacion("El archivo no tiene datos. La primera fila debe llevar los títulos de columna.")
+        raise ErrorImportacion(_("El archivo no tiene datos. La primera fila debe llevar los títulos de columna."))
     if len(crudas) - 1 > MAX_FILAS:
-        raise ErrorImportacion(f"El archivo supera las {MAX_FILAS} filas. Divídelo en varios.")
+        raise ErrorImportacion(_("El archivo supera las %(max_filas)s filas. Divídelo en varios.") % {"max_filas": MAX_FILAS})
     columnas = _reconocer_columnas(crudas[0])
     if "nombre" not in columnas:
-        raise ErrorImportacion("No encontramos la columna del cliente. Llámala «Nombre» o «Cliente».")
+        raise ErrorImportacion(_("No encontramos la columna del cliente. Llámala «Nombre» o «Cliente»."))
 
     existentes = list(Cliente.objects.filter(despacho=despacho))
     por_nif = {c.nif: c for c in existentes if c.nif}
@@ -138,19 +156,19 @@ def preparar(contenido, extension, despacho):
         filas.append(fila)
         if not datos["nombre"]:
             fila["estado"] = "error"
-            fila["avisos"].append("Falta el nombre del cliente.")
+            fila["avisos"].append(_("Falta el nombre del cliente."))
             continue
         demasiado_largo = next(
             (c for c, v in datos.items() if len(v) > _maximo(c)), None
         )
         if demasiado_largo:
             fila["estado"] = "error"
-            fila["avisos"].append(f"El campo «{ETIQUETAS[demasiado_largo]}» es demasiado largo.")
+            fila["avisos"].append(_("El campo «%(campo)s» es demasiado largo.") % {"campo": ETIQUETAS[demasiado_largo]})
             continue
 
         nif = limpiar_nif(datos.get("nif"))
         if nif and not nif_valido(nif):
-            fila["avisos"].append("El NIF no es válido: revísalo. Se importará sin él.")
+            fila["avisos"].append(_("El NIF no es válido: revísalo. Se importará sin él."))
             datos["nif"] = nif = ""
         elif "nif" in datos:
             datos["nif"] = nif
@@ -158,22 +176,22 @@ def preparar(contenido, extension, despacho):
             try:
                 validate_email(datos["email"])
             except ValidationError:
-                fila["avisos"].append("El correo no es válido. Se importará sin él.")
+                fila["avisos"].append(_("El correo no es válido. Se importará sin él."))
                 datos["email"] = ""
 
         nombre = normalizar(f"{datos['nombre']} {datos.get('apellidos', '')}")
         if nif and nif in por_nif:
             fila.update(estado="duplicado", cliente_id=por_nif[nif].pk)
-            fila["avisos"].append(f"Mismo NIF que {por_nif[nif]}, que ya está en el despacho.")
+            fila["avisos"].append(_("Mismo NIF que %(nif)s, que ya está en el despacho.") % {"nif": por_nif[nif]})
         elif nif and nif in vistos_nif:
             fila.update(estado="repetido", igual_que_fila=vistos_nif[nif])
-            fila["avisos"].append(f"Mismo cliente que la fila {vistos_nif[nif]}.")
+            fila["avisos"].append(_("Mismo cliente que la fila %(fila)s.") % {"fila": vistos_nif[nif]})
         elif nombre in por_nombre and not (nif and por_nombre[nombre].nif):
             fila.update(estado="posible", cliente_id=por_nombre[nombre].pk)
-            fila["avisos"].append("Ya hay un cliente con ese nombre. Decide si es la misma persona.")
+            fila["avisos"].append(_("Ya hay un cliente con ese nombre. Decide si es la misma persona."))
         elif nombre in vistos_nombre and not (nif and vistos_nombre[nombre][1]):
             fila.update(estado="posible", igual_que_fila=vistos_nombre[nombre][0])
-            fila["avisos"].append(f"Mismo nombre que la fila {vistos_nombre[nombre][0]}. Decide si es la misma persona.")
+            fila["avisos"].append(_("Mismo nombre que la fila %(fila)s. Decide si es la misma persona.") % {"fila": vistos_nombre[nombre][0]})
         if nif:
             vistos_nif.setdefault(nif, indice)
         vistos_nombre.setdefault(nombre, (indice, nif))
@@ -181,14 +199,14 @@ def preparar(contenido, extension, despacho):
         if datos.get("titulo"):
             numero = datos.get("numero", "")
             if numero and (numero in numeros or numero in vistos_numero):
-                fila["avisos"].append(f"El expediente {numero} ya existe: no se volverá a crear.")
+                fila["avisos"].append(_("El expediente %(numero)s ya existe: no se volverá a crear.") % {"numero": numero})
             else:
                 fila["crea_expediente"] = True
                 vistos_numero.add(numero)
             if datos.get("jurisdiccion") and not _jurisdiccion(datos["jurisdiccion"]):
-                fila["avisos"].append(f"No reconocemos la jurisdicción «{datos['jurisdiccion']}»: quedará como Civil.")
+                fila["avisos"].append(_("No reconocemos la jurisdicción «%(jurisdiccion)s»: quedará como Civil.") % {"jurisdiccion": datos['jurisdiccion']})
             if datos.get("fecha_apertura") and not leer_fecha(datos["fecha_apertura"]):
-                fila["avisos"].append("No entendemos la fecha de apertura: quedará la de hoy.")
+                fila["avisos"].append(_("No entendemos la fecha de apertura: quedará la de hoy."))
     return columnas, filas
 
 
@@ -202,7 +220,7 @@ def confirmar(importacion, decisiones, usuario):
     with transaction.atomic():
         importacion = Importacion.objects.select_for_update().get(pk=importacion.pk)
         if importacion.confirmada_en:
-            raise ErrorImportacion("Esta importación ya se había confirmado.")
+            raise ErrorImportacion(_("Esta importación ya se había confirmado."))
         informe = {"clientes": 0, "expedientes": 0, "unidos": 0, "omitidos": 0, "errores": 0}
         clientes_por_fila = {}
         for fila in importacion.filas:
@@ -236,8 +254,7 @@ def confirmar(importacion, decisiones, usuario):
                 nif = datos.get("nif", "")
                 if nif and Cliente.objects.filter(despacho=importacion.despacho, nif=nif).exists():
                     raise ErrorImportacion(
-                        f"El cliente de la fila {indice} se ha dado de alta mientras revisabas. "
-                        "No se ha importado nada: vuelve a subir el archivo."
+                        _("El cliente de la fila %(indice)s se ha dado de alta mientras revisabas. No se ha importado nada: vuelve a subir el archivo.") % {"indice": indice}
                     )
                 cliente = Cliente.objects.create(
                     despacho=importacion.despacho,
@@ -252,8 +269,7 @@ def confirmar(importacion, decisiones, usuario):
                 numero = datos.get("numero", "")
                 if numero and Expediente.todos.filter(despacho=importacion.despacho, numero=numero).exists():
                     raise ErrorImportacion(
-                        f"El expediente {numero} se ha creado mientras revisabas. "
-                        "No se ha importado nada: vuelve a subir el archivo."
+                        _("El expediente %(numero)s se ha creado mientras revisabas. No se ha importado nada: vuelve a subir el archivo.") % {"numero": numero}
                     )
                 Expediente.objects.create(
                     despacho=importacion.despacho, cliente=cliente, numero=numero, titulo=datos["titulo"],

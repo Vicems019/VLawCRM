@@ -3,6 +3,7 @@
 import hashlib
 
 from django.conf import settings
+from django.utils.translation import gettext as _
 
 from ..models import Documento
 from .texto import extraer_texto
@@ -27,15 +28,15 @@ def crear_documento(*, archivo, cliente, usuario, expediente=None, nombre="", ca
     """Guarda un archivo. Devuelve (documento, documento idéntico que ya existía o None)."""
     extension = archivo.name.rsplit(".", 1)[-1].lower() if "." in archivo.name else ""
     if extension not in FIRMAS:
-        raise ErrorArchivo(f"«{archivo.name}»: solo se admiten PDF, Word (.docx), texto e imágenes.")
+        raise ErrorArchivo(_("«%(name)s»: solo se admiten PDF, Word (.docx), texto e imágenes.") % {"name": archivo.name})
     if archivo.size > settings.MAX_SUBIDA_MB * 1024 * 1024:
-        raise ErrorArchivo(f"«{archivo.name}» supera el máximo de {settings.MAX_SUBIDA_MB} MB por archivo.")
+        raise ErrorArchivo(_("«%(name)s» supera el máximo de %(max_subida_mb)s MB por archivo.") % {"name": archivo.name, "max_subida_mb": settings.MAX_SUBIDA_MB})
     contenido = archivo.read()
     archivo.seek(0)
     if not contenido:
-        raise ErrorArchivo(f"«{archivo.name}» está vacío.")
+        raise ErrorArchivo(_("«%(name)s» está vacío.") % {"name": archivo.name})
     if FIRMAS[extension] and not contenido.startswith(FIRMAS[extension]):
-        raise ErrorArchivo(f"«{archivo.name}» no es un archivo .{extension} válido. Puede estar dañado.")
+        raise ErrorArchivo(_("«%(name)s» no es un archivo .%(extension)s válido. Puede estar dañado.") % {"name": archivo.name, "extension": extension})
 
     huella = hashlib.sha256(contenido).hexdigest()
     repetido = Documento.objects.filter(despacho=cliente.despacho, huella=huella).first()

@@ -2,12 +2,12 @@
 
 import json
 from decimal import Decimal
+from unittest.mock import patch
 
 import anthropic
 import httpx2 as httpx
 from django.test import override_settings
 from django.urls import reverse
-from unittest.mock import patch
 
 from crm.models import Documento, UsoIA
 from crm.services import ia

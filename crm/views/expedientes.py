@@ -2,6 +2,8 @@ from django.conf import settings
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_noop
 from django.views.decorators.http import require_POST
 
 from ..forms import ActuacionForm, CorreoForm, ExpedienteForm, PreguntaForm
@@ -9,6 +11,7 @@ from ..models import Actuacion, Cliente, Expediente, Pregunta
 from ..services import avisos, ia, papelera
 from ..services import correo as servicio_correo
 from ..services import preguntas as servicio_preguntas
+from ..services.idiomas import guardable
 from .comun import acceso, cambiados, paginar
 from .documentos import lectura
 
@@ -44,8 +47,8 @@ def ficha(request, pk):
         actuacion = formulario.save(commit=False)
         actuacion.expediente, actuacion.autor = expediente, request.user
         actuacion.save()
-        avisos.cambio(request, expediente, "ha añadido una anotación", f": «{actuacion.titulo}»")
-        messages.success(request, "Actuación anotada.")
+        avisos.cambio(request, expediente, guardable(gettext_noop("ha añadido una anotación")), actuacion.titulo)
+        messages.success(request, _("Actuación anotada."))
         return redirect(expediente)
     pestana = request.GET.get("ver")
     actuaciones = list(expediente.actuaciones.select_related("autor"))
@@ -104,8 +107,8 @@ def editar(request, pk=None):
         if guardado.responsable != anterior:
             avisos.asignacion(request, guardado, anterior)
         elif formulario.changed_data:
-            avisos.cambio(request, guardado, f"ha cambiado los datos del asunto ({cambiados(formulario)})", "", "?ver=datos")
-        messages.success(request, "Cambios guardados." if pk else f"Expediente {guardado.numero} abierto.")
+            avisos.cambio(request, guardado, guardable(gettext_noop("ha cambiado los datos del asunto (%(campos)s)"), campos=cambiados(formulario)), "", "?ver=datos")
+        messages.success(request, _("Cambios guardados.") if pk else _("Expediente %(numero)s abierto.") % {"numero": guardado.numero})
         return redirect(guardado)
     return render(request, "crm/expedientes/formulario.html", {
         "formulario": formulario, "expediente": expediente,
@@ -121,12 +124,10 @@ def cambiar_estado(request, pk):
     if estado in Expediente.Estado.values and estado != expediente.estado:
         expediente.estado = estado
         expediente.save()
-        Actuacion.objects.create(
-            expediente=expediente, autor=request.user,
-            titulo=f"El expediente pasa a «{expediente.get_estado_display()}»",
-        )
-        avisos.cambio(request, expediente, f"ha cambiado el estado a «{expediente.get_estado_display()}»")
-        messages.success(request, "Estado actualizado.")
+        nombre = guardable(Expediente.Estado(estado).label)
+        Actuacion.anotar(expediente, request.user, guardable(gettext_noop("El expediente pasa a «%(estado)s»"), estado=nombre))
+        avisos.cambio(request, expediente, guardable(gettext_noop("ha cambiado el estado a «%(estado)s»"), estado=nombre))
+        messages.success(request, _("Estado actualizado."))
     return redirect(expediente)
 
 
@@ -135,7 +136,7 @@ def cambiar_estado(request, pk):
 def resumir(request, pk):
     expediente = get_object_or_404(Expediente.objects.de(request.user).select_related("cliente"), pk=pk)
     if expediente.resumen_ia and expediente.resumen_ia_huella == ia.huella_resumen(expediente):
-        messages.info(request, "El resumen ya está al día: no ha cambiado nada en el expediente.")
+        messages.info(request, _("El resumen ya está al día: no ha cambiado nada en el expediente."))
         return redirect(expediente)
     try:
         expediente.resumen_ia, expediente.resumen_ia_huella = ia.resumir_expediente(expediente, request.user)
@@ -144,7 +145,7 @@ def resumir(request, pk):
     else:
         expediente.resumen_ia_en = timezone.now()
         expediente.save(update_fields=["resumen_ia", "resumen_ia_huella", "resumen_ia_en"])
-        messages.success(request, "Resumen actualizado.")
+        messages.success(request, _("Resumen actualizado."))
     return redirect(expediente)
 
 
@@ -154,15 +155,15 @@ def preguntar(request, pk):
     expediente = get_object_or_404(Expediente.objects.de(request.user).select_related("cliente"), pk=pk)
     formulario = PreguntaForm(request.POST)
     if not formulario.is_valid():
-        messages.error(request, "Escribe una pregunta de 300 caracteres como máximo.")
+        messages.error(request, _("Escribe una pregunta de 300 caracteres como máximo."))
     else:
         try:
-            _, nueva = servicio_preguntas.preguntar(expediente, request.user, formulario.cleaned_data["texto"])
+            nueva = servicio_preguntas.preguntar(expediente, request.user, formulario.cleaned_data["texto"])[1]
         except ia.ErrorIA as error:
             messages.error(request, str(error))
         else:
             if not nueva:
-                messages.info(request, "Ya tenías esta respuesta y nada ha cambiado, así que no se ha gastado otra consulta.")
+                messages.info(request, _("Ya tenías esta respuesta y nada ha cambiado, así que no se ha gastado otra consulta."))
     return redirect(f"{expediente.get_absolute_url()}?ver=preguntas")
 
 
@@ -196,20 +197,20 @@ def correo(request, pk):
             if accion == "redactar":
                 nuevo = ia.redactar_correo(expediente, request.user, **escrito)
                 expediente.correo_ia = {**nuevo, "anterior": escrito}
-                messages.success(request, "Texto redactado. Revísalo antes de enviarlo.")
+                messages.success(request, _("Texto redactado. Revísalo antes de enviarlo."))
             elif accion == "enviar":
                 servicio_correo.enviar_a_cliente(expediente, request.user, **escrito)
                 expediente.correo_ia = None
-                messages.success(request, f"Correo enviado a {expediente.cliente.email}.")
+                messages.success(request, _("Correo enviado a %(email)s.") % {"email": expediente.cliente.email})
             else:
-                messages.success(request, "Borrador guardado.")
+                messages.success(request, _("Borrador guardado."))
         except (ia.ErrorIA, servicio_correo.ErrorCorreo) as error:
             messages.error(request, str(error))
             return aqui
         expediente.save(update_fields=["correo_ia"])
         if accion != "enviar":
             return aqui
-        avisos.cambio(request, expediente, "ha enviado un correo al cliente")
+        avisos.cambio(request, expediente, guardable(gettext_noop("ha enviado un correo al cliente")))
         return redirect(expediente)
     texto = f"{guardado.get('asunto', '')}\n{guardado.get('cuerpo', '')}"
     anterior = guardado.get("anterior")
@@ -230,7 +231,7 @@ def eliminar(request, pk):
     expediente = get_object_or_404(Expediente.objects.de(request.user), pk=pk)
     papelera.eliminar(expediente)
     avisos.papelera(request, [expediente])
-    messages.success(request, f"El expediente {expediente.numero} está en la papelera, con sus documentos.")
+    messages.success(request, _("El expediente %(numero)s está en la papelera, con sus documentos.") % {"numero": expediente.numero})
     return redirect("expedientes")
 
 
@@ -241,6 +242,6 @@ def borrar_actuacion(request, pk):
         Actuacion, pk=pk, expediente__in=Expediente.objects.de(request.user)
     )
     actuacion.delete()
-    avisos.cambio(request, actuacion.expediente, "ha borrado una anotación", f": «{actuacion.titulo}»")
-    messages.success(request, "Actuación borrada.")
+    avisos.cambio(request, actuacion.expediente, guardable(gettext_noop("ha borrado una anotación")), actuacion.titulo)
+    messages.success(request, _("Actuación borrada."))
     return redirect(actuacion.expediente)

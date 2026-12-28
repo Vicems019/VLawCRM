@@ -1,27 +1,27 @@
-{% extends "crm/base.html" %}{% load crm %}
+{% extends "crm/base.html" %}{% load i18n %}{% load crm %}
 {% block titulo %}{{ cliente }}{% endblock %}
 {% block contenido %}
 <div class="titular">
-  <div><p><a href="{% url 'clientes' %}">Clientes</a></p><h1>{{ cliente }}</h1>
-    <div class="acciones"><span class="etiqueta {% if cliente.estado == 'activo' %}verde{% elif cliente.estado == 'potencial' %}ambar{% endif %}">{{ cliente.get_estado_display }}</span><span class="etiqueta {% if not cliente.rgpd_firmado %}ambar{% endif %}">{% if cliente.rgpd_firmado %}RGPD firmado{% else %}RGPD pendiente{% endif %}</span></div></div>
-  <div class="acciones"><a class="boton" href="{% url 'documento_subir' %}?destino=c{{ cliente.pk }}">Subir documento</a><a class="boton fuerte-b" href="{% url 'expediente_nuevo' %}?cliente={{ cliente.pk }}">Abrir expediente</a></div>
+  <div><p><a href="{% url 'clientes' %}">{% translate "Clientes" %}</a></p><h1>{{ cliente }}</h1>
+    <div class="acciones"><span class="etiqueta {% if cliente.estado == 'activo' %}verde{% elif cliente.estado == 'potencial' %}ambar{% endif %}">{{ cliente.get_estado_display }}</span><span class="etiqueta {% if not cliente.rgpd_firmado %}ambar{% endif %}">{% if cliente.rgpd_firmado %}{% translate "RGPD firmado" %}{% else %}{% translate "RGPD pendiente" %}{% endif %}</span></div></div>
+  <div class="acciones"><a class="boton" href="{% url 'documento_subir' %}?destino=c{{ cliente.pk }}">{% translate "Subir documento" %}</a><a class="boton fuerte-b" href="{% url 'expediente_nuevo' %}?cliente={{ cliente.pk }}">{% translate "Abrir expediente" %}</a></div>
 </div>
 <div class="dos">
   <div class="apilado">
-    <section class="bloque"><header><h2>Expedientes</h2></header>
-      {% if expedientes %}<ul class="filas">{% for expediente in expedientes %}<li><div><a class="fuerte" href="{{ expediente.get_absolute_url }}">{{ expediente.titulo }}</a><br><span class="suave pequeno">{{ expediente.numero }} · {{ expediente.get_jurisdiccion_display }}{% if expediente.organo %} · {{ expediente.organo }}{% endif %}</span>{% with p=expediente.proximo_plazo %}{% if p and expediente.en_curso %}<br><span class="pequeno">Próximo plazo: {{ p.titulo }}, {{ p.vence|date:"j \d\e F" }}</span>{% endif %}{% endwith %}</div>{% include "crm/piezas/estado.html" %}</li>{% endfor %}</ul>
-      {% else %}<p class="vacio">Este cliente no tiene expedientes.</p>{% endif %}</section>
-    <section class="bloque"><header><h2>Documentos</h2></header>
+    <section class="bloque"><header><h2>{% translate "Expedientes" %}</h2></header>
+      {% if expedientes %}<ul class="filas">{% for expediente in expedientes %}<li><div><a class="fuerte" href="{{ expediente.get_absolute_url }}">{{ expediente.titulo }}</a><br><span class="suave pequeno">{{ expediente.numero }} · {{ expediente.get_jurisdiccion_display }}{% if expediente.organo %} · {{ expediente.organo }}{% endif %}</span>{% with p=expediente.proximo_plazo %}{% if p and expediente.en_curso %}<br><span class="pequeno">{% blocktranslate with titulo=p.titulo vence=p.vence|date:_("j \d\e F") %}Próximo plazo: {{ titulo }}, {{ vence }}{% endblocktranslate %}</span>{% endif %}{% endwith %}</div>{% include "crm/piezas/estado.html" %}</li>{% endfor %}</ul>
+      {% else %}<p class="vacio">{% translate "Este cliente no tiene expedientes." %}</p>{% endif %}</section>
+    <section class="bloque"><header><h2>{% translate "Documentos" %}</h2></header>
       {% if documentos %}<ul class="filas">{% for documento in documentos %}{% include "crm/piezas/documento.html" %}{% endfor %}</ul>
-      {% else %}<p class="vacio">Aún no hay documentos de este cliente.</p>{% endif %}</section>
+      {% else %}<p class="vacio">{% translate "Aún no hay documentos de este cliente." %}</p>{% endif %}</section>
   </div>
-  <section class="bloque"><header><h2>Datos</h2><div class="acciones"><a class="accion" href="{% url 'cliente_editar' cliente.pk %}" aria-label="Editar cliente" title="Editar cliente">{% icono "editar" %}</a><form method="post" action="{% url 'cliente_eliminar' cliente.pk %}" data-confirmar="¿Mandar a {{ cliente }} a la papelera? También irán sus expedientes y documentos. Un administrador podrá recuperarlo todo.">{% csrf_token %}<button class="accion borrar" aria-label="Eliminar cliente" title="Eliminar cliente">{% icono "borrar" %}</button></form></div></header>
+  <section class="bloque"><header><h2>{% translate "Datos" %}</h2><div class="acciones"><a class="accion" href="{% url 'cliente_editar' cliente.pk %}" aria-label="{% translate "Editar cliente" %}" title="{% translate "Editar cliente" %}">{% icono "editar" %}</a><form method="post" action="{% url 'cliente_eliminar' cliente.pk %}" data-confirmar="{% blocktranslate %}¿Mandar a {{ cliente }} a la papelera? También irán sus expedientes y documentos. Un administrador podrá recuperarlo todo.{% endblocktranslate %}">{% csrf_token %}<button class="accion borrar" aria-label="{% translate "Eliminar cliente" %}" title="{% translate "Eliminar cliente" %}">{% icono "borrar" %}</button></form></div></header>
     <div class="relleno"><dl class="apilado" style="gap:.9rem">
-      <div class="datos" style="display:block"><dt>Teléfono</dt><dd>{% if cliente.telefono %}<a href="tel:{{ cliente.telefono|cut:' ' }}">{{ cliente.telefono }}</a>{% else %}Sin teléfono{% endif %}</dd></div>
-      <div class="datos" style="display:block"><dt>Correo</dt><dd>{% if cliente.email %}<a href="mailto:{{ cliente.email }}">{{ cliente.email }}</a>{% else %}Sin correo{% endif %}</dd></div>
-      <div class="datos" style="display:block"><dt>NIF</dt><dd>{{ cliente.nif|default:"Sin NIF" }}</dd></div>
-      <div class="datos" style="display:block"><dt>Dirección</dt><dd>{{ cliente.direccion }}{% if cliente.direccion and cliente.ciudad %}, {% endif %}{{ cliente.ciudad }}{% if not cliente.direccion and not cliente.ciudad %}Sin dirección{% endif %}</dd></div>
-      {% if cliente.notas %}<div class="datos" style="display:block"><dt>Notas</dt><dd class="parrafo" style="font-weight:400">{{ cliente.notas }}</dd></div>{% endif %}
+      <div class="datos" style="display:block"><dt>{% translate "Teléfono" %}</dt><dd>{% if cliente.telefono %}<a href="tel:{{ cliente.telefono|cut:' ' }}">{{ cliente.telefono }}</a>{% else %}{% translate "Sin teléfono" %}{% endif %}</dd></div>
+      <div class="datos" style="display:block"><dt>{% translate "Correo" %}</dt><dd>{% if cliente.email %}<a href="mailto:{{ cliente.email }}">{{ cliente.email }}</a>{% else %}{% translate "Sin correo" %}{% endif %}</dd></div>
+      <div class="datos" style="display:block"><dt>{% translate "NIF" %}</dt><dd>{{ cliente.nif|default:_("Sin NIF") }}</dd></div>
+      <div class="datos" style="display:block"><dt>{% translate "Dirección" %}</dt><dd>{{ cliente.direccion }}{% if cliente.direccion and cliente.ciudad %}, {% endif %}{{ cliente.ciudad }}{% if not cliente.direccion and not cliente.ciudad %}{% translate "Sin dirección" %}{% endif %}</dd></div>
+      {% if cliente.notas %}<div class="datos" style="display:block"><dt>{% translate "Notas" %}</dt><dd class="parrafo" style="font-weight:400">{{ cliente.notas }}</dd></div>{% endif %}
     </dl></div>
   </section>
 </div>
