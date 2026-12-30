@@ -68,7 +68,8 @@ class Ataques(CasoCRM):
             "cliente_nuevo": [], "cliente_editar": [self.cliente.pk], "expediente_nuevo": [], "expediente_editar": [e],
             "expediente": [e], "expediente_estado": [e], "expediente_correo": [e], "expediente_preguntar": [e],
             "documento": [d], "documento_subir": [], "documento_plazo": [d, 0], "plazo_crear": [], "plazo_editar": [p],
-            "plazo_cambiar": [p], "ajustes": [], "festivos": [], "usuarios": [], "clientes_exportar": [], "importar": [],
+            "plazo_cambiar": [p], "ajustes": [], "festivos": [], "usuarios": [], "clientes_exportar": [], "clientes_importar": [],
+            "expedientes_exportar": [], "expedientes_importar": [],
             "avisos_leer": [],
         }
         validos = {
@@ -119,11 +120,11 @@ class Ataques(CasoCRM):
         bomba = comprimido("word/document.xml", b"0" * 200_000)
         with mock.patch.object(texto, "MAX_DESCOMPRIMIDO", 100_000), self.assertLogs("crm", "WARNING") as registro:
             self.assertEqual(texto.extraer_texto(bomba, "docx"), "")
-            r = self.client.post(reverse("importar"), {"archivo": SimpleUploadedFile("a.xlsx", bomba)})
+            r = self.client.post(reverse("expedientes_importar"), {"archivo": SimpleUploadedFile("a.xlsx", bomba)})
         self.assertIn("demasiado al descomprimirlo", registro.output[0])
         self.assertContains(r, "No hemos podido abrir el Excel")
         nulos = SimpleUploadedFile("a.csv", "Nombre;Asunto\nAna\x00;<script>alert(1)</script>".encode())
-        self.comprobar(self.client.post(reverse("importar"), {"archivo": nulos}, follow=True), "CSV con nulos")
+        self.comprobar(self.client.post(reverse("expedientes_importar"), {"archivo": nulos}, follow=True), "CSV con nulos")
         pagina = SimpleUploadedFile("a.pdf", b"<script>alert(1)</script>")
         self.client.post(reverse("documento_subir"), {
             "destino": f"e{self.expediente.pk}", "categoria": "otro", "archivos": pagina})

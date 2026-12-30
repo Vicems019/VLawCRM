@@ -40,7 +40,6 @@
     <summary>{{ user.nombre_visible }}</summary>
     <div>
       <p>{{ user.despacho }}<br><span class="suave">{{ user.get_rol_display }}</span></p>
-      {% if user.es_admin %}<a href="{% url 'importar' %}">{% translate "Importar datos" %}</a>{% endif %}
       <a href="{% url 'ajustes' %}">{% translate "Ajustes" %}</a>
       <form method="post" action="{% url 'salir' %}">{% csrf_token %}<button class="enlace">{% translate "Salir" %}</button></form>
     </div>

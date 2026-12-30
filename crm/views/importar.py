@@ -9,18 +9,26 @@ from ..models import Importacion
 from ..services import importacion as servicio
 from .comun import solo_admin
 
-COLUMNAS_PLANTILLA = (
-    "nombre", "apellidos", "nif", "email", "telefono", "ciudad", "numero", "titulo", "jurisdiccion", "organo", "autos",
-    "parte_contraria", "fecha_apertura",
-)
-PLANTILLA = (
-    "\r\nAna;Ejemplo Prueba;00000001R;ana@example.com;600000000;Sevilla;2025/0101;Reclamación de cantidad;Civil;"
-    "Juzgado de Primera Instancia n.º 1;100/2025;Empresa Ficticia SL;15/09/2025\r\n"
-)
+PLANTILLAS = {
+    "clientes": (
+        ("nombre", "apellidos", "nif", "email", "telefono", "direccion", "ciudad"),
+        "Ana;Ejemplo Prueba;00000001R;ana@example.com;600000000;Calle Inventada 1;Sevilla",
+    ),
+    "expedientes": (
+        ("numero", "titulo", "nombre", "apellidos", "nif", "jurisdiccion", "estado", "organo", "autos",
+         "parte_contraria", "fecha_apertura"),
+        "2025/0101;Reclamación de cantidad;Ana;Ejemplo Prueba;00000001R;Civil;En trámite;"
+        "Juzgado de Primera Instancia n.º 1;100/2025;Empresa Ficticia SL;15/09/2025",
+    ),
+}
+
+
+def _etiquetas(tipo):
+    return servicio.ETIQUETAS_EXPEDIENTE if tipo == "expedientes" else servicio.ETIQUETAS
 
 
 @solo_admin
-def subir(request):
+def subir(request, tipo):
     formulario = ImportarForm(request.POST or None, request.FILES or None)
     if request.method == "POST" and formulario.is_valid():
         archivo = formulario.cleaned_data["archivo"]
@@ -31,18 +39,18 @@ def subir(request):
             formulario.add_error("archivo", _("El archivo supera los %(max_subida_mb)s MB.") % {"max_subida_mb": settings.MAX_SUBIDA_MB})
         else:
             try:
-                columnas, filas = servicio.preparar(archivo.read(), extension, request.user.despacho)
+                columnas, filas = servicio.preparar(archivo.read(), extension, request.user.despacho, tipo)
             except servicio.ErrorImportacion as error:
                 formulario.add_error("archivo", str(error))
             else:
                 borrador = Importacion.objects.create(
-                    despacho=request.user.despacho, usuario=request.user,
+                    despacho=request.user.despacho, usuario=request.user, tipo=tipo,
                     nombre_archivo=archivo.name[:200], columnas=columnas, filas=filas,
                 )
                 return redirect("importacion", borrador.pk)
     return render(request, "crm/importar/subir.html", {
-        "formulario": formulario,
-        "anteriores": Importacion.objects.de(request.user).filter(confirmada_en__isnull=False)[:10],
+        "formulario": formulario, "de_expedientes": tipo == "expedientes", "subir": f"{tipo}_importar", "plantilla": f"{tipo}_plantilla",
+        "anteriores": Importacion.objects.de(request.user).filter(tipo=tipo, confirmada_en__isnull=False)[:10],
     })
 
 
@@ -61,19 +69,23 @@ def revisar(request, pk):
         else:
             messages.success(request, _("Importación terminada."))
         return redirect("importacion", importacion.pk)
-    cuenta = {e: 0 for e in ("nuevo", "posible", "duplicado", "repetido", "error")}
+    cuenta = {e: 0 for e in ("nuevo", "posible", "duplicado", "repetido", "existente", "error")}
     for fila in importacion.filas:
         cuenta[fila["estado"]] += 1
     return render(request, "crm/importar/revisar.html", {
-        "importacion": importacion, "cuenta": cuenta,
+        "importacion": importacion, "de_expedientes": importacion.tipo == "expedientes", "lista": importacion.tipo,
+        "subir": f"{importacion.tipo}_importar", "cuenta": cuenta,
         "duplicados": cuenta["duplicado"] + cuenta["repetido"],
         "expedientes_nuevos": sum(f["crea_expediente"] for f in importacion.filas),
-        "reconocidas": [str(servicio.ETIQUETAS[c]) for c in importacion.columnas],
+        "reconocidas": [str(_etiquetas(importacion.tipo)[c]) for c in importacion.columnas],
     })
 
 
 @solo_admin
-def plantilla(request):
-    respuesta = HttpResponse("\ufeff" + ";".join(str(servicio.ETIQUETAS[c]) for c in COLUMNAS_PLANTILLA) + PLANTILLA, content_type="text/csv; charset=utf-8")
-    respuesta["Content-Disposition"] = 'attachment; filename="plantilla-importacion.csv"'
-    return respuesta
+def plantilla(request, tipo):
+    columnas, ejemplo = PLANTILLAS[tipo]
+    titulos = ";".join(str(_etiquetas(tipo)[c]) for c in columnas)
+    return HttpResponse(
+        f"\ufeff{titulos}\r\n{ejemplo}\r\n", content_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="plantilla-{tipo}.csv"'},
+    )

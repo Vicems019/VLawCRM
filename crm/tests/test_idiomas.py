@@ -90,16 +90,16 @@ class Idiomas(CasoCRM):
     def test_lo_exportado_en_ingles_se_puede_importar(self):
         self.en_ingles()
         contenido = self.client.post(reverse("clientes_exportar"), {
-            "cliente": [self.cliente.pk], "dato": ["apellidos", "nif", "telefono"], "formato": "csv",
+            "ficha": [self.cliente.pk], "dato": ["apellidos", "nif", "telefono"], "formato": "csv",
         }).content
         self.assertIn("Phone", contenido.decode("utf-8-sig"))
         self.client.force_login(self.intruso)
-        r = self.client.post(reverse("importar"), {"archivo": SimpleUploadedFile("clients.csv", contenido)}, follow=True)
+        r = self.client.post(reverse("clientes_importar"), {"archivo": SimpleUploadedFile("clients.csv", contenido)}, follow=True)
         self.assertContains(r, "12345678Z")
 
     def test_la_plantilla_en_ingles_se_reconoce_entera(self):
         self.en_ingles()
-        contenido = self.client.get(reverse("importar_plantilla")).content.decode("utf-8-sig")
-        separador = ";" if ";" in contenido.splitlines()[0] else ","
-        titulos = next(csv.reader(io.StringIO(contenido), delimiter=separador))
-        self.assertEqual(len(_reconocer_columnas(titulos)), len(titulos))
+        for nombre in ("clientes_plantilla", "expedientes_plantilla"):
+            contenido = self.client.get(reverse(nombre)).content.decode("utf-8-sig")
+            titulos = next(csv.reader(io.StringIO(contenido), delimiter=";"))
+            self.assertEqual(len(_reconocer_columnas(titulos)), len(titulos))

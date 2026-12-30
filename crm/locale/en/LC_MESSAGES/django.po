@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: VLawCRM\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 22:56+0100\n"
+"POT-Creation-Date: 2026-12-30 14:36+0100\n"
 "Language: en\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -376,6 +376,9 @@ msgstr "part of the case it opens"
 msgid "enviado por correo"
 msgstr "sent by email"
 
+msgid "Clientes"
+msgstr "Clients"
+
 msgid "Plazo por confirmar"
 msgstr "Deadline to confirm"
 
@@ -518,13 +521,13 @@ msgid ""
 "Para %(email)s\n"
 "\n"
 "%(cuerpo)s"
-msgstr "To %(email)s\n\n%(cuerpo)s"
+msgstr ""
+"To %(email)s\n"
+"\n"
+"%(cuerpo)s"
 
 msgid "ha añadido una anotación"
 msgstr "added a note"
-
-msgid "Clientes"
-msgstr "Clients"
 
 msgid "La IA no está activada. Avisa a quien administra la aplicación."
 msgstr "AI is not enabled. Tell whoever manages the application."
@@ -586,6 +589,9 @@ msgstr "Case number"
 msgid "Jurisdicción"
 msgstr "Jurisdiction"
 
+msgid "Estado"
+msgstr "Status"
+
 msgid "Órgano"
 msgstr "Court"
 
@@ -597,6 +603,15 @@ msgstr "Opposing party"
 
 msgid "Fecha de apertura"
 msgstr "Opening date"
+
+msgid "Cliente"
+msgstr "Client"
+
+msgid "Apellidos del cliente"
+msgstr "Client surname"
+
+msgid "NIF del cliente"
+msgstr "Client tax ID"
 
 msgid "No hemos podido abrir el Excel. Comprueba que no esté dañado."
 msgstr "We could not open the Excel file. Check that it is not damaged."
@@ -611,8 +626,14 @@ msgstr "The file has no data. The first row must contain the column titles."
 msgid "El archivo supera las %(max_filas)s filas. Divídelo en varios."
 msgstr "The file has more than %(max_filas)s rows. Split it into several files."
 
+msgid "No encontramos la columna del asunto. Llámala «Asunto»."
+msgstr "We cannot find the subject column. Call it “Subject”."
+
 msgid "No encontramos la columna del cliente. Llámala «Nombre» o «Cliente»."
 msgstr "We cannot find the client column. Call it “Name” or “Client”."
+
+msgid "Falta el asunto del expediente."
+msgstr "The case subject is missing."
 
 msgid "Falta el nombre del cliente."
 msgstr "The client's name is missing."
@@ -647,8 +668,19 @@ msgid "El expediente %(numero)s ya existe: no se volverá a crear."
 msgstr "Case %(numero)s already exists: it will not be created again."
 
 #, python-format
+msgid "El número %(numero)s ya es de otro expediente. Si lo importas, recibirá un número nuevo."
+msgstr "Number %(numero)s already belongs to another case. If you import this one, it will get a new number."
+
+msgid "Este cliente ya tiene un expediente con ese asunto."
+msgstr "This client already has a case with that subject."
+
+#, python-format
 msgid "No reconocemos la jurisdicción «%(jurisdiccion)s»: quedará como Civil."
 msgstr "We do not recognise the jurisdiction “%(jurisdiccion)s”: it will be set to Civil."
+
+#, python-format
+msgid "No reconocemos el estado «%(estado)s»: quedará como Abierto."
+msgstr "We do not recognise the status “%(estado)s”: it will be set to Open."
 
 msgid "No entendemos la fecha de apertura: quedará la de hoy."
 msgstr "We do not understand the opening date: today's date will be used."
@@ -932,9 +964,6 @@ msgstr[1] "Notices: %(n)s unread"
 msgid "Ver todos los avisos"
 msgstr "See all notices"
 
-msgid "Importar datos"
-msgstr "Import data"
-
 msgid "Salir"
 msgstr "Sign out"
 
@@ -961,73 +990,6 @@ msgstr "Try fewer words or another detail, such as the phone number or the court
 msgid "Resultados para «%(consulta)s»"
 msgstr "Results for “%(consulta)s”"
 
-msgid "Exportar clientes"
-msgstr "Export clients"
-
-msgid "Elige a quién y qué datos. Llévate solo lo que vayas a necesitar."
-msgstr "Choose who and which details. Take only what you are going to need."
-
-msgid "MARCADOS de TOTAL marcados"
-msgstr "MARCADOS of TOTAL selected"
-
-msgid "Buscar en esta lista"
-msgstr "Search this list"
-
-msgid "Marcar los encontrados"
-msgstr "Select the matches"
-
-msgid "Marcar todo"
-msgstr "Select all"
-
-msgid "en esta página"
-msgstr "on this page"
-
-msgid "Datos"
-msgstr "Details"
-
-msgid "El nombre va siempre. Las notas, los expedientes y los documentos no se exportan."
-msgstr "The name is always included. Notes, cases and documents are not exported."
-
-msgid "Excel (.xlsx)"
-msgstr "Excel (.xlsx)"
-
-#, python-format
-msgid "Otro despacho puede importarlo en %(nombre_app)s."
-msgstr "Another firm can import it into %(nombre_app)s."
-
-msgid "CSV (.csv)"
-msgstr "CSV (.csv)"
-
-msgid "También se puede importar, y lo abren otros programas."
-msgstr "It can also be imported, and other programs can open it."
-
-msgid "Texto (.txt)"
-msgstr "Text (.txt)"
-
-msgid "Una ficha detrás de otra, para leer o imprimir."
-msgstr "One record after another, to read or print."
-
-msgid "Son datos personales: compártelos solo si tienes base legal para hacerlo y borra el archivo cuando ya no haga falta."
-msgstr "This is personal data: share it only if you have a legal basis for doing so, and delete the file when it is no longer needed."
-
-msgid "Descargar"
-msgstr "Download"
-
-msgid "Últimas exportaciones"
-msgstr "Latest exports"
-
-msgid "Usuario eliminado"
-msgstr "Deleted user"
-
-#, python-format
-msgid "%(usuario)s, %(n)s cliente en .%(formato)s"
-msgid_plural "%(usuario)s, %(n)s clientes en .%(formato)s"
-msgstr[0] "%(usuario)s, %(n)s client in .%(formato)s"
-msgstr[1] "%(usuario)s, %(n)s clients in .%(formato)s"
-
-msgid "Aún no hay clientes que exportar."
-msgstr "There are no clients to export yet."
-
 msgid "RGPD firmado"
 msgstr "GDPR signed"
 
@@ -1052,6 +1014,9 @@ msgstr "This client has no cases."
 
 msgid "Aún no hay documentos de este cliente."
 msgstr "There are no documents for this client yet."
+
+msgid "Datos"
+msgstr "Details"
 
 msgid "Editar cliente"
 msgstr "Edit client"
@@ -1103,17 +1068,11 @@ msgstr "Search clients"
 msgid "Nombre, NIF, teléfono o correo"
 msgstr "Name, NIF, phone or email"
 
-msgid "Estado"
-msgstr "Status"
-
 msgid "Todos los estados"
 msgstr "All statuses"
 
 msgid "Quitar filtros"
 msgstr "Clear filters"
-
-msgid "Cliente"
-msgstr "Client"
 
 msgid "Expedientes en curso"
 msgstr "Cases in progress"
@@ -1131,6 +1090,9 @@ msgstr "%(get_categoria_display)s · %(extension)s, %(tamano)s · Uploaded on %(
 #, python-format
 msgid "por %(subido_por)s"
 msgstr "by %(subido_por)s"
+
+msgid "Descargar"
+msgstr "Download"
 
 msgid "Abrir en otra pestaña"
 msgstr "Open in another tab"
@@ -1437,12 +1399,91 @@ msgstr "Try the words the document would use."
 msgid "Sin leer, por ser escaneos o fotos: %(sin_texto)s. Ábrelos y pulsa «Leer con IA» para incluir su resumen."
 msgstr "Not read, because they are scans or photos: %(sin_texto)s. Open them and press “Read with AI” to include their summary."
 
+msgid "Usuario eliminado"
+msgstr "Deleted user"
+
 #, python-format
 msgid "%(usuario)s, %(creado)s. Escrito por la IA: compruébalo antes de usarlo."
 msgstr "%(usuario)s, %(creado)s. Written by the AI: check it before using it."
 
 msgid "La IA no está activada."
 msgstr "AI is not enabled."
+
+msgid "Exportar expedientes"
+msgstr "Export cases"
+
+msgid "Exportar clientes"
+msgstr "Export clients"
+
+msgid "Elige cuáles y qué datos. Llévate solo lo que vayas a necesitar."
+msgstr "Choose which ones and which details. Take only what you are going to need."
+
+msgid "Elige a quién y qué datos. Llévate solo lo que vayas a necesitar."
+msgstr "Choose who and which details. Take only what you are going to need."
+
+msgid "MARCADOS de TOTAL marcados"
+msgstr "MARCADOS of TOTAL selected"
+
+msgid "Buscar en esta lista"
+msgstr "Search this list"
+
+msgid "Marcar los encontrados"
+msgstr "Select the matches"
+
+msgid "Marcar todo"
+msgstr "Select all"
+
+msgid "en esta página"
+msgstr "on this page"
+
+msgid "El número, el asunto y el cliente van siempre. La descripción, los plazos y los documentos no se exportan."
+msgstr "The number, subject and client are always included. The description, deadlines and documents are not exported."
+
+msgid "El nombre va siempre. Las notas, los expedientes y los documentos no se exportan."
+msgstr "The name is always included. Notes, cases and documents are not exported."
+
+msgid "Excel (.xlsx)"
+msgstr "Excel (.xlsx)"
+
+#, python-format
+msgid "Otro despacho puede importarlo en %(nombre_app)s."
+msgstr "Another firm can import it into %(nombre_app)s."
+
+msgid "CSV (.csv)"
+msgstr "CSV (.csv)"
+
+msgid "También se puede importar, y lo abren otros programas."
+msgstr "It can also be imported, and other programs can open it."
+
+msgid "Texto (.txt)"
+msgstr "Text (.txt)"
+
+msgid "Una ficha detrás de otra, para leer o imprimir."
+msgstr "One record after another, to read or print."
+
+msgid "Son datos personales: compártelos solo si tienes base legal para hacerlo y borra el archivo cuando ya no haga falta."
+msgstr "This is personal data: share it only if you have a legal basis for doing so, and delete the file when it is no longer needed."
+
+msgid "Últimas exportaciones"
+msgstr "Latest exports"
+
+#, python-format
+msgid "%(usuario)s, %(n)s expediente en .%(formato)s"
+msgid_plural "%(usuario)s, %(n)s expedientes en .%(formato)s"
+msgstr[0] "%(usuario)s, %(n)s case in .%(formato)s"
+msgstr[1] "%(usuario)s, %(n)s cases in .%(formato)s"
+
+#, python-format
+msgid "%(usuario)s, %(n)s cliente en .%(formato)s"
+msgid_plural "%(usuario)s, %(n)s clientes en .%(formato)s"
+msgstr[0] "%(usuario)s, %(n)s client in .%(formato)s"
+msgstr[1] "%(usuario)s, %(n)s clients in .%(formato)s"
+
+msgid "Aún no hay expedientes que exportar."
+msgstr "There are no cases to export yet."
+
+msgid "Aún no hay clientes que exportar."
+msgstr "There are no clients to export yet."
 
 msgid "Revisar importación"
 msgstr "Review import"
@@ -1456,6 +1497,9 @@ msgstr "j F Y, H:i"
 msgid "Importar otro archivo"
 msgstr "Import another file"
 
+msgid "Ver expedientes"
+msgstr "See cases"
+
 msgid "Ver clientes"
 msgstr "See clients"
 
@@ -1467,6 +1511,9 @@ msgstr "New clients"
 
 msgid "Expedientes nuevos"
 msgstr "New cases"
+
+msgid "Expedientes que ya existían"
+msgstr "Cases that already existed"
 
 msgid "Filas unidas a un cliente que ya existía"
 msgstr "Rows linked to an existing client"
@@ -1485,23 +1532,12 @@ msgid "%(nombre_archivo)s. Todavía no se ha guardado nada."
 msgstr "%(nombre_archivo)s. Nothing has been saved yet."
 
 #, python-format
-msgid "%(filas)s filas:"
-msgstr "%(filas)s rows:"
+msgid "%(filas)s filas: <strong>%(expedientes_nuevos)s</strong> expedientes que se pueden importar, <strong>%(existentes)s</strong> que ya existen y <strong>%(errores)s</strong> con errores."
+msgstr "%(filas)s rows: <strong>%(expedientes_nuevos)s</strong> cases that can be imported, <strong>%(existentes)s</strong> that already exist and <strong>%(errores)s</strong> with errors."
 
-msgid "de clientes nuevos,"
-msgstr "with new clients,"
-
-msgid "de clientes repetidos,"
-msgstr "with repeated clients,"
-
-msgid "por decidir y"
-msgstr "to decide and"
-
-msgid "con errores. Se abrirán"
-msgstr "with errors. This will open"
-
-msgid "expedientes."
-msgstr "cases."
+#, python-format
+msgid "%(filas)s filas: <strong>%(nuevos)s</strong> de clientes nuevos, <strong>%(duplicados)s</strong> de clientes repetidos, <strong>%(posibles)s</strong> por decidir y <strong>%(errores)s</strong> con errores."
+msgstr "%(filas)s rows: <strong>%(nuevos)s</strong> with new clients, <strong>%(duplicados)s</strong> with repeated clients, <strong>%(posibles)s</strong> to decide and <strong>%(errores)s</strong> with errors."
 
 #, python-format
 msgid "Columnas reconocidas: %(reconocidas)s. Las demás no se importan."
@@ -1519,14 +1555,26 @@ msgstr "Review"
 msgid "Qué hacemos"
 msgstr "What to do"
 
+msgid "Revisar"
+msgstr "Review"
+
+msgid "Cliente nuevo"
+msgstr "New client"
+
 msgid "Nuevo"
 msgstr "New"
+
+msgid "Cliente por decidir"
+msgstr "Client to decide"
 
 msgid "Posible duplicado"
 msgstr "Possible duplicate"
 
 msgid "Ya existe"
 msgstr "Already exists"
+
+msgid "Cliente encontrado"
+msgstr "Client found"
 
 msgid "No se importa"
 msgstr "Not imported"
@@ -1535,8 +1583,14 @@ msgstr "Not imported"
 msgid "Fila %(fila)s"
 msgstr "Row %(fila)s"
 
+msgid "Importar en ese cliente"
+msgstr "Import into that client"
+
 msgid "Usar el existente"
 msgstr "Use the existing one"
+
+msgid "Importar y crear cliente"
+msgstr "Import and create client"
 
 msgid "Crear cliente nuevo"
 msgstr "Create a new client"
@@ -1550,8 +1604,17 @@ msgstr "Importing…"
 msgid "Importar"
 msgstr "Import"
 
-msgid "Trae tus clientes y expedientes desde Excel o CSV. Verás qué va a pasar antes de guardar nada."
-msgstr "Bring your clients and cases from Excel or CSV. You will see what is going to happen before anything is saved."
+msgid "Importar expedientes"
+msgstr "Import cases"
+
+msgid "Importar clientes"
+msgstr "Import clients"
+
+msgid "Trae tus expedientes desde Excel o CSV. Verás qué va a pasar antes de guardar nada."
+msgstr "Bring your cases from Excel or CSV. You will see what is going to happen before anything is saved."
+
+msgid "Trae tus clientes desde Excel o CSV. Verás qué va a pasar antes de guardar nada."
+msgstr "Bring your clients from Excel or CSV. You will see what is going to happen before anything is saved."
 
 msgid "Revisando…"
 msgstr "Reviewing…"
@@ -1565,21 +1628,23 @@ msgstr "Download template"
 msgid "Cómo preparar el archivo"
 msgstr "How to prepare the file"
 
+msgid "La primera fila lleva los títulos y cada fila siguiente, un expediente. Son obligatorias las columnas «Asunto» y «Cliente»."
+msgstr "The first row contains the titles and each row after it, one case. The “Subject” and “Client” columns are required."
+
+msgid "Cada expediente se une a su cliente por el NIF o, si falta, por el nombre. Si el cliente no existe, se crea."
+msgstr "Each case is linked to its client by tax ID or, if missing, by name. If the client does not exist, it is created."
+
 msgid "La primera fila lleva los títulos y cada fila siguiente, un cliente. La única columna obligatoria es «Nombre» o «Cliente»."
 msgstr "The first row contains the titles and each row after it, one client. The only required column is “Name” or “Client”."
 
-msgid "Si añades la columna «Asunto», también se abre su expediente. Un cliente con varios asuntos ocupa varias filas."
-msgstr "If you add the “Subject” column, their case is opened too. A client with several cases takes up several rows."
+msgid "Si el archivo trae también asuntos, impórtalo desde Expedientes: allí se crean las dos cosas a la vez."
+msgstr "If the file also contains case subjects, import it from Cases: both are created there at once."
 
 msgid "Reconocemos los títulos habituales, como DNI, móvil, juzgado o contrario."
 msgstr "We recognise the usual titles, such as ID number, mobile, court or opposing party."
 
 msgid "Importaciones anteriores"
 msgstr "Previous imports"
-
-#, python-format
-msgid "%(confirmada_en)s · %(clientes)s clientes y %(expedientes)s expedientes nuevos"
-msgstr "%(confirmada_en)s · %(clientes)s new clients and %(expedientes)s new cases"
 
 msgid "l j \\d\\e F"
 msgstr "l j F"
@@ -2024,9 +2089,6 @@ msgstr "Changes saved."
 msgid "%(guardado)s ya está dado de alta."
 msgstr "%(guardado)s has been added."
 
-msgid "Marca al menos un cliente y elige el tipo de archivo."
-msgstr "Select at least one client and choose the file type."
-
 #, python-format
 msgid "%(cliente)s está en la papelera, con sus expedientes y documentos."
 msgstr "%(cliente)s is in the bin, with their cases and documents."
@@ -2161,6 +2223,12 @@ msgstr "deleted a note"
 
 msgid "Actuación borrada."
 msgstr "Entry deleted."
+
+msgid "Marca al menos un expediente y elige el tipo de archivo."
+msgstr "Select at least one case and choose the file type."
+
+msgid "Marca al menos un cliente y elige el tipo de archivo."
+msgstr "Select at least one client and choose the file type."
 
 msgid "Sube un archivo .xlsx o .csv."
 msgstr "Upload an .xlsx or .csv file."

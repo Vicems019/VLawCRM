@@ -13,41 +13,42 @@ CSV = """Cliente;Apellidos;DNI;Nº expediente;Asunto;Orden;Fecha
 Pepe;Núñez;12345678-z;2024/7;Desahucio;Civil;03/02/2024
 Rosa;Gil;00000000T;2024/8;Despido;Laboral;03/02/2024
 Rosa;Gil;00000000T;2024/9;Cantidad;Social;mal
-Jose;Nunez Gil;;;;;
 Mal;Nif;12345678A;;;;
-;Sin nombre;;;;;
+;Sin nombre;;;Asunto;;
 """
 
 
 class Importar(CasoCRM):
-    def subir(self, nombre, contenido):
-        self.client.post(reverse("importar"), {"archivo": SimpleUploadedFile(nombre, contenido)})
+    def subir(self, nombre, contenido, tipo="expedientes"):
+        self.client.post(reverse(f"{tipo}_importar"), {"archivo": SimpleUploadedFile(nombre, contenido)})
         return Importacion.objects.first()
 
     def test_clasifica_y_no_guarda_hasta_confirmar(self):
         i = self.subir("datos.csv", CSV.encode("cp1252"))
         self.assertEqual(
-            [f["estado"] for f in i.filas], ["duplicado", "nuevo", "repetido", "posible", "nuevo", "error"]
+            [f["estado"] for f in i.filas], ["duplicado", "nuevo", "repetido", "error", "error"]
         )
         self.assertEqual(Cliente.objects.count(), 1)
         ruta = reverse("importacion", args=[i.pk])
-        self.assertContains(self.client.get(ruta), "Posible duplicado")
+        r = self.client.get(ruta)
+        self.assertContains(r, "Cliente encontrado")
+        self.assertContains(r, "<strong>3</strong> expedientes que se pueden importar")
 
         for _ in range(2):  # Confirmar dos veces no duplica nada.
             self.client.post(ruta)
         i.refresh_from_db()
-        self.assertEqual(i.informe, {"clientes": 2, "expedientes": 3, "unidos": 3, "omitidos": 0, "errores": 1})
-        self.assertEqual(Cliente.objects.count(), 3)
+        self.assertEqual(i.informe, {"clientes": 1, "expedientes": 3, "unidos": 2, "omitidos": 0, "errores": 2, "existentes": 0})
+        self.assertEqual(Cliente.objects.count(), 2)
         self.assertEqual(Expediente.objects.get(numero="2024/7").cliente, self.cliente)
         self.assertEqual(Expediente.objects.filter(cliente__nif="00000000T").count(), 2)
         self.assertEqual(Expediente.objects.get(numero="2024/8").jurisdiccion, "social")
 
     def test_decisiones_de_la_persona(self):
         i = self.subir("datos.csv", CSV.encode())
-        self.client.post(reverse("importacion", args=[i.pk]), {"fila_2": "omitir", "fila_3": "omitir", "fila_5": "nuevo"})
+        self.client.post(reverse("importacion", args=[i.pk]), {"fila_2": "omitir", "fila_3": "omitir"})
         self.assertFalse(Expediente.objects.filter(numero="2024/7").exists())
         self.assertTrue(Cliente.objects.filter(nif="00000000T").exists())
-        self.assertEqual(Cliente.objects.count(), 4)
+        self.assertEqual(Cliente.objects.count(), 2)
 
     def test_volver_a_importar_no_duplica(self):
         for _ in range(2):
@@ -61,17 +62,60 @@ class Importar(CasoCRM):
         libro.active.append(["Empresa Ficticia SL", 600123123])
         salida = io.BytesIO()
         libro.save(salida)
-        i = self.subir("datos.xlsx", salida.getvalue())
+        i = self.subir("datos.xlsx", salida.getvalue(), "clientes")
         self.assertEqual(i.filas[0]["datos"]["telefono"], "600123123")
 
     def test_archivos_que_no_sirven(self):
         for nombre, contenido in (("a.csv", b"Color;Talla\nrojo;1"), ("a.xlsx", b"nada"), ("a.csv", b""), ("a.pdf", b"%PDF")):
+            self.subir(nombre, contenido, "clientes")
             self.subir(nombre, contenido)
+        self.subir("a.csv", b"Cliente;NIF\nRosa;")  # Sin asunto no hay expediente que abrir.
         self.assertEqual(Importacion.objects.count(), 0)
 
-    def test_la_plantilla_se_puede_importar(self):
-        plantilla = self.client.get(reverse("importar_plantilla")).content
-        self.assertEqual([f["estado"] for f in self.subir("p.csv", plantilla).filas], ["nuevo"])
+    def test_las_plantillas_se_pueden_importar(self):
+        for tipo in ("clientes", "expedientes"):
+            plantilla = self.client.get(reverse(f"{tipo}_plantilla")).content
+            i = self.subir("p.csv", plantilla, tipo)
+            self.assertEqual([(f["estado"], f["avisos"]) for f in i.filas], [("nuevo", [])])
+            self.assertEqual(self.client.get(reverse("importacion", args=[i.pk])).status_code, 200)
+
+    def test_en_clientes_solo_entran_clientes(self):
+        i = self.subir("datos.csv", CSV.encode(), "clientes")
+        self.assertEqual([f["estado"] for f in i.filas], ["duplicado", "nuevo", "repetido", "nuevo", "error"])
+        i = self.subir("datos.csv", b"Nombre;Apellidos\nJose;Nunez Gil", "clientes")
+        self.assertContains(self.client.get(reverse("importacion", args=[i.pk])), "Posible duplicado")
+        self.client.post(reverse("importacion", args=[i.pk]), {"fila_2": "nuevo"})
+        self.assertEqual((Cliente.objects.count(), Expediente.objects.count()), (2, 1))
+
+    def test_basta_el_nif_de_un_cliente_del_despacho(self):
+        i = self.subir("e.csv", "NIF;Asunto;Estado\n12345678Z;Herencia;Cerrado\n00000000T;Otro;\n".encode())
+        self.assertEqual([f["estado"] for f in i.filas], ["duplicado", "error"])
+        self.client.post(reverse("importacion", args=[i.pk]))
+        self.assertEqual(self.cliente.expedientes.get(titulo="Herencia").estado, "cerrado")
+
+    def test_un_numero_ocupado_no_pisa_ni_pierde_el_expediente(self):
+        numero = self.expediente.numero
+        archivo = f"Número;Asunto;Cliente;NIF\n{numero};Otro asunto;Rosa;\n{numero};Reclamación de cantidad;José;12345678Z\n"
+        i = self.subir("e.csv", archivo.encode())
+        self.assertEqual([f["estado"] for f in i.filas], ["nuevo", "existente"])
+        self.client.post(reverse("importacion", args=[i.pk]))  # Sin decidir nada, no se importa.
+        self.assertEqual((Expediente.objects.count(), Cliente.objects.count()), (1, 1))
+        self.client.post(reverse("importacion", args=[self.subir("e.csv", archivo.encode()).pk]), {"fila_2": "nuevo"})
+        nuevo = Expediente.objects.get(titulo="Otro asunto")
+        self.assertNotEqual(nuevo.numero, numero)
+        self.assertEqual(nuevo.cliente.nombre, "Rosa")
+
+    def test_los_numeros_nuevos_no_quitan_el_de_otra_fila(self):
+        siguiente = f"{self.expediente.numero[:5]}0002"
+        archivo = f"Asunto;Número;Cliente;Apertura\nA;;Rosa;01/02/{siguiente[:4]}\nB;{siguiente};Rosa;\n"
+        self.client.post(reverse("importacion", args=[self.subir("e.csv", archivo.encode()).pk]))
+        self.assertEqual(Expediente.objects.get(titulo="B").numero, siguiente)
+        self.assertEqual(Expediente.objects.filter(cliente__nombre="Rosa").count(), 2)
+
+    def test_repetir_un_archivo_sin_numeros_no_duplica(self):
+        for _ in range(2):
+            self.client.post(reverse("importacion", args=[self.subir("e.csv", b"Asunto;Cliente\nHerencia;Rosa\n").pk]))
+        self.assertEqual(Expediente.objects.filter(titulo="Herencia").count(), 1)
 
 
 class Demostracion(CasoCRM):

@@ -1,4 +1,6 @@
-"""Importación de clientes y expedientes desde Excel o CSV.
+"""Importación de clientes o de expedientes desde Excel o CSV.
+
+Cada fila de expedientes lleva su cliente: se une al que ya existe, por NIF o por nombre, o se crea con ella.
 
 Dos pasos: `preparar` lee el archivo y clasifica cada fila sin tocar la base de datos;
 `confirmar` guarda lo elegido en una sola transacción, así que entra todo o no entra nada.
@@ -25,12 +27,12 @@ MAX_FILAS = 1000
 
 # Nombres de columna que reconocemos, ya normalizados.
 COLUMNAS = {
-    "nombre": ["nombre", "cliente", "razon social", "nombre o razon social", "nombre cliente", "nombre completo",
+    "nombre": ["nombre", "cliente", "razon social", "nombre o razon social", "nombre cliente", "nombre completo", "nombre del cliente",
         "name", "client", "company name", "full name"],
-    "apellidos": ["apellidos", "apellido",
-        "surname", "last name"],
-    "nif": ["nif", "dni", "cif", "nie", "nif/cif", "dni/nif", "dni/cif", "nif, nie o cif", "documento",
-        "tax id", "id number"],
+    "apellidos": ["apellidos", "apellido", "apellidos del cliente",
+        "surname", "last name", "client surname"],
+    "nif": ["nif", "dni", "cif", "nie", "nif/cif", "dni/nif", "dni/cif", "nif, nie o cif", "documento", "nif del cliente",
+        "tax id", "id number", "client tax id"],
     "email": ["email", "correo", "e-mail", "correo electronico", "mail"],
     "telefono": ["telefono", "movil", "tlf", "tel", "telefono movil",
         "phone", "mobile"],
@@ -45,6 +47,8 @@ COLUMNAS = {
         "matter", "subject"],
     "jurisdiccion": ["jurisdiccion", "orden", "materia", "area",
         "area of law", "jurisdiction"],
+    "estado": ["estado", "situacion",
+        "status"],
     "organo": ["organo", "juzgado", "organo judicial", "tribunal",
         "court"],
     "autos": ["autos", "numero de autos", "n autos", "no autos", "procedimiento",
@@ -57,9 +61,15 @@ COLUMNAS = {
 ETIQUETAS = {
     "nombre": gettext_lazy("Nombre"), "apellidos": gettext_lazy("Apellidos"), "nif": gettext_lazy("NIF"), "email": gettext_lazy("Correo"), "telefono": gettext_lazy("Teléfono"),
     "direccion": gettext_lazy("Dirección"), "ciudad": gettext_lazy("Ciudad"), "numero": gettext_lazy("N.º de expediente"), "titulo": gettext_lazy("Asunto"),
-    "jurisdiccion": gettext_lazy("Jurisdicción"), "organo": gettext_lazy("Órgano"), "autos": gettext_lazy("Autos"),
+    "jurisdiccion": gettext_lazy("Jurisdicción"), "estado": gettext_lazy("Estado"), "organo": gettext_lazy("Órgano"), "autos": gettext_lazy("Autos"),
     "parte_contraria": gettext_lazy("Parte contraria"), "fecha_apertura": gettext_lazy("Fecha de apertura"),
 }
+# En un archivo de expedientes, los datos del cliente se llaman por su nombre completo.
+ETIQUETAS_EXPEDIENTE = ETIQUETAS | {
+    "nombre": gettext_lazy("Cliente"), "apellidos": gettext_lazy("Apellidos del cliente"),
+    "nif": gettext_lazy("NIF del cliente"),
+}
+DEL_CLIENTE = ("nombre", "apellidos", "nif", "email", "telefono", "direccion", "ciudad")
 
 
 class ErrorImportacion(Exception):
@@ -119,18 +129,20 @@ def leer_fecha(texto):
 
 
 def _jurisdiccion(texto):
+    return Expediente.Jurisdiccion.SOCIAL if normalizar(texto) == "laboral" else _opcion(Expediente.Jurisdiccion, texto)
+
+
+def _opcion(opciones, texto):
     plano = normalizar(texto)
-    if plano in ("laboral", "social"):
-        return Expediente.Jurisdiccion.SOCIAL
     for idioma, _nombre in settings.LANGUAGES:  # El archivo puede estar en otro idioma que la pantalla.
         with override(idioma):
-            for valor, etiqueta in Expediente.Jurisdiccion.choices:
+            for valor, etiqueta in opciones.choices:
                 if plano and (plano == valor or normalizar(etiqueta).startswith(plano)):
                     return valor
     return None
 
 
-def preparar(contenido, extension, despacho):
+def preparar(contenido, extension, despacho, tipo):
     """Devuelve (columnas reconocidas, filas clasificadas) sin guardar nada."""
     crudas = [f for f in _leer_filas(contenido, extension) if any(f)]
     if len(crudas) < 2:
@@ -138,22 +150,34 @@ def preparar(contenido, extension, despacho):
     if len(crudas) - 1 > MAX_FILAS:
         raise ErrorImportacion(_("El archivo supera las %(max_filas)s filas. Divídelo en varios.") % {"max_filas": MAX_FILAS})
     columnas = _reconocer_columnas(crudas[0])
-    if "nombre" not in columnas:
+    con_expedientes = tipo == Importacion.Tipo.EXPEDIENTES
+    if not con_expedientes:
+        columnas = {c: p for c, p in columnas.items() if c in DEL_CLIENTE}
+    elif "titulo" not in columnas:
+        raise ErrorImportacion(_("No encontramos la columna del asunto. Llámala «Asunto»."))
+    if "nombre" not in columnas and not (con_expedientes and "nif" in columnas):
         raise ErrorImportacion(_("No encontramos la columna del cliente. Llámala «Nombre» o «Cliente»."))
 
     existentes = list(Cliente.objects.filter(despacho=despacho))
     por_nif = {c.nif: c for c in existentes if c.nif}
     por_nombre = {normalizar(c.nombre_completo): c for c in existentes}
     # Incluye la papelera: su número de expediente sigue reservado.
-    numeros = set(Expediente.todos.filter(despacho=despacho).values_list("numero", flat=True))
-    vistos_nif, vistos_nombre, vistos_numero = {}, {}, set()
+    asuntos = _Asuntos(despacho) if con_expedientes else None
+    vistos_nif, vistos_nombre = {}, {}
 
     filas = []
     for indice, cruda in enumerate(crudas[1:], start=2):
-        datos = {c: (cruda[p] if p < len(cruda) else "") for c, p in columnas.items()}
+        datos = {"nombre": ""} | {c: (cruda[p] if p < len(cruda) else "") for c, p in columnas.items()}
         fila = {"fila": indice, "datos": datos, "avisos": [], "estado": "nuevo", "cliente_id": None,
-                "igual_que_fila": None, "crea_expediente": False}
+                "igual_que_fila": None, "crea_expediente": False, "por_defecto": ""}
         filas.append(fila)
+        conocido = por_nif.get(limpiar_nif(datos.get("nif"))) if con_expedientes else None
+        if not datos["nombre"] and conocido:  # Con el NIF de un cliente del despacho basta.
+            datos.update(nombre=conocido.nombre, apellidos=conocido.apellidos)
+        if con_expedientes and not datos["titulo"]:
+            fila["estado"] = "error"
+            fila["avisos"].append(_("Falta el asunto del expediente."))
+            continue
         if not datos["nombre"]:
             fila["estado"] = "error"
             fila["avisos"].append(_("Falta el nombre del cliente."))
@@ -196,22 +220,50 @@ def preparar(contenido, extension, despacho):
             vistos_nif.setdefault(nif, indice)
         vistos_nombre.setdefault(nombre, (indice, nif))
 
-        if datos.get("titulo"):
-            numero = datos.get("numero", "")
-            if numero and (numero in numeros or numero in vistos_numero):
-                fila["avisos"].append(_("El expediente %(numero)s ya existe: no se volverá a crear.") % {"numero": numero})
-            else:
-                fila["crea_expediente"] = True
-                vistos_numero.add(numero)
-            if datos.get("jurisdiccion") and not _jurisdiccion(datos["jurisdiccion"]):
-                fila["avisos"].append(_("No reconocemos la jurisdicción «%(jurisdiccion)s»: quedará como Civil.") % {"jurisdiccion": datos['jurisdiccion']})
-            if datos.get("fecha_apertura") and not leer_fecha(datos["fecha_apertura"]):
-                fila["avisos"].append(_("No entendemos la fecha de apertura: quedará la de hoy."))
+        if con_expedientes:
+            asuntos.revisar(fila, nif or nombre)
     return columnas, filas
 
 
+class _Asuntos:
+    """Expedientes del despacho y de las filas ya leídas, para no abrir dos veces el mismo."""
+
+    def __init__(self, despacho):
+        self.por_numero, self.de_cliente = {}, set()
+        # Incluye la papelera: su número de expediente sigue reservado.
+        for numero, titulo, cliente in Expediente.todos.filter(despacho=despacho).values_list("numero", "titulo", "cliente"):
+            self.por_numero[numero] = normalizar(titulo)
+            self.de_cliente.add((cliente, normalizar(titulo)))
+
+    def revisar(self, fila, cliente):
+        datos, titulo = fila["datos"], normalizar(fila["datos"]["titulo"])
+        numero, cliente = datos.get("numero", ""), fila["cliente_id"] or cliente
+        if numero and self.por_numero.get(numero) == titulo:
+            fila["estado"] = "existente"
+            fila["avisos"] = [_("El expediente %(numero)s ya existe: no se volverá a crear.") % {"numero": numero}]
+            return
+        fila["crea_expediente"] = True
+        if numero in self.por_numero:
+            fila["avisos"].append(
+                _("El número %(numero)s ya es de otro expediente. Si lo importas, recibirá un número nuevo.") % {"numero": numero}
+            )
+            datos["numero"], fila["por_defecto"] = "", "omitir"
+        elif not numero and (cliente, titulo) in self.de_cliente:
+            fila["avisos"].append(_("Este cliente ya tiene un expediente con ese asunto."))
+            fila["por_defecto"] = "omitir"
+        elif numero:
+            self.por_numero[numero] = titulo
+        self.de_cliente.add((cliente, titulo))
+        if datos.get("jurisdiccion") and not _jurisdiccion(datos["jurisdiccion"]):
+            fila["avisos"].append(_("No reconocemos la jurisdicción «%(jurisdiccion)s»: quedará como Civil.") % {"jurisdiccion": datos["jurisdiccion"]})
+        if datos.get("estado") and not _opcion(Expediente.Estado, datos["estado"]):
+            fila["avisos"].append(_("No reconocemos el estado «%(estado)s»: quedará como Abierto.") % {"estado": datos["estado"]})
+        if datos.get("fecha_apertura") and not leer_fecha(datos["fecha_apertura"]):
+            fila["avisos"].append(_("No entendemos la fecha de apertura: quedará la de hoy."))
+
+
 def _maximo(campo):
-    modelo = Cliente if campo in ("nombre", "apellidos", "nif", "email", "telefono", "direccion", "ciudad") else Expediente
+    modelo = Cliente if campo in DEL_CLIENTE else Expediente
     return getattr(modelo._meta.get_field(campo), "max_length", None) or 200
 
 
@@ -221,14 +273,17 @@ def confirmar(importacion, decisiones, usuario):
         importacion = Importacion.objects.select_for_update().get(pk=importacion.pk)
         if importacion.confirmada_en:
             raise ErrorImportacion(_("Esta importación ya se había confirmado."))
-        informe = {"clientes": 0, "expedientes": 0, "unidos": 0, "omitidos": 0, "errores": 0}
-        clientes_por_fila = {}
+        informe = {"clientes": 0, "expedientes": 0, "unidos": 0, "omitidos": 0, "errores": 0, "existentes": 0}
+        clientes_por_fila, expedientes = {}, []
         for fila in importacion.filas:
             datos, indice = fila["datos"], fila["fila"]
             if fila["estado"] == "error":
                 informe["errores"] += 1
                 continue
-            decision = decisiones.get(indice) or ("nuevo" if fila["estado"] == "nuevo" else "unir")
+            if fila["estado"] == "existente":
+                informe["existentes"] += 1
+                continue
+            decision = decisiones.get(indice) or fila.get("por_defecto") or ("nuevo" if fila["estado"] == "nuevo" else "unir")
             if fila["estado"] in ("duplicado", "repetido") and decision == "nuevo":
                 decision = "unir"  # Con el mismo NIF nunca se crea una segunda ficha.
             if decision == "omitir":
@@ -259,8 +314,7 @@ def confirmar(importacion, decisiones, usuario):
                 cliente = Cliente.objects.create(
                     despacho=importacion.despacho,
                     tipo=Cliente.Tipo.EMPRESA if nif and nif[0] in "ABCDEFGHJNPQRSUVW" else Cliente.Tipo.PERSONA,
-                    **{c: datos.get(c, "") for c in
-                       ("nombre", "apellidos", "nif", "email", "telefono", "direccion", "ciudad")},
+                    **{c: datos.get(c, "") for c in DEL_CLIENTE},
                 )
                 informe["clientes"] += 1
             clientes_por_fila[indice] = cliente
@@ -271,15 +325,19 @@ def confirmar(importacion, decisiones, usuario):
                     raise ErrorImportacion(
                         _("El expediente %(numero)s se ha creado mientras revisabas. No se ha importado nada: vuelve a subir el archivo.") % {"numero": numero}
                     )
-                Expediente.objects.create(
+                expedientes.append(Expediente(
                     despacho=importacion.despacho, cliente=cliente, numero=numero, titulo=datos["titulo"],
                     jurisdiccion=_jurisdiccion(datos.get("jurisdiccion", "")) or Expediente.Jurisdiccion.CIVIL,
+                    estado=_opcion(Expediente.Estado, datos.get("estado", "")) or Expediente.Estado.ABIERTO,
                     organo=datos.get("organo", ""), autos=datos.get("autos", ""),
                     parte_contraria=datos.get("parte_contraria", ""),
                     fecha_apertura=leer_fecha(datos.get("fecha_apertura", "")) or timezone.localdate(),
                     responsable=usuario,
-                )
-                informe["expedientes"] += 1
+                ))
+        # Primero los que traen número, para que ninguno nuevo se quede con el de otra fila.
+        for expediente in sorted(expedientes, key=lambda e: not e.numero):
+            expediente.save()
+        informe["expedientes"] = len(expedientes)
         importacion.informe = informe
         importacion.confirmada_en = timezone.now()
         importacion.save(update_fields=["informe", "confirmada_en"])

@@ -564,8 +564,13 @@ class IntentosAcceso(models.Model):
 class Importacion(models.Model):
     """Una importación guardada como borrador hasta que alguien la confirma."""
 
+    class Tipo(models.TextChoices):
+        CLIENTES = "clientes", _("Clientes")
+        EXPEDIENTES = "expedientes", _("Expedientes")
+
     despacho = models.ForeignKey(Despacho, on_delete=models.CASCADE)
     usuario = models.ForeignKey(Usuario, on_delete=models.SET_NULL, null=True)
+    tipo = models.CharField(max_length=12, choices=Tipo.choices, default=Tipo.CLIENTES, db_default=Tipo.CLIENTES)
     nombre_archivo = models.CharField(max_length=200)
     columnas = models.JSONField(default=dict)
     filas = models.JSONField(default=list)
@@ -601,11 +606,12 @@ class Pregunta(models.Model):
 
 
 class Exportacion(models.Model):
-    """Constancia de quién se ha llevado datos de clientes, cuántos y cuáles."""
+    """Constancia de quién se ha llevado datos de clientes o de expedientes, cuántos y cuáles."""
 
     despacho = models.ForeignKey(Despacho, on_delete=models.CASCADE)
     usuario = models.ForeignKey(Usuario, on_delete=models.SET_NULL, null=True)
     clientes = models.PositiveIntegerField()
+    expedientes = models.PositiveIntegerField(default=0, db_default=0)  # Cero si se exportaron solo clientes.
     datos = models.CharField(max_length=200)
     formato = models.CharField(max_length=4)
     creado = models.DateTimeField(auto_now_add=True)

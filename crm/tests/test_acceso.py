@@ -21,7 +21,7 @@ class Permisos(CasoCRM):
 
     def test_sin_sesion_pide_entrar(self):
         self.client.logout()
-        for nombre in ("panel", "clientes", "expedientes", "documentos", "plazos", "importar", "ajustes"):
+        for nombre in ("panel", "clientes", "expedientes", "documentos", "plazos", "clientes_importar", "expedientes_importar", "expedientes_exportar", "ajustes"):
             r = self.client.get(reverse(nombre))
             self.assertEqual(r.status_code, 302, nombre)
             self.assertIn("/entrar/", r.url)
@@ -69,7 +69,10 @@ class Permisos(CasoCRM):
 
     def test_abogado_no_entra_en_administracion(self):
         self.client.force_login(self.abogado)
-        for nombre in ("importar", "importar_plantilla", "clientes_exportar", "usuarios", "papelera"):
+        for nombre in (
+            "clientes_importar", "clientes_plantilla", "clientes_exportar", "expedientes_importar", "expedientes_plantilla",
+            "expedientes_exportar", "usuarios", "papelera",
+        ):
             self.assertEqual(self.client.get(reverse(nombre)).status_code, 403, nombre)
         for nombre in ("festivos", "restaurar_demo"):
             self.assertEqual(self.client.post(reverse(nombre)).status_code, 403, nombre)

@@ -21,7 +21,7 @@ vinculados a cada cliente; y archivos que se guardan en su cliente o expediente 
 | Lectura de documentos con IA | Saca el plazo de una notificación con su frase literal. El programa calcula la fecha y el abogado decide si va a la agenda |
 | Resumen y preguntas al expediente | Para responder a un cliente sin releerlo todo. Cita de dónde sale cada respuesta o dice que no consta |
 | Correo al cliente | Se escribe a mano o con IA, se revisa, se envía desde la aplicación y queda en la cronología |
-| Importar y exportar | Los despachos vienen de hojas de cálculo: se importan con vista previa y aviso de duplicados |
+| Importar y exportar | Los despachos vienen de hojas de cálculo: clientes y expedientes se importan con vista previa y aviso de duplicados, y se exportan eligiendo qué datos |
 | Avisos por campanita y correo | Solo a la persona responsable: cuando le asignan un expediente, otra persona cambia algo en él o se acerca un plazo |
 | Varios despachos y permisos | Cada despacho ve solo lo suyo. El administrador decide quién puede cambiar plazos |
 
@@ -77,7 +77,7 @@ Cada riesgo y su defensa, en [docs/seguridad.md](docs/seguridad.md).
 - **API de Claude** (Sonnet 5.6), dentro de la aplicación: leer documentos, resumir expedientes, responder preguntas y
   redactar correos. Para gastar poco, envía solo lo necesario y guarda los resúmenes y las respuestas.
 
-**Cómo se ha comprobado:** 131 pruebas automáticas (plazos, permisos entre despachos, importación, fallos de la IA e
+**Cómo se ha comprobado:** 138 pruebas automáticas (plazos, permisos entre despachos, importación, fallos de la IA e
 intentos de ataque), más el uso de la aplicación publicada en ordenador y móvil.
 
 ## Qué mejoraría con más tiempo

@@ -1,7 +1,7 @@
 {% extends "crm/base.html" %}{% load i18n %}{% load crm %}
 {% block titulo %}{% translate "Expedientes" %}{% endblock %}
 {% block contenido %}
-<div class="titular"><div><h1>{% translate "Expedientes" %}</h1></div><div class="acciones"><a class="boton fuerte-b" href="{% url 'expediente_nuevo' %}">{% translate "Abrir expediente" %}</a></div></div>
+<div class="titular"><div><h1>{% translate "Expedientes" %}</h1></div><div class="acciones">{% if user.es_admin %}<a class="boton" href="{% url 'expedientes_importar' %}">{% translate "Importar desde Excel" %}</a><a class="boton" href="{% url 'expedientes_exportar' %}">{% translate "Exportar" %}</a>{% endif %}<a class="boton fuerte-b" href="{% url 'expediente_nuevo' %}">{% translate "Abrir expediente" %}</a></div></div>
 <section class="bloque">
   <form class="filtros"><label class="oculto" for="f-q">{% translate "Buscar expedientes" %}</label><input id="f-q" type="search" name="q" value="{{ consulta }}" placeholder="{% translate "Asunto, cliente, número, autos o contrario" %}">
     <label class="oculto" for="f-e">{% translate "Estado" %}</label><select id="f-e" name="estado"><option value="en_curso">{% translate "Expedientes en curso" %}</option><option value="todos" {% if estado == 'todos' %}selected{% endif %}>{% translate "Todos los estados" %}</option>{% for v, t in estados %}<option value="{{ v }}" {% if v == estado %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
