@@ -1583,14 +1583,14 @@ msgstr "Not imported"
 msgid "Fila %(fila)s"
 msgstr "Row %(fila)s"
 
-msgid "Importar en ese cliente"
-msgstr "Import into that client"
+msgid "Unir a ese cliente"
+msgstr "Link to that client"
 
 msgid "Usar el existente"
 msgstr "Use the existing one"
 
-msgid "Importar y crear cliente"
-msgstr "Import and create client"
+msgid "Crear el cliente"
+msgstr "Create the client"
 
 msgid "Crear cliente nuevo"
 msgstr "Create a new client"

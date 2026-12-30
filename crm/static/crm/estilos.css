@@ -173,6 +173,7 @@ blockquote { font-size: 1.15rem; line-height: 1.4; font-stretch: 92%; overflow-w
 .aviso.warning { border-color: var(--dorado); background: var(--ambar-claro); color: var(--ambar); }
 
 .tabla-caja { overflow-x: auto; }
+.tabla-caja select { min-width: 13rem; }
 table { width: 100%; border-collapse: collapse; }
 th { text-align: left; font-size: .875rem; font-weight: 600; color: var(--suave); padding: .6rem 1rem .6rem 0; border-bottom: 1px solid var(--linea); white-space: nowrap; }
 td { padding: .75rem 1rem .75rem 0; border-bottom: 1px solid var(--linea); vertical-align: top; overflow-wrap: anywhere; }
