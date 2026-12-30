@@ -181,3 +181,10 @@ class Defensas(CasoCRM):
             for u in ("admin1", "nadie")
         ]
         self.assertEqual(*respuestas)
+
+    def test_identificadores_imposibles(self):
+        enorme = "1" * 5000
+        for ruta in ("plazos", "expediente_nuevo"):
+            self.assertEqual(self.client.get(reverse(ruta), {"expediente": enorme, "cliente": enorme}).status_code, 200)
+        self.assertEqual(self.client.post(reverse("clientes_exportar"), {"cliente": enorme, "formato": "csv"}).status_code, 200)
+        self.assertEqual(self.client.post(reverse("festivos"), {"borrar": enorme}).status_code, 302)

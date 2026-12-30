@@ -3,7 +3,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 
 from crm.models import Actuacion, Cliente, Documento, Expediente, Plazo
-from crm.services import demo
+from crm.services import demo, papelera
 from crm.services.archivos import crear_documento
 
 from .base import CasoCRM
@@ -115,6 +115,19 @@ class Fichas(CasoCRM):
         self.assertEqual((Cliente.objects.count(), Expediente.objects.count()), (0, 0))
         self.client.post(reverse("recuperar", args=["cliente", self.cliente.pk]))
         self.assertEqual(list(Expediente.objects.all()), [self.expediente])
+
+    def test_cambiar_el_cliente_lleva_tambien_los_documentos_de_la_papelera(self):
+        documento, _ = crear_documento(
+            archivo=SimpleUploadedFile("carta.txt", b"Hola"), cliente=self.cliente, expediente=self.expediente, usuario=self.admin,
+        )
+        papelera.eliminar(documento)
+        otro = Cliente.objects.create(despacho=self.despacho, nombre="Otra persona")
+        self.client.post(reverse("expediente_editar", args=[self.expediente.pk]), {
+            "titulo": "Reclamación", "cliente": otro.pk, "jurisdiccion": "civil", "estado": "abierto",
+            "responsable": self.admin.pk, "fecha_apertura": "2026-12-01",
+        })
+        documento.refresh_from_db()
+        self.assertEqual(documento.cliente, otro)
 
     def test_texto_malicioso_se_escapa(self):
         self.cliente.nombre = "<script>alert(1)</script>"

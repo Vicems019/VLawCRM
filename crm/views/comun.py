@@ -20,6 +20,11 @@ def leer_fecha(texto):
     return fecha if fecha and 2000 <= fecha.year <= 2100 else None
 
 
+def es_id(texto):
+    """Si un dato de la dirección o de un formulario puede ser un identificador."""
+    return bool(texto) and texto.isdecimal() and len(texto) < 19
+
+
 def acceso(vista):
     """Exige haber entrado y pertenecer a un despacho."""
 

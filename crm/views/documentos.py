@@ -182,10 +182,12 @@ def analizar(request, pk):
     except ia.ErrorIA as error:
         messages.error(request, str(error))
         return _volver(request, documento)
+    ia.respetar_guardados(analisis["plazos"], documento)
     documento.analisis, documento.analizado_en = analisis, timezone.now()
     if documento.categoria == Documento.Categoria.OTRO:
         documento.categoria = analisis["categoria"]
-    documento.save()
+    # Solo esto: mientras la IA leía, otra persona ha podido cambiar el resto de la ficha.
+    documento.save(update_fields=["analisis", "analizado_en", "categoria", "actualizado"])
     if documento.expediente:
         avisos.cambio(
             request, documento.expediente, guardable(gettext_noop("ha leído un documento con IA")), documento.nombre, f"?doc={documento.pk}"

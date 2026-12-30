@@ -11,14 +11,14 @@ from ..forms import CalculadoraForm, PlazoEditarForm, PlazoForm
 from ..models import Actuacion, Aviso, Expediente, Plazo
 from ..services import avisos
 from ..services.idiomas import guardable
-from .comun import Filtro, acceso, leer_fecha, paginar
+from .comun import Filtro, acceso, es_id, leer_fecha, paginar
 
 
 @acceso
 def lista(request):
     """Lista de vencimientos y calculadora. El cálculo va por GET: no guarda nada."""
     expediente = None
-    if request.GET.get("expediente", "").isdecimal():
+    if es_id(request.GET.get("expediente")):
         expediente = Expediente.objects.de(request.user).filter(pk=request.GET["expediente"]).first()
     calculadora = CalculadoraForm(request.GET if "cantidad" in request.GET else None, initial={
         "notificado": timezone.localdate(), "cantidad": 20,

@@ -7,6 +7,7 @@ proveedor, solo hay que reescribir `pedir`; el resto de la aplicación no cambia
 import base64
 import hashlib
 import re
+from collections import Counter
 from decimal import Decimal
 from typing import Literal
 
@@ -198,6 +199,20 @@ def marcar_plazos(plazos, texto):
         cita = normalizar(plazo["cita"])
         plazo["cita_comprobada"] = bool(cita) and cita in plano
         plazo["estado"] = "propuesto"
+    return plazos
+
+
+def respetar_guardados(plazos, documento):
+    """Al leer de nuevo, no vuelve a proponer un plazo que ya está en la agenda.
+
+    Si una misma frase fija más plazos de los guardados, se proponen todos: es peor callar uno que repetirlo.
+    """
+    guardados = Counter(normalizar(cita) for cita in documento.plazos.exclude(cita="").values_list("cita", flat=True))
+    propuestos = Counter(normalizar(plazo["cita"]) for plazo in plazos)
+    for plazo in plazos:
+        cita = normalizar(plazo["cita"])
+        if propuestos[cita] <= guardados[cita]:
+            plazo["estado"] = "guardado"
     return plazos
 
 

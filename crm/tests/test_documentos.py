@@ -8,7 +8,7 @@ from django.test import override_settings
 from django.urls import reverse
 
 from crm.models import Documento, Plazo, UsoIA
-from crm.services import ia
+from crm.services import ia, papelera
 
 from .base import CasoCRM
 
@@ -92,6 +92,29 @@ class LecturaIA(CasoCRM):
         plazo = Plazo.objects.get()
         self.assertEqual(str(plazo.vence), "2026-09-18")
         self.assertEqual(plazo.cita, "plazo de veinte días")
+
+    def test_leer_de_nuevo_no_repite_lo_que_ya_esta_en_la_agenda(self):
+        self.api.parse.return_value = respuesta([self.bueno, self.inventado])
+        self.leer()
+        self.client.post(reverse("documento_plazo", args=[self.documento.pk, 0]), {"notificado": "2026-07-23"})
+        self.api.parse.return_value = respuesta([self.bueno, self.inventado])
+        self.leer()
+        self.documento.refresh_from_db()
+        self.assertEqual([p["estado"] for p in self.documento.analisis["plazos"]], ["guardado", "propuesto"])
+        # Si la misma frase fija dos plazos y solo hay uno guardado, no se calla ninguno.
+        self.api.parse.return_value = respuesta([self.bueno, self.bueno.model_copy(update={"tramite": "Personarse"})])
+        self.leer()
+        self.documento.refresh_from_db()
+        self.assertEqual([p["estado"] for p in self.documento.analisis["plazos"]], ["propuesto", "propuesto"])
+
+    def test_la_lectura_no_pisa_lo_que_otra_persona_cambia_mientras(self):
+        def otra_persona(**_):
+            papelera.eliminar(Documento.objects.get(pk=self.documento.pk))
+            return respuesta([])
+
+        self.api.parse.side_effect = otra_persona
+        self.leer()
+        self.assertIsNotNone(Documento.todos.get(pk=self.documento.pk).eliminado_en)
 
     def test_parte_de_la_fecha_del_documento_y_pregunta(self):
         self.api.parse.return_value = respuesta([self.bueno])

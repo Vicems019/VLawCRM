@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.contrib import messages
+from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -7,12 +8,12 @@ from django.utils.translation import gettext_noop
 from django.views.decorators.http import require_POST
 
 from ..forms import ActuacionForm, CorreoForm, ExpedienteForm, PreguntaForm
-from ..models import Actuacion, Cliente, Expediente, Pregunta
+from ..models import Actuacion, Cliente, Documento, Expediente, Pregunta
 from ..services import avisos, ia, papelera
 from ..services import correo as servicio_correo
 from ..services import preguntas as servicio_preguntas
 from ..services.idiomas import guardable
-from .comun import acceso, cambiados, paginar
+from .comun import acceso, cambiados, es_id, paginar
 from .documentos import lectura
 
 PESTANAS = ["autos", "plazos", "preguntas", "datos"]
@@ -62,7 +63,7 @@ def ficha(request, pk):
         siguen = {d.pk for d in documentos}
         for cita in (cita for p in preguntas for cita in p.citas):
             cita["se_puede_abrir"] = cita["documento"] in siguen
-    elif abierto and request.GET.get("pregunta", "").isdecimal():  # Se llega desde una respuesta: se señala su frase.
+    elif abierto and es_id(request.GET.get("pregunta")):  # Se llega desde una respuesta: se señala su frase.
         origen = expediente.preguntas.filter(pk=request.GET["pregunta"]).first()
         frases = [cita["frase"] for cita in origen.citas if cita["documento"] == abierto.pk] if origen else []
     indice = [{"fecha": a.fecha, "actuacion": a} for a in actuaciones]
@@ -92,18 +93,20 @@ def editar(request, pk=None):
     inicial = {}
     if not pk:
         inicial = {"responsable": request.user.pk}
-        if request.GET.get("cliente", "").isdecimal():
+        if es_id(request.GET.get("cliente")):
             inicial["cliente"] = request.GET["cliente"]
     formulario = ExpedienteForm(
         request.POST or None, instance=expediente or Expediente(despacho=request.user.despacho),
         usuario=request.user, initial=inicial,
     )
     if request.method == "POST" and formulario.is_valid():
-        guardado = formulario.save()
-        if pk and "cliente" in formulario.changed_data:
-            for documento in guardado.documentos.all():
-                documento.cliente = guardado.cliente
-                documento.save()
+        with transaction.atomic():
+            guardado = formulario.save()
+            if pk and "cliente" in formulario.changed_data:
+                # También los de la papelera: al recuperarlos no deben volver a la ficha del cliente anterior.
+                for documento in Documento.todos.filter(expediente=guardado):
+                    documento.cliente = guardado.cliente
+                    documento.save()
         if guardado.responsable != anterior:
             avisos.asignacion(request, guardado, anterior)
         elif formulario.changed_data:

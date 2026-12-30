@@ -14,7 +14,7 @@ from ..forms import CorreoAvisosForm, FestivoForm, IdiomaForm, UsuarioNuevoForm
 from ..models import Cliente, Documento, Expediente, Festivo, Usuario
 from ..services import avisos, correo, demo, papelera
 from ..services.idiomas import guardable
-from .comun import acceso, solo_admin
+from .comun import acceso, es_id, solo_admin
 
 FICHAS = {"cliente": Cliente, "expediente": Expediente, "documento": Documento}
 ESPERA_PRUEBA = 60  # Segundos entre correos de prueba.
@@ -76,7 +76,7 @@ def ajustes(request):
 @solo_admin
 @require_POST
 def festivos(request):
-    if request.POST.get("borrar", "").isdecimal():
+    if es_id(request.POST.get("borrar")):
         Festivo.objects.filter(despacho=request.user.despacho, pk=request.POST["borrar"]).delete()
         messages.success(request, _("Festivo quitado."))
         return redirect("ajustes")
